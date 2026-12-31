@@ -82,6 +82,8 @@ Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du pol
 
 **Version téléphone — Session 24 (demande utilisateur)** : en mode tactile, **plus de tap-to-move** (déplacement uniquement au **joystick virtuel**, désormais placé **à droite**), **bouton Flash à gauche** (`TouchControls.gd`), **HUD portrait** ramené à une barre compacte de 52 px avec vies, Flash, cœurs, chrono et pause (`Hud._dessiner_barre_portrait`) ; capture `docs/captures/j8_jeu_portrait.png` refaite depuis l'exe exporté.
 
+**Contrôles tactiles — Session 25 (demande utilisateur)** : `TouchControls.gd` réécrit — **joystick libre** (n'apparaît qu'au moment de l'appui, centré sur le point touché n'importe où sous le HUD, disparaît au relâchement ; grand cercle 92 px, poignée 36 px), **plus de bouton Flash** (un **double-tap** rapide — ≤ 0,40 s et ≤ 70 px — déclenche le Flash), bouton Pause fixe en haut à droite. Capture `j8_jeu_portrait.png` refaite (joystick non affiché au repos).
+
 **Retrait du mode furtif (Session 23)** : à la demande de l'utilisateur, le mode furtif a été entièrement retiré du jeu (mécanique, touche Maj/F, bouton tactile, pose `stealth`, HUD « FURTIF », sons `furtif_on`/`furtif_off`, icône, sprites, clés de traduction, textes). Les captures et planches antérieures (J3–J8, designs, PDF du cahier de projet) restent des documents historiques et montrent encore l'ancien HUD.
 
 ## 5. Performance et fuites (`BOBO_PERF=1`)
@@ -134,8 +136,8 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 |---|---|
 | Templates d'export officiels | `Godot_v4.7.2-stable_export_templates.tpz` (release GitHub `godotengine/godot-builds`, tag `4.7.2-stable`), **1 281 349 702 octets** ; SHA-512 calculé = `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079` = **SHA-512 publié** (`SHA512-SUMS.txt`) ✔ |
 | Installation | `%APPDATA%\Godot\export_templates\4.7.2.stable\` : `version.txt`, `windows_release_x86_64.exe` (104,2 Mo), `windows_debug_x86_64.exe` (98,4 Mo) + consoles |
-| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,39 Mo** (116 795 848 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
-| Empreinte du build | SHA-256 `2370a9779a60cad5bd80355580dccd8f0af3f376a30531129f0d29724c94454b` |
+| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,39 Mo** (116 796 264 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
+| Empreinte du build | SHA-256 `a959766fc654a81935b8f13df7bbe7183ed4c582fc2d798b32f0c6d8d8eaa108` |
 | Lancement réel n°1 (titre, FR) | exit 0, capture `docs/captures/j9_exe_titre.png` ✔ |
 | Lancement réel n°2 (titre, EN) | exit 0, capture `docs/captures/j9_exe_titre_en.png` — « PLAY / SETTINGS / CREDITS / QUIT » : traductions embarquées ✔ |
 | Lancement réel n°3 (stage 1-1, graine 8) | exit 0, capture `docs/captures/j9_exe_jeu.png` — HUD, lanterne, 0/3 cœurs ✔ |
@@ -159,7 +161,7 @@ Remarques :
 | Templates Android | `android_debug.apk` (121,4 Mo) + `android_release.apk` (99,9 Mo) du pack officiel 4.7.2 |
 | Keystore de debug | `%APPDATA%\Godot\keystores\debug.keystore` (keytool, RSA 2048, alias `androiddebugkey`, mot de passe standard `android`), hors dépôt |
 | Réglages | `export/android/java_sdk_path` dans `editor_settings-4.7.tres` ; `textures/vram_compression/import_etc2_astc=true` dans `project.godot` (exigé par l'export Android) ; préset « Android » dans `export_presets.cfg` |
-| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,05 Mo** (65 064 292 octets, rebuild du 31/12 après correctif pause), SHA-256 `a359198ca0bfccef355a3f7d050d790bd6202487df846480d33015091dfe14fb` |
+| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,05 Mo** (65 064 292 octets, rebuild du 31/12 après correctif pause), SHA-256 `6bc28f19fca6c203d46e2c7554299cdc1e7064bf64d0439f24ae22906bcda308` |
 | Manifeste (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, versionName `1.0.0`, versionCode 1, targetSdk **36**, label `BOBO`, `native-code: arm64-v8a, armeabi-v7a`, écrans small → xlarge |
 | Signature (`apksigner verify`) | **v2 : oui, v3 : oui** ; certificat `CN=Android Debug, O=Android, C=US`, empreinte SHA-256 `826a213e16dae13deb89458ba6a2dc009a8870686f3f98fdacaea5224305083b` |
 | Contenu | `assets/locales/fr.lang` + `assets/locales/en.lang` présents, `assets/project.binary`, `assets/assets.sparsepck`, `lib/{arm64-v8a,armeabi-v7a}/libgodot_android.so` |

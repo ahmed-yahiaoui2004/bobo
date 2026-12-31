@@ -50,7 +50,7 @@
 - **1 pouvoir** : **Flash** (étourdit 3 s, repousse d'une case, recharge 4 s).
 - **Éclairage réel Godot 2D** : `CanvasModulate` pour la nuit, `PointLight2D` pour la lanterne, le flash, les lasers, le portail et les ombres, `LightOccluder2D` sur les murs pour les ombres portées.
 - **Interface complète** : titre, sélection des stages (records, cadenas, total), intro de monde, HUD compact, pause, réglages, stage réussi / échoué, fin + crédits.
-- **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick virtuel à droite, bouton Flash à gauche, bouton Pause en haut à droite ; HUD portrait sur une barre compacte de 52 px : vies, Flash, cœurs, chrono, pause).
+- **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick libre qui n'apparaît qu'au toucher, n'importe où sous le HUD, et disparaît au relâchement ; **double-tap = Flash** ; pas de bouton Flash ; bouton Pause en haut à droite ; HUD portrait sur une barre compacte de 52 px : vies, Flash, cœurs, chrono, pause).
 - **Sauvegarde locale** `user://save.json` : stages terminés, records, réglages. Déblocage souple : un stage réussi ouvre le suivant, **3 stages terminés sur 5** ouvrent le monde suivant.
 - **Sons et musiques 100 % générés par scripts** : 22 effets + 4 musiques en boucle (menu, 3 mondes).
 - **Hors-ligne**, aucun compte, aucun serveur, aucun asset externe.
@@ -81,8 +81,8 @@ P = Patrouilleur · C = Chasseur · G = Gardien — paramètres dans `levels/wor
 
 | Action | PC | Mobile (tactile) | Manette |
 |---|---|---|---|
-| Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | **Joystick virtuel (à droite)** — pas de tap-to-move | Stick ou croix |
-| Flash | Espace ou E | **Bouton Flash (à gauche)** | A |
+| Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | **Joystick libre** : apparaît là où tu touches (n'importe où sous le HUD), glisse pour se déplacer — pas de tap-to-move | Stick ou croix |
+| Flash | Espace ou E | **Double-tap** rapide sur le joystick (2 appuis au même endroit) | A |
 | Pause (menu) | **A** (ou P) | Bouton Pause (en haut à droite) | Start |
 
 Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) retour / fermer dans les menus (sélection, intro, réglages, résultat, crédits), **R** rejouer (écran de résultat). En jeu, **Échap n'ouvre plus le menu** : c'est la touche **A** qui ouvre et referme la pause.
@@ -92,8 +92,8 @@ Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) reto
 ### Lancer le jeu
 
 **Avec l'exécutable (aucune installation)** — boutons de téléchargement en haut de cette page.
-- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `2370a9779a60cad5bd80355580dccd8f0af3f376a30531129f0d29724c94454b`.
-- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `a359198ca0bfccef355a3f7d050d790bd6202487df846480d33015091dfe14fb`.
+- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `a959766fc654a81935b8f13df7bbe7183ed4c582fc2d798b32f0c6d8d8eaa108`.
+- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `6bc28f19fca6c203d46e2c7554299cdc1e7064bf64d0439f24ae22906bcda308`.
 - En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
 
 **Reconstruire le build Android** (templates Android 4.7.2 + SDK Android + JDK 17 installés, chemins renseignés dans les réglages de l'éditeur Godot, keystore de debug généré) :
@@ -209,7 +209,7 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 - **1 power**: **Flash** (3 s stun, 1-tile knockback, 4 s cooldown).
 - **Real Godot 2D lighting**: `CanvasModulate` night, `PointLight2D` lantern/flash/lasers/portal/cores, `LightOccluder2D` walls for cast shadows.
 - **Full UI**: title, stage select (records, padlocks, total), world intro, compact HUD, pause, settings, stage clear / failed, ending + credits.
-- **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (virtual joystick on the right, Flash button on the left, Pause button at the top right; portrait HUD on a single 52 px compact bar: lives, Flash, hearts, timer, pause).
+- **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (free joystick that only appears while touching, anywhere below the HUD, and disappears on release; **double-tap = Flash**; no Flash button; Pause button at the top right; portrait HUD on a single 52 px compact bar: lives, Flash, hearts, timer, pause).
 - **Local save** `user://save.json` (cleared stages, best times, settings). Flexible unlocking: a clear opens the next stage; **3 cleared stages out of 5** open the next world.
 - **All sounds and music generated by scripts**: 22 SFX + 4 looping tracks.
 - **Offline**, no account, no server, no external assets.
@@ -218,8 +218,8 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 
 | Action | PC | Touch | Gamepad |
 |---|---|---|---|
-| Move | Click a tile (A\* path) · WASD / arrows | **Virtual joystick (right)** — no tap-to-move | Stick / D-pad |
-| Flash | Space or E | **Flash button (left)** | A |
+| Move | Click a tile (A\* path) · WASD / arrows | **Free joystick**: appears wherever you touch (anywhere below the HUD), drag to move — no tap-to-move | Stick / D-pad |
+| Flash | Space or E | **Double-tap** the joystick (two quick taps at the same spot) | A |
 | Pause (menu) | **A** (or P) | Pause button (top right) | Start |
 
 Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in menus (stage select, intro, settings, result, credits), **R** replay (result screen). In game, **Esc no longer opens the menu**: press **A** to open and close the pause. *QWERTY note: A is also move-left (WASD) — use P in that case.*
@@ -230,8 +230,8 @@ Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in m
 
 **Standalone downloads** — use the buttons at the top of this page.
 
-- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `2370a9779a60cad5bd80355580dccd8f0af3f376a30531129f0d29724c94454b`.
-- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `a359198ca0bfccef355a3f7d050d790bd6202487df846480d33015091dfe14fb`.
+- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `a959766fc654a81935b8f13df7bbe7183ed4c582fc2d798b32f0c6d8d8eaa108`.
+- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `6bc28f19fca6c203d46e2c7554299cdc1e7064bf64d0439f24ae22906bcda308`.
 - Rebuild the Android package (Android 4.7.2 templates + Android SDK + JDK 17 installed, paths set in Godot editor settings, debug keystore generated): `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" builds/android/BOBO.apk`.
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
