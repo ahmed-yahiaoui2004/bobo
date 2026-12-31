@@ -18,13 +18,13 @@ SEL_AIDE,Un stage terminé débloque le suivant  ·  3 stages terminés sur 5 ou
 SEL_MONDE_TERMINES,%d / 5 terminés
 MONDE_1_NOM,AUBE
 MONDE_1_SOUS,Monde 1
-MONDE_1_DESC,Premiers pas dans le noir : labyrinthes courts et ombres rares.
+MONDE_1_DESC,Forêt à l'aube : premiers pas dans le noir, ombres rares.
 MONDE_2_NOM,CRÉPUSCULE
 MONDE_2_SOUS,Monde 2
-MONDE_2_DESC,Les ombres se multiplient : gardiens et engrenages.
+MONDE_2_DESC,Désert crépusculaire : gardiens, engrenages, ombres nombreuses.
 MONDE_3_NOM,ÉCLIPSE
 MONDE_3_SOUS,Monde 3
-MONDE_3_DESC,Course contre l'ombre : faisceaux laser et vitesse accrue.
+MONDE_3_DESC,Volcan en éclipse : lasers, vitesse accrue, Le Réveil de l'Ombre.
 INTRO_LABEL,MONDE %d
 INTRO_STAGES,5 stages  ·  termine 3 stages pour ouvrir le monde suivant
 INTRO_CONTINUER,CONTINUER

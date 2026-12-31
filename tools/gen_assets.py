@@ -63,11 +63,16 @@ def exporter_objets():
 
 
 def exporter_tuiles():
-    """Décor : 5 sols + 4 murs (64 × 64)."""
+    """Décor : 5 sols + 4 murs (64 × 64) de base + 3 environnements de monde (forêt, désert, volcan)."""
     for i in range(5):
         _sauver(art.render_floor(i, TUILE), "sprites", "tuiles", f"sol_{i}.png")
     for i in range(4):
         _sauver(art.render_wall(i, TUILE), "sprites", "tuiles", f"mur_{i}.png")
+    for theme in ("foret", "desert", "volcan"):
+        for i in range(5):
+            _sauver(art.render_floor_theme(theme, i, TUILE), "sprites", "tuiles", theme, f"sol_{i}.png")
+        for i in range(4):
+            _sauver(art.render_wall_theme(theme, i, TUILE), "sprites", "tuiles", theme, f"mur_{i}.png")
 
 
 ICONES = ("vie_pleine", "vie_vide", "flash", "coeur", "chrono", "pause", "cadenas",

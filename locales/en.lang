@@ -18,13 +18,13 @@ SEL_AIDE,Clearing a stage unlocks the next one  ·  3 cleared stages out of 5 op
 SEL_MONDE_TERMINES,%d / 5 cleared
 MONDE_1_NOM,DAWN
 MONDE_1_SOUS,World 1
-MONDE_1_DESC,First steps in the dark: short mazes and rare shadows.
+MONDE_1_DESC,Dawn forest: first steps in the dark, rare shadows.
 MONDE_2_NOM,DUSK
 MONDE_2_SOUS,World 2
-MONDE_2_DESC,Shadows multiply: guardians and gears.
+MONDE_2_DESC,Dusk desert: guardians, gears and multiplying shadows.
 MONDE_3_NOM,ECLIPSE
 MONDE_3_SOUS,World 3
-MONDE_3_DESC,Race against the dark: laser beams and higher speed.
+MONDE_3_DESC,Eclipse volcano: lasers, higher speed, The Shadow Awakens.
 INTRO_LABEL,WORLD %d
 INTRO_STAGES,5 stages  ·  clear 3 stages to open the next world
 INTRO_CONTINUER,CONTINUE

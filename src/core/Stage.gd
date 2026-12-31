@@ -74,10 +74,19 @@ var _fleche: IndicateurFleche
 var _hud: Hud
 var _vignette: VignetteDetecteur
 
+# --- environnements (habillage des labyrinthes par monde : forêt / désert / volcan) ---
+# Purement visuel : tuiles de sol/mur + teinte de nuit ; grilles, obstacles et règles inchangés.
+const THEMES_MONDES := ["foret", "desert", "volcan"]  # Monde 1 AUBE, Monde 2 CRÉPUSCULE, Monde 3 ÉCLIPSE
+const AMBIANCES_MONDES := {
+	"foret": Color(0.11, 0.16, 0.22),   # nuit bleu-vert (forêt)
+	"desert": Color(0.17, 0.11, 0.22),  # nuit prune (désert)
+	"volcan": Color(0.20, 0.10, 0.11),  # nuit rouge-sombre (volcan)
+}
+var _theme := "foret"
 var _tex_sol: Array[Texture2D] = []
 var _tex_mur: Array[Texture2D] = []
 var _tex_lumiere: Texture2D
-var _textures_chargees := false
+static var _cache_tuiles := {}
 
 var _bobo: Robot
 var _camera: Camera2D
@@ -91,7 +100,7 @@ var _poussiere: Poussiere
 
 
 func _ready() -> void:
-	_charger_textures()
+	_charger_textures(_theme)
 	_couche_ui = CanvasLayer.new()
 	_couche_ui.name = "UI"
 	add_child(_couche_ui)
@@ -109,20 +118,32 @@ func _ready() -> void:
 	construire(config)
 
 
-func _charger_textures() -> void:
-	if _textures_chargees:
-		return
-	for i in SOL_VARIANTES:
-		_tex_sol.append(load("res://assets/sprites/tuiles/sol_%d.png" % i))
-	for i in 4:
-		_tex_mur.append(load("res://assets/sprites/tuiles/mur_%d.png" % i))
-	_tex_lumiere = load("res://assets/sprites/fx/lumiere_radiale.png")
-	_textures_chargees = true
+## Charge les tuiles de l'environnement du monde (forêt / désert / volcan) + la texture de lumière.
+func _charger_textures(p_theme: String) -> void:
+	if _tex_lumiere == null:
+		_tex_lumiere = load("res://assets/sprites/fx/lumiere_radiale.png")
+	if not _cache_tuiles.has(p_theme):
+		var sols: Array = []
+		var murs: Array = []
+		for i in SOL_VARIANTES:
+			sols.append(load("res://assets/sprites/tuiles/%s/sol_%d.png" % [p_theme, i]))
+		for i in 4:
+			murs.append(load("res://assets/sprites/tuiles/%s/mur_%d.png" % [p_theme, i]))
+		_cache_tuiles[p_theme] = {"sol": sols, "mur": murs}
+	_tex_sol.clear()
+	for t in _cache_tuiles[p_theme]["sol"]:
+		_tex_sol.append(t)
+	_tex_mur.clear()
+	for t2 in _cache_tuiles[p_theme]["mur"]:
+		_tex_mur.append(t2)
 
 
-## Construit (ou reconstruit) le labyrinthe du stage. config : taille, coeurs, boucles, seed.
+## Construit (ou reconstruit) le labyrinthe du stage. config : taille, coeurs, boucles, seed, monde.
 func construire(p_config: Dictionary) -> void:
 	config = p_config.duplicate()
+	# environnement visuel selon le monde (0 = forêt, 1 = désert, 2 = volcan)
+	_theme = THEMES_MONDES[clampi(int(config.get("monde", 0)), 0, THEMES_MONDES.size() - 1)]
+	_charger_textures(_theme)
 	_nettoyer()
 
 	# remise à zéro de la partie
@@ -267,7 +288,7 @@ func _construire_occulteurs() -> void:
 func _construire_lumieres() -> void:
 	_modulate = CanvasModulate.new()
 	_modulate.name = "Nuit"
-	_modulate.color = Color(0.13, 0.15, 0.24)
+	_modulate.color = AMBIANCES_MONDES.get(_theme, Color(0.13, 0.15, 0.24))
 	add_child(_modulate)
 
 	_lumiere_bobo = PointLight2D.new()

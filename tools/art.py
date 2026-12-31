@@ -408,6 +408,162 @@ def render_wall(variant=0, size=64):
     return img.resize((size, size), Image.LANCZOS)
 
 
+# ---------------------------------------------------------------------------
+#  TUILES PAR ENVIRONNEMENT (habillage des labyrinthes : Forêt / Désert / Volcan)
+#  Mêmes formes de tuiles que le décor de base (dalles + blocs à panneau et rivets),
+#  seuls les motifs, les couleurs et quelques détails changent selon le monde.
+# ---------------------------------------------------------------------------
+THEMES_TUILES = {
+    "foret": dict(
+        sol=dict(bord=(6, 14, 18),
+                 teintes=[(14, 36, 36), (15, 38, 37), (13, 34, 34), (15, 38, 37), (16, 40, 38)],
+                 panneau=(16, 40, 38), panneau_bord=(26, 62, 56), reflet=(28, 70, 60),
+                 rivet=(42, 96, 82), motif=(70, 150, 110), motif2=(140, 214, 160), sombre=(8, 18, 18)),
+        mur=dict(bord=(5, 12, 16), bloc=(20, 36, 46), biseau=(48, 84, 86), ombre=(10, 20, 26),
+                 panneau=(26, 46, 54), panneau_bord=(42, 74, 74), rivet=(64, 110, 98),
+                 motif=(44, 110, 84), bande=(80, 200, 150), bande_clair=(190, 255, 220), sombre=(10, 20, 22)),
+    ),
+    "desert": dict(
+        sol=dict(bord=(14, 8, 16),
+                 teintes=[(40, 20, 38), (42, 21, 39), (38, 19, 37), (42, 21, 39), (44, 22, 40)],
+                 panneau=(44, 23, 40), panneau_bord=(78, 38, 62), reflet=(66, 32, 54),
+                 rivet=(110, 56, 84), motif=(150, 80, 104), motif2=(230, 150, 170), sombre=(24, 10, 22)),
+        mur=dict(bord=(14, 7, 12), bloc=(56, 26, 40), biseau=(120, 60, 80), ombre=(28, 12, 20),
+                 panneau=(66, 30, 44), panneau_bord=(110, 52, 70), rivet=(150, 80, 96),
+                 motif=(106, 48, 64), bande=(255, 110, 170), bande_clair=(255, 210, 230), sombre=(26, 10, 16)),
+    ),
+    "volcan": dict(
+        sol=dict(bord=(10, 5, 7),
+                 teintes=[(30, 14, 18), (32, 15, 19), (28, 13, 17), (32, 15, 19), (34, 16, 20)],
+                 panneau=(34, 16, 20), panneau_bord=(66, 30, 28), reflet=(52, 24, 24),
+                 rivet=(110, 52, 36), motif=(255, 130, 50), motif2=(255, 208, 132), sombre=(14, 6, 8)),
+        mur=dict(bord=(10, 5, 7), bloc=(38, 18, 22), biseau=(96, 46, 40), ombre=(18, 8, 10),
+                 panneau=(46, 22, 26), panneau_bord=(86, 40, 36), rivet=(130, 62, 42),
+                 motif=(150, 60, 36), bande=(255, 140, 60), bande_clair=(255, 220, 150), sombre=(14, 6, 8)),
+    ),
+}
+
+
+def _poly_tuile(d, k, pts, col, largeur):
+    d.line([(x * k, y * k) for x, y in pts], fill=_rgba(col), width=max(1, int(round(largeur * k))), joint="curve")
+
+
+def render_floor_theme(theme="foret", variant=0, size=64):
+    """Dalle de sol par environnement (5 variantes) : mêmes dalles que render_floor, motifs et couleurs du thème."""
+    t = THEMES_TUILES[theme]["sol"]
+    W = int(round(size * SS))
+    k = W / 64.0
+    img = Image.new("RGBA", (W, W), _rgba(t["teintes"][variant % 5]))
+    d = ImageDraw.Draw(img)
+    p = Pen(d, k)
+    d.rectangle([0, 0, W, W], fill=_rgba(t["teintes"][variant % 5]))
+    d.rectangle([0, 0, W - 1, W - 1], outline=_rgba(t["bord"]))
+    p.rrect(2.2, 2.2, 61.8, 61.8, 5.5, fill=_rgba(t["panneau"]), outline=_rgba(t["panneau_bord"]), width=1.0)
+    for cx, cy in ((7, 7), (57, 7), (7, 57), (57, 57)):
+        p.circle(cx, cy, 1.0, fill=_rgba(t["rivet"]))
+    p.line(7, 4.4, 38, 4.4, fill=_rgba(t["reflet"]), width=1.0)
+
+    if theme == "foret":
+        if variant == 1:      # touffes de fougère
+            for (x0, y0, x1, y1) in ((31, 34, 26, 22), (32, 34, 32, 19), (33, 34, 39, 22), (30, 34, 22, 30), (34, 34, 42, 30)):
+                p.line(x0, y0, x1, y1, fill=_rgba(t["motif"]), width=1.5)
+        elif variant == 2:    # nœud / anneau de bois
+            p.circle(46, 45, 7.4, outline=_rgba(t["motif"]), width=1.5)
+            p.circle(46, 45, 4.0, outline=_rgba(t["motif2"]), width=1.0)
+            p.circle(46, 45, 1.3, fill=_rgba(t["motif2"]))
+        elif variant == 3:    # racines / fissure moussue
+            _poly_tuile(d, k, [(10, 51), (18, 42), (24, 45), (31, 37)], t["sombre"], 1.4)
+            p.circle(25, 43, 1.1, fill=_rgba(t["motif"]))
+            p.circle(16, 46, 0.9, fill=_rgba(t["motif"]))
+        elif variant == 4:    # mousse lumineuse
+            rnd = random.Random(404)
+            for i in range(6):
+                x, y = rnd.uniform(13, 51), rnd.uniform(13, 51)
+                p.circle(x, y, 0.9 + 0.25 * (i % 2), fill=_rgba(t["motif"] if i % 2 else t["motif2"]))
+    elif theme == "desert":
+        if variant == 1:      # ondulations de sable
+            for i in range(3):
+                y0 = 21 + i * 7
+                pts = [(14 + j * 4, y0 + math.sin(j * 1.1 + i * 0.8) * 2.2) for j in range(10)]
+                _poly_tuile(d, k, pts, t["motif"] if i != 1 else t["motif2"], 1.3)
+        elif variant == 2:    # cuvette / soleil séché
+            p.circle(46, 45, 7.4, outline=_rgba(t["motif"]), width=1.5)
+            p.circle(46, 45, 3.6, outline=_rgba(t["motif2"]), width=1.0)
+            p.circle(46, 45, 1.1, fill=_rgba(t["motif2"]))
+        elif variant == 3:    # crête de dune (ligne courbe + ombre)
+            _poly_tuile(d, k, [(10, 52), (20, 44), (28, 46), (36, 38), (42, 40)], t["motif"], 1.6)
+            _poly_tuile(d, k, [(12, 55), (22, 48), (30, 50), (38, 43)], t["sombre"], 1.2)
+        elif variant == 4:    # grains de sable / éclats clairs
+            rnd = random.Random(505)
+            for i in range(7):
+                x, y = rnd.uniform(12, 52), rnd.uniform(12, 52)
+                p.circle(x, y, 0.7 + 0.3 * (i % 2), fill=_rgba(t["motif2"] if i % 2 else t["motif"]))
+    elif theme == "volcan":
+        if variant == 1:      # fissure de lave
+            _poly_tuile(d, k, [(28, 18), (37, 29), (32, 37), (44, 48)], t["motif"], 2.4)
+            _poly_tuile(d, k, [(28, 18), (37, 29), (32, 37), (44, 48)], t["motif2"], 0.9)
+        elif variant == 2:    # cheminée de lave
+            p.circle(46, 45, 7.4, outline=_rgba(t["motif"]), width=1.8)
+            p.circle(46, 45, 3.2, fill=_rgba(t["motif"]))
+            p.circle(46, 45, 1.2, fill=_rgba(t["motif2"]))
+        elif variant == 3:    # fissure sombre + braise
+            _poly_tuile(d, k, [(10, 51), (18, 42), (24, 45), (31, 37)], t["sombre"], 1.4)
+            p.circle(24, 45, 1.0, fill=_rgba(t["motif"]))
+        elif variant == 4:    # braises
+            rnd = random.Random(606)
+            for i in range(6):
+                x, y = rnd.uniform(13, 51), rnd.uniform(13, 51)
+                p.circle(x, y, 0.9 + 0.25 * (i % 2), fill=_rgba(t["motif2"] if i % 2 else t["motif"]))
+
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def render_wall_theme(theme="foret", variant=0, size=64):
+    """Bloc de mur par environnement (4 variantes) : même bloc que render_wall, motifs et couleurs du thème."""
+    t = THEMES_TUILES[theme]["mur"]
+    W = int(round(size * SS))
+    k = W / 64.0
+    img = Image.new("RGBA", (W, W), _rgba(t["ombre"]))
+    d = ImageDraw.Draw(img)
+    p = Pen(d, k)
+    d.rectangle([0, 0, W, W], fill=_rgba(t["ombre"]))
+    p.rrect(2.5, 2.5, 61.5, 61.5, 7.5, fill=_rgba(t["bloc"]), outline=_rgba(t["bord"]), width=1.6)
+    # biseau clair (haut + gauche), ombre (bas + droite)
+    p.line(8, 6.2, 46, 6.2, fill=_rgba(t["biseau"]), width=1.7)
+    p.line(6.2, 8, 6.2, 40, fill=_rgba(tuple(int(c * 0.85) for c in t["biseau"])), width=1.4)
+    p.line(18, 57.8, 56, 57.8, fill=_rgba(t["ombre"]), width=1.7)
+    p.line(57.8, 20, 57.8, 56, fill=_rgba(t["ombre"]), width=1.4)
+    p.rrect(13, 13, 51, 51, 5, fill=_rgba(t["panneau"]), outline=_rgba(t["panneau_bord"]), width=1.0)
+    for cx, cy in ((9.5, 9.5), (54.5, 9.5), (9.5, 54.5), (54.5, 54.5)):
+        p.circle(cx, cy, 1.3, fill=_rgba(t["rivet"]))
+
+    if variant == 1:
+        if theme == "foret":      # mousse / lianes
+            for i in range(3):
+                pts = [(20, 22 + i * 7), (30, 20 + i * 7 + (2 if i % 2 else -1)), (44, 22 + i * 7)]
+                _poly_tuile(d, k, pts, t["motif"], 1.8)
+            p.circle(23, 26, 1.2, fill=_rgba(t["bande"]))
+            p.circle(40, 38, 1.0, fill=_rgba(t["bande_clair"]))
+        elif theme == "desert":   # strates de grès
+            for i in range(3):
+                p.line(20, 23 + i * 8, 44, 23 + i * 8, fill=_rgba(t["motif"] if i % 2 == 0 else t["panneau_bord"]), width=2.0)
+        elif theme == "volcan":   # fissure de lave incandescente
+            _poly_tuile(d, k, [(21, 20), (30, 27), (26, 34), (40, 42)], t["motif"], 2.6)
+            _poly_tuile(d, k, [(21, 20), (30, 27), (26, 34), (40, 42)], t["bande"], 1.0)
+    elif variant == 2:            # bande lumineuse discrète aux couleurs du thème
+        p.line(20, 32, 44, 32, fill=_rgba(t["bande"]), width=2.6)
+        p.line(20, 32, 44, 32, fill=_rgba(t["bande_clair"]), width=0.9)
+    elif variant == 3:            # fissure sombre
+        _poly_tuile(d, k, [(21, 17), (30, 28), (27, 37)], t["sombre"], 1.5)
+        _poly_tuile(d, k, [(30, 28), (41, 31)], t["sombre"], 1.2)
+        if theme == "foret":
+            p.circle(28, 36, 1.0, fill=_rgba(t["motif"]))
+        elif theme == "volcan":
+            p.circle(32, 33, 1.0, fill=_rgba(t["motif"]))
+
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def mini_maze(cols=13, rows=7, seed=5):
     """Petit labyrinthe parfait (creusement) pour les aperçus. Retourne l'ensemble des cellules ouvertes."""
     rng = random.Random(seed)

@@ -84,6 +84,8 @@ Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du pol
 
 **Contrôles tactiles — Session 25 (demande utilisateur)** : `TouchControls.gd` réécrit — **joystick libre** (n'apparaît qu'au moment de l'appui, centré sur le point touché n'importe où sous le HUD, disparaît au relâchement ; grand cercle 92 px, poignée 36 px), **plus de bouton Flash** (un **double-tap** rapide — ≤ 0,40 s et ≤ 70 px — déclenche le Flash), bouton Pause fixe en haut à droite. Capture `j8_jeu_portrait.png` refaite (joystick non affiché au repos).
 
+**Environnements des mondes — Session 29 (demande utilisateur, habillage seul)** : chaque monde a son décor — **Forêt** (Monde 1), **Désert** (Monde 2), **Volcan** (Monde 3) — appliqué aux **tuiles de sol et de murs** (+ teinte de nuit `CanvasModulate`) des labyrinthes ; **aucun changement de gameplay** (mêmes grilles, obstacles, ennemis, règles, tests). 27 nouvelles tuiles générées (`render_floor_theme` / `render_wall_theme` dans `tools/art.py`), `Stage._charger_textures(theme)` choisit le jeu de tuiles d'après `config["monde"]`. Captures : `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`. Maquettes d'origine : `docs/designs/09-environnements-mondes.png`.
+
 **Retrait du mode furtif (Session 23)** : à la demande de l'utilisateur, le mode furtif a été entièrement retiré du jeu (mécanique, touche Maj/F, bouton tactile, pose `stealth`, HUD « FURTIF », sons `furtif_on`/`furtif_off`, icône, sprites, clés de traduction, textes). Les captures et planches antérieures (J3–J8, designs, PDF du cahier de projet) restent des documents historiques et montrent encore l'ancien HUD.
 
 ## 5. Performance et fuites (`BOBO_PERF=1`)
@@ -126,7 +128,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 8. Chiffres du projet (au 31/12/2026)
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
-- 80 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/`), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`) — après retrait du mode furtif (5 PNG et 2 WAV en moins)
+- 107 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/` et **27 tuiles d'environnement** : forêt / désert / volcan × 9), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`)
 - 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
 

@@ -7,17 +7,20 @@ const MONDES := [
 	{
 		"id": 0, "nom": "AUBE", "sous_titre": "Monde 1",
 		"couleur": Color(1.0, 0.78, 0.34), "musique": "musique_monde1",
-		"description": "Premiers pas dans le noir : labyrinthes courts, ombres rares.",
+		"theme": "foret", "environnement": "Forêt",
+		"description": "Forêt à l'aube : premiers pas dans le noir, ombres rares.",
 	},
 	{
 		"id": 1, "nom": "CRÉPUSCULE", "sous_titre": "Monde 2",
 		"couleur": Color(1.0, 0.36, 0.76), "musique": "musique_monde2",
-		"description": "Les ombres se multiplient : gardiens, engrenages et portes verrouillées.",
+		"theme": "desert", "environnement": "Désert",
+		"description": "Désert crépusculaire : gardiens, engrenages, ombres nombreuses.",
 	},
 	{
 		"id": 2, "nom": "ÉCLIPSE", "sous_titre": "Monde 3",
 		"couleur": Color(0.64, 0.52, 1.0), "musique": "musique_monde3",
-		"description": "Course contre l'ombre : faisceaux laser, vitesse accrue, Le Réveil de l'Ombre.",
+		"theme": "volcan", "environnement": "Volcan",
+		"description": "Volcan en éclipse : lasers, vitesse accrue, Le Réveil de l'Ombre.",
 	},
 ]
 
