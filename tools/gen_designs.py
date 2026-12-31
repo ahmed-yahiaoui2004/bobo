@@ -622,7 +622,7 @@ def mockup_titre(w=1280, h=720):
     x0 = w // 2 - (3 * bw + 2 * gap) // 2
     for i, lab in enumerate(labels):
         _bouton(d, x0 + i * (bw + gap), 516, bw, 48, lab, "secondary")
-    d.text((w // 2, 664), "v1.0  ·  Godot 4.7  ·  PC + Android  ·  15 stages", font=f_ui(14),
+    d.text((w // 2, 664), "v1.1  ·  Godot 4.7  ·  PC + Android  ·  15 stages", font=f_ui(14),
            fill=(127, 149, 189, 255), anchor="mm")
     d.text((44, 38), "FR / EN", font=f_monob(14), fill=(34, 211, 238, 255), anchor="lm")
     d.text((w - 44, 38), "LIGHT & SHADOW", font=f_monob(14), fill=(255, 200, 87, 255), anchor="rm")

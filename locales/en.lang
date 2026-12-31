@@ -8,7 +8,7 @@ TITRE_REGLAGES,SETTINGS
 TITRE_CREDITS,CREDITS
 TITRE_QUITTER,QUIT
 TITRE_PITCH,A little lantern robot lost in mazes plunged into darkness.
-TITRE_PIED,v1.0  ·  Godot 4.7  ·  PC + Android  ·  15 stages
+TITRE_PIED,v1.1  ·  Godot 4.7  ·  PC + Android  ·  15 stages
 TITRE_GENRE,LIGHT & SHADOW
 SEL_TITRE,STAGE SELECT
 SEL_SOUS_TITRE,%d stages completed out of %d  ·  local records
