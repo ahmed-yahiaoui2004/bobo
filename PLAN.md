@@ -393,4 +393,5 @@
 - **Publication** : `BOBO.apk` envoyé dans la release `v1.0`, notes de release mises à jour (Windows + Android), `.gitignore` complété (`*.idsig`), docs (README, PLAN, RAPPORT, rapport de tests).
 - **J9 terminé (Windows testé en réel ; Android best effort, validé statiquement).** Plus aucun gros téléchargement en cours.
 - Publication : `BOBO.apk` envoyé dans la release `v1.0` (asset id 978783431, état `uploaded`, téléchargement vérifié « PK ») ; `ghanouyns` a accepté l'invitation et est **collaborateur** du dépôt (API : collaborateurs = ahmed-yahiaoui2004, ghanouyns ; 0 invitation en attente) ; README : boutons de téléchargement limités à un seul emplacement (haut de page) après remarque de l'utilisateur sur la répétition.
+- Retouche boutons (demande utilisateur) : forme conservée, couleurs du **logo** à la place de violet/magenta/orange → dégradé **cyan `#00E5FF` → ivoire `#E8F4FF` → ambre `#FFC857`**, texte bleu nuit `#0B1230`, pastille bleu nuit avec icône dégradée (`tools/art.py` : `render_bouton_telecharger` utilise `CYAN`, `LOGO_IVORY`, `LOGO_AMBER`, `LOGO_NAVY`, `LOGO_DARK_BG`).
 - **J10 terminé.** Tous les jalons J0 → J10 sont faits.

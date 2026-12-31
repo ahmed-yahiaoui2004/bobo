@@ -1352,16 +1352,17 @@ def render_halo_alpha(size=512, power=1.6):
 
 def render_bouton_telecharger(texte="TÉLÉCHARGER", sous_titre="WINDOWS · 111 MO", width=620, height=118,
                               couleurs=None, desactive=False):
-    """Bouton « pilule » de téléchargement (identité BOBO) : dégradé violet → magenta → orange, texte sombre
-    et pastille avec icône de téléchargement à droite. Rendu ×3 puis réduit (bords lisses)."""
+    """Bouton « pilule » de téléchargement (identité BOBO) : dégradé aux couleurs du logo
+    (cyan #00E5FF → ivoire #E8F4FF → ambre #FFC857), texte bleu nuit et pastille avec icône à droite.
+    Rendu ×3 puis réduit (bords lisses)."""
     S = 3
     W, H = width * S, height * S
     if couleurs is None:
         if desactive:
             couleurs = [(84, 96, 130), (120, 108, 150), (168, 128, 140)]
         else:
-            couleurs = [(110, 75, 255), (224, 51, 154), (255, 138, 61)]
-    navy = (20, 16, 58, 255)
+            couleurs = [CYAN, LOGO_IVORY, LOGO_AMBER]
+    navy = LOGO_NAVY + (255,)
     # bande dégradée à 3 arrêts, étirée ensuite sur toute la hauteur
     bande = Image.new("RGB", (W, 1))
     for x in range(W):
@@ -1395,13 +1396,13 @@ def render_bouton_telecharger(texte="TÉLÉCHARGER", sous_titre="WINDOWS · 111 
     f_sub = _police("segoeuib.ttf", int(H * 0.145))
     x_txt = int(H * 0.46)
     d.text((x_txt, int(H * 0.385)), texte, font=f_main, fill=navy, anchor="lm")
-    d.text((x_txt + int(S * 1.5), int(H * 0.69)), sous_titre, font=f_sub, fill=(20, 16, 58, 225), anchor="lm")
+    d.text((x_txt + int(S * 1.5), int(H * 0.69)), sous_titre, font=f_sub, fill=LOGO_NAVY + (225,), anchor="lm")
 
     # pastille sombre + icône de téléchargement (flèche + bac), dégradée elle aussi
     cx, cy = W - int(H * 0.52), H // 2
     r = int(H * 0.35)
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(27, 23, 70, 255),
-              outline=(255, 255, 255, 56), width=int(1.6 * S))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=LOGO_DARK_BG + (255,),
+              outline=LOGO_IVORY + (90,), width=int(1.6 * S))
     icone = Image.new("L", (W, H), 0)
     di = ImageDraw.Draw(icone)
 
