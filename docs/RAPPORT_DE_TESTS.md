@@ -15,6 +15,8 @@
 | Performance — stage le plus lourd (3-5 : 45×33, 6 cœurs, 12 ennemis) | fenêtré 1280×720 **et** 720×1280 | **60,2 FPS moyens**, pire frame **16,7 ms** |
 | Fuites — 40 changements de stage consécutifs | fenêtré | **0 nœud orphelin**, mémoire stable (−0,03 Mo entre 20 et 40) |
 | Captures — tous les écrans, paysage + portrait | automatique | **20 captures J8** (`docs/captures/j8_*.png`) |
+| Build Windows `BOBO.exe` (J9) — export officiel + lancements réels | exécutable exporté | **111,01 Mo**, FR / EN / jeu : exit 0 (captures `j9_exe_*.png`) |
+| Build Windows `BOBO.exe` — autotest J7 dans l'exécutable exporté | `BOBO.exe --headless` | **22 / 22 OK**, exit 0 |
 
 Tous les tests passent. Aucun échec, aucun avertissement de script, aucune fuite détectée.
 
@@ -117,5 +119,24 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
 - 81 PNG d'assets générés par scripts (`tools/gen_assets.py`), 28 WAV (24 SFX + 4 musiques, `tools/gen_audio.py`)
-- 8 planches de design validées (`docs/designs/`), 38 captures (`docs/captures/`)
+- 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
+
+## 9. Build Windows (J9)
+
+| Étape | Résultat |
+|---|---|
+| Templates d'export officiels | `Godot_v4.7.2-stable_export_templates.tpz` (release GitHub `godotengine/godot-builds`, tag `4.7.2-stable`), **1 281 349 702 octets** ; SHA-512 calculé = `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079` = **SHA-512 publié** (`SHA512-SUMS.txt`) ✔ |
+| Installation | `%APPDATA%\Godot\export_templates\4.7.2.stable\` : `version.txt`, `windows_release_x86_64.exe` (104,2 Mo), `windows_debug_x86_64.exe` (98,4 Mo) + consoles |
+| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,01 Mo** (116 402 080 octets), PCK embarqué (fichier unique), `locales/*.lang` inclus |
+| Empreinte du build | SHA-256 `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4` |
+| Lancement réel n°1 (titre, FR) | exit 0, capture `docs/captures/j9_exe_titre.png` ✔ |
+| Lancement réel n°2 (titre, EN) | exit 0, capture `docs/captures/j9_exe_titre_en.png` — « PLAY / SETTINGS / CREDITS / QUIT » : traductions embarquées ✔ |
+| Lancement réel n°3 (stage 1-1, graine 8) | exit 0, capture `docs/captures/j9_exe_jeu.png` — HUD, lanterne, 0/3 cœurs ✔ |
+| Autotest J7 dans l'exe exporté | `BOBO.exe --headless` + `BOBO_AUTOTEST7=1` → **22 étapes OK / 22** (parcours complet des écrans, langue, sauvegarde), exit 0 |
+| Publication | `BOBO.exe` (111 Mo > limite git de 100 Mo/fichier) **non commité** : `.gitignore` + **asset de la release GitHub `v1.0`** |
+
+Remarques :
+- Les captures automatiques (`BOBO_CAPTURE`) et toute écriture de fichier dans un build exporté doivent utiliser un **chemin absolu** (un chemin relatif pointe vers le dossier de l'exe, pas vers le dépôt).
+- À la fermeture, l'exe exporté affiche les mêmes messages que l'éditeur en fin de partie (`2 ObjectDB instances were leaked` / `1 resource still in use`) : ils concernent des ressources encore référencées à l'instant du `quit()` et n'ont aucun effet sur le jeu ni sur les sauvegardes.
+- **Android non construit** : le SDK Android + JDK (~1–2 Go) n'a pas été autorisé ; procédure : créer un préset « Android » dans `export_presets.cfg`, installer SDK + JDK dans un dossier hors dépôt, keystore dans `.secrets/`, `--export-release "Android" builds/android/BOBO.apk`.

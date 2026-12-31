@@ -11,6 +11,12 @@ __pycache__/
 .downloads/
 .secrets/
 
+# Binaires d'export : distribués via les releases GitHub (limite git : 100 Mo par fichier)
+builds/windows/*.exe
+builds/windows/*.pck
+builds/android/*.apk
+builds/android/*.aab
+
 # Divers
 *.tmp
 *.log

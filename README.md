@@ -78,14 +78,21 @@ Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / re
 ### Lancer le jeu
 
 **Avec l'exécutable (aucune installation)**
-- Windows : `builds/windows/BOBO.exe` (64 bits, autonome).
-- Android : `builds/android/BOBO.apk` (quand disponible).
+- **Windows** : [**BOBO.exe** — release v1.0](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) (64 bits, ~111 Mo, données du jeu embarquées dans l'exécutable). Le binaire est joint à la release GitHub car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git).
+- **Android** : `BOBO.apk` non construit à ce jour (nécessite le SDK Android ; best effort).
 
 **Depuis les sources** (Godot **4.7.2** standard, sans C#) :
 
 ```powershell
 # Ouvrir l'éditeur et appuyer sur F5, ou en ligne de commande :
 & "C:\chemin\vers\Godot_v4.7.2-stable_win64.exe" --path .
+```
+
+**Reconstruire le build Windows** (templates d'export officiels Godot 4.7.2 installés dans `%APPDATA%\Godot\export_templates\4.7.2.stable\`) :
+
+```powershell
+$gc = "C:\chemin\vers\Godot_v4.7.2-stable_win64_console.exe"
+& $gc --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe
 ```
 
 Tester le portrait : `BOBO_FENETRE=720x1280` · boutons tactiles : `BOBO_TACTILE=1` · langue : `BOBO_LANGUE=en`.
@@ -197,9 +204,10 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 
 ### Run it
 
-- **Windows**: `builds/windows/BOBO.exe` (standalone 64-bit build).
-- **Android**: `builds/android/BOBO.apk` (when available).
+- **Windows**: [**BOBO.exe** — v1.0 release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) (standalone 64-bit build, ~111 MB, game data embedded). It is attached to the GitHub release because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored).
+- **Android**: `BOBO.apk` not built yet (requires the Android SDK; best effort).
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
+- **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
 
 ### Tests
 

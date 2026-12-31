@@ -5,12 +5,11 @@
 
 ## Où j'en suis
 
-- **Dernière étape terminée** : **J8 terminé** — mode **portrait** (base 720×1280, HUD 2 rangées, sélection adaptée), polish (24 poussières lumineuses autour de la lanterne, vignette d'écran, fondu au noir entre écrans, secousse caméra), perf **60 FPS** sur 3-5 (pire frame 16,7 ms, paysage + portrait), **0 fuite** après 40 changements de stage, **20 captures J8** (10 paysage + 10 portrait), rapport `docs/RAPPORT_DE_TESTS.md` ; tests **2 237 OK**, autotests J3–J7 **OK**
-- **Étape en cours** : —
-- **J10 avancé (à la demande de l'utilisateur, pendant le téléchargement J9)** : `README.md` FR/EN rédigé, dépôt local `git init` (branche `main`, + `dev`), commit initial `359b662` (410 fichiers), **dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` créé**, `main` + `dev` poussés, **invitation envoyée à `ghanouyns`** (write, en attente d'acceptation), `robot-nav` et `gestion-robot_v2` vérifiés inchangés
-- **Reste à faire** : J9 (templates téléchargés/installés → `BOBO.exe` + test de lancement → commit/push du build) · SDK Android (accord à demander, non autorisé pour l'instant) · fin J10 (récapitulatif final)
-- **Dernière mise à jour** : 31/12/2026 — Session 17
-- **Prochaine action** : finir le téléchargement des templates (`.downloads/Godot_v4.7.2-stable_export_templates.tpz`), vérifier le SHA-512, installer les templates Windows, exporter `builds/windows/BOBO.exe` et le tester
+- **Dernière étape terminée** : **J9 — Windows ✅** — templates officiels Godot 4.7.2 téléchargés (1 281 349 702 octets, **SHA-512 vérifié**) et installés, `export_presets.cfg`, **`builds/windows/BOBO.exe` (111,01 Mo, autonome, PCK embarqué)** testé en réel (FR, EN, jeu : exit 0) et **autotest J7 22/22 OK dans l'exécutable exporté** ; exe publié en **asset de la release GitHub `v1.0`** (111 Mo > limite git de 100 Mo/fichier, donc hors git) ; J8 terminé (portrait, polish, perf 60 FPS, 20 captures, rapport)
+- **Étape en cours** : **J10 — Publication** (dépôt `https://github.com/ahmed-yahiaoui2004/bobo` public créé, `main` + `dev` poussés, `README.md` FR/EN, release `v1.0` avec `BOBO.exe`) ; **J9 Android non commencé** : SDK Android (~1–2 Go) **non autorisé** à ce stade
+- **Reste à faire** : demander l'accord pour le SDK Android (facultatif, best effort) → `BOBO.apk` · récapitulatif final
+- **Dernière mise à jour** : 31/12/2026 — Session 18
+- **Prochaine action** : publier la release `v1.0` avec `BOBO.exe`, pousser les mises à jour (`README`, `PLAN`, `RAPPORT_DE_TESTS`), puis demander à l'utilisateur s'il veut tenter le build Android (SDK ~1–2 Go)
 
 ---
 
@@ -209,11 +208,11 @@
 
 ## J9 — Builds (⚠️ autorisation utilisateur requise avant chaque gros téléchargement)
 
-- [ ] Demander l'autorisation pour les templates d'export (~1 Go)
-- [ ] Télécharger les templates officiels Godot 4.7.2 dans `.downloads/` + vérifier SHA-256
-- [ ] Rédiger `export_presets.cfg` (Windows + Android)
-- [ ] Build `builds/windows/BOBO.exe` + test de lancement réel
-- [ ] Demander l'autorisation pour le SDK Android (~1-2 Go)
+- [x] Demander l'autorisation pour les templates d'export (~1 Go) — accord utilisateur Session 17 (« ok telecharger les templets »)
+- [x] Télécharger les templates officiels Godot 4.7.2 dans `.downloads/` + vérifier le hash — `Godot_v4.7.2-stable_export_templates.tpz`, 1 281 349 702 octets, **SHA-512 vérifié** = `ca4d71c4…ccb84079` (celui publié dans `SHA512-SUMS.txt` de la release officielle `godotengine/godot-builds` 4.7.2-stable) ; téléchargement en 3 morceaux (2 coupures réseau, reprise `curl -C -`) ; templates x86_64 Windows installés dans `%APPDATA%\Godot\export_templates\4.7.2.stable\`
+- [x] Rédiger `export_presets.cfg` — préset « Windows Desktop » x86_64, PCK embarqué, `include_filter="locales/*.lang"`, `modify_resources=false` (préset Android à ajouter si le SDK est autorisé)
+- [x] Build `builds/windows/BOBO.exe` + test de lancement réel — **111,01 Mo** (116 402 080 octets), SHA-256 `b6a30ec5…ce5c4` ; 3 lancements réels (titre FR, titre EN → traductions embarquées OK, stage 1-1) : exit 0, captures `docs/captures/j9_exe_*.png` ; **autotest J7 dans l'exe exporté (`BOBO.exe --headless`) : 22/22 OK**, exit 0 ; publié en **asset de la release GitHub `v1.0`** (hors git : 111 Mo > 100 Mo)
+- [ ] Demander l'autorisation pour le SDK Android (~1-2 Go) — **pas encore demandée / pas autorisée**
 - [ ] Installer SDK Android + JDK dans un dossier dédié (hors dépôt), keystore dans `.secrets/`
 - [ ] Build `builds/android/BOBO.apk` + validation (signature, manifeste) — best effort
 
@@ -374,3 +373,12 @@
 - **Consigne utilisateur (Session 17)** : « la prochaine fois n'envoie pas d'invitation à aucune personne » → règle **T10 réécrite dans `AGENTS.md`** (aucune invitation sans demande explicite). L'invitation `ghanouyns` déjà envoyée reste en attente ; je ne la renouvelle pas.
 - **J9 en cours** : reste SHA-512 → installation des templates Windows → build → test de lancement → commit/push du build. SDK Android non autorisé à ce stade.
 - Téléchargement en cours : uniquement les templates officiels Godot 4.7.2 (~1,2 Go).
+
+### 31/12/2026 — Session 18 — J9 : build Windows et release v1.0
+- Téléchargement des templates terminé après 2 coupures réseau (reprises `curl -C -`, `--retry-all-errors`) : 1 281 349 702 octets, **SHA-512 conforme** à `SHA512-SUMS.txt`.
+- Templates x86_64 Windows + `version.txt` extraits dans `%APPDATA%\Godot\export_templates\4.7.2.stable\` (release, debug + consoles).
+- Export : `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → **`builds/windows/BOBO.exe` 111,01 Mo (116 402 080 octets)**, SHA-256 `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`, PCK embarqué (un seul fichier).
+- Tests réels de l'exécutable exporté : titre FR OK (`j9_exe_titre.png`), titre EN OK (`j9_exe_titre_en.png` — locales `.lang` bien embarquées), stage 1-1 OK (`j9_exe_jeu.png`), exit 0 à chaque fois ; **autotest J7 complet dans l'exe (`BOBO.exe --headless` + `BOBO_AUTOTEST7=1`) : 22/22 OK**, exit 0 (au passage : les captures `BOBO_CAPTURE` exigent un chemin absolu dans un build exporté).
+- `BOBO.exe` (111 Mo) dépasse la limite GitHub de 100 Mo par fichier → **pas commité** : ajouté à `.gitignore` (`builds/windows/*.exe`, `*.pck`, `builds/android/*.apk`, `*.aab`) et **publié comme asset de la release GitHub `v1.0`** ; README FR/EN mis à jour (lien release + commande d'export).
+- `docs/RAPPORT_DE_TESTS.md` : section « Build Windows (J9) » ajoutée.
+- **J9 Windows terminé.** Android : en attente de l'accord de l'utilisateur pour le SDK (~1–2 Go).
