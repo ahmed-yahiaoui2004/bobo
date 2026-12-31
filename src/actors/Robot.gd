@@ -35,6 +35,7 @@ var _pas_impair := false      # alterne walk1 / walk2 d'un pas à l'autre
 var _passage_fait := false    # particules de passage déclenchées une fois par pas
 var _dir_pas := Vector2i.ZERO
 var _pulsation := 0.0         # pulsation de la lanterne au rythme des pas (0..0,30)
+var _rng_son := RandomNumberGenerator.new()  # petite variation de hauteur des pas
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_effets.name = "Effets"
 	add_child(_effets)
 	_effets.definir_theme(theme_monde)
+	_rng_son.randomize()
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite"
 	add_child(_sprite)
@@ -171,6 +173,8 @@ func _demarrer_pas(cible: Vector2i) -> void:
 	_pas_impair = not _pas_impair
 	if _effets != null:
 		_effets.contact_pas(position, delta)
+	# SFX de pas du monde (2 variantes en alternance : A / B) avec petite variation de hauteur ±4 %
+	Audio.jouer("pas_%s_%s" % [theme_monde, "b" if _pas_impair else "a"], -14.0, _rng_son.randf_range(0.96, 1.04))
 	cellule_changee.emit(cellule)
 
 

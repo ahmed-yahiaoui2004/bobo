@@ -5,10 +5,11 @@ extends Node
 const DOSSIER_SFX := "res://assets/audio/sfx/"
 const DOSSIER_MUSIQUE := "res://assets/audio/music/"
 const NB_LECTEURS := 10
-const NOMS_SFX := ["clic", "retour", "survol", "pas", "coeur", "coeur_tous", "portail_ouvre",
+const NOMS_SFX := ["clic", "retour", "survol", "coeur", "coeur_tous", "portail_ouvre",
 	"sortie_prise", "flash", "flash_pret", "degat", "defaite",
 	"ennemi_etourdi", "ennemi_apparait", "ennemi_alerte", "pointes_alerte", "pointes_sortie",
-	"laser", "levier", "porte_ouvre", "bloc", "victoire"]
+	"laser", "levier", "porte_ouvre", "bloc", "victoire",
+	"pas_foret_a", "pas_foret_b", "pas_desert_a", "pas_desert_b", "pas_volcan_a", "pas_volcan_b"]
 
 var sons_actifs := true
 var volume_sfx_db := 0.0
@@ -49,14 +50,15 @@ func appliquer_volumes(musique_01: float, sfx_01: float) -> void:
 		_musique.volume_db = volume_musique_db if _vol_musique > 0.001 else -80.0
 
 
-## Joue un effet sonore (plusieurs sons peuvent se superposer).
-func jouer(nom: String, decalage_db: float = 0.0) -> void:
+## Joue un effet sonore (plusieurs sons peuvent se superposer). pitch : hauteur (1.0 = normale, ex. 0,96..1,04 pour varier).
+func jouer(nom: String, decalage_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not sons_actifs or not _sfx.has(nom):
 		return
 	var p := _lecteurs[_index]
 	_index = (_index + 1) % NB_LECTEURS
 	p.stream = _sfx[nom]
 	p.volume_db = volume_sfx_db + decalage_db
+	p.pitch_scale = clampf(pitch, 0.5, 2.0)
 	p.play()
 
 

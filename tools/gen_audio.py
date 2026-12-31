@@ -103,6 +103,94 @@ def _mus(nom, buf, peak=0.80):
 # ---------------------------------------------------------------------------
 #  Effets sonores (SFX)
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+#  Pas de Bobo par monde (Forêt / Désert / Volcan) : 2 variantes A/B chacun
+# ---------------------------------------------------------------------------
+def bruit_filtre(dur, vol, attack=0.003, release=None, lp=0.5, hp=0.0, seed=1):
+    """Bruit blanc filtré (passe-bas lp 0..1 puis passe-haut hp 0..1), enveloppe attaque/relâche."""
+    n = max(1, int(dur * SR))
+    if release is None:
+        release = dur
+    rnd = random.Random(seed)
+    out = []
+    y_lp = 0.0
+    y_hp = 0.0
+    prev_x = 0.0
+    for i in range(n):
+        x = rnd.uniform(-1.0, 1.0)
+        if lp < 1.0:
+            y_lp += lp * (x - y_lp)
+            x = y_lp
+        if hp > 0.0:
+            y_hp = hp * (y_hp + x - prev_x)
+            prev_x = x
+            x = y_hp
+        tt = i / SR
+        env = 1.0
+        if attack > 0.0 and tt < attack:
+            env = tt / attack
+        if release > 0.0 and tt > dur - release:
+            env *= max(0.0, (dur - tt) / release)
+        out.append(x * env * vol)
+    return out
+
+
+def grains_secs(dur, positions, vol, hp=0.6, grain=0.007, seed=5):
+    """Petits grains secs (sable / braise / brindille) : rafales de bruit aigu très courtes."""
+    buf = silence(dur)
+    for k, p in enumerate(positions):
+        g = bruit_filtre(grain, vol * (1.0 - 0.18 * k), 0.0008, grain, lp=1.0, hp=hp, seed=seed + k)
+        mix(buf, g, p)
+    return buf
+
+
+def rafales_bruit(dur, plans, seed=1):
+    """Rafales de bruit filtré entrecoupées (froissement de feuilles) : plans = [(début, durée, vol, hp, lp, grain)]."""
+    buf = silence(dur)
+    for k, (t0, d, vol, hp, lp, _gr) in enumerate(plans):
+        mix(buf, bruit_filtre(d, vol, min(0.006, d * 0.25), d * 0.85, lp=lp, hp=hp, seed=seed + k * 5), t0)
+    return buf
+
+
+def pas_foret(variante="A"):
+    """Forêt : froissement de FEUILLES dominant + petit toc de BOIS doux + brindille qui craque."""
+    k = 1.0 if variante == "A" else 1.06
+    s = 11 if variante == "A" else 23
+    b = silence(0.115)
+    mix(b, tone(360 * k, 0.045, "tri", 0.30, 0.002, 0.040, slide=-0.18), 0.0)
+    mix(b, tone(182 * k, 0.040, "sine", 0.14, 0.002, 0.034, slide=-0.10), 0.0)
+    mix(b, rafales_bruit(0.110, [(0.004, 0.075, 0.34, 0.40, 1.0, 1), (0.028, 0.060, 0.26, 0.58, 1.0, 1),
+                                 (0.060, 0.045, 0.16, 0.70, 1.0, 1)], seed=s), 0.0)
+    mix(b, grains_secs(0.095, (0.010, 0.052) if variante == "A" else (0.018, 0.061), 0.12, hp=0.28, grain=0.004, seed=s + 9), 0.0)
+    return b
+
+
+def pas_desert(variante="A"):
+    """Désert : long SOUFFLE de sable aérien (attaque douce, traîne), aucun clic, pluie de grains fins."""
+    k = 1.0 if variante == "A" else 0.94
+    s = 31 if variante == "A" else 43
+    b = silence(0.135)
+    mix(b, bruit_filtre(0.125, 0.40, 0.022, 0.100, lp=0.36, hp=0.30, seed=s), 0.0)
+    mix(b, bruit_filtre(0.100, 0.26, 0.016, 0.084, lp=0.60, hp=0.46, seed=s + 2), 0.010)
+    mix(b, tone(230 * k, 0.030, "sine", 0.10, 0.006, 0.024), 0.0)
+    mix(b, grains_secs(0.128, (0.016, 0.028, 0.040, 0.052, 0.066, 0.080, 0.095, 0.110), 0.060, hp=0.78, grain=0.004, seed=s + 5), 0.0)
+    return b
+
+
+def pas_volcan(variante="A"):
+    """Volcan : CLAC de pierre sec et clair (basalte) + thud rocheux bref + crépitement de braise."""
+    k = 1.0 if variante == "A" else 0.92
+    s = 51 if variante == "A" else 67
+    b = silence(0.105)
+    mix(b, tone(1350 * k, 0.018, "tri", 0.38, 0.0008, 0.015, slide=-0.30), 0.0)
+    mix(b, tone(2300 * k, 0.010, "sine", 0.18, 0.0008, 0.008), 0.0)
+    mix(b, bruit_filtre(0.012, 0.28, 0.0006, 0.010, lp=1.0, hp=0.55, seed=s), 0.0)
+    mix(b, tone(95 * k, 0.060, "sine", 0.34, 0.0015, 0.052, slide=-0.25), 0.002)
+    mix(b, grains_secs(0.098, (0.020, 0.033, 0.047, 0.061, 0.076), 0.085, hp=0.80, grain=0.005, seed=s + 3), 0.0)
+    mix(b, bruit_filtre(0.060, 0.075, 0.012, 0.045, lp=1.0, hp=0.85, seed=s + 11), 0.020)
+    return b
+
+
 def generer_sfx():
     # --- interface ---------------------------------------------------------
     b = silence(0.09); mix(b, tone(980, 0.08, "square", 0.25, 0.002, 0.05, slide=-0.35, duty=0.3)); _sfx("clic", b)
@@ -110,10 +198,10 @@ def generer_sfx():
     b = silence(0.12); mix(b, tone(720, 0.10, "tri", 0.3, 0.003, 0.06, slide=0.35)); _sfx("survol", b)
 
     # --- Bobo ----------------------------------------------------------------
-    b = silence(0.06)
-    mix(b, tone(170, 0.05, "sine", 0.3, 0.002, 0.03, slide=-0.3))
-    mix(b, tone(0, 0.025, "noise", 0.10, 0.001, 0.02, seed=3))
-    _sfx("pas", b)
+    # pas de Bobo par monde (2 variantes A/B chacun) : Forêt / Désert / Volcan
+    for _theme, _fn in (("foret", pas_foret), ("desert", pas_desert), ("volcan", pas_volcan)):
+        for _v in ("A", "B"):
+            _sfx("pas_%s_%s" % (_theme, _v.lower()), _fn(_v), 0.80)
 
     # cœur ramassé : petit arpège montant
     b = silence(0.42)

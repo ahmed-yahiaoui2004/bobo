@@ -128,7 +128,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 8. Chiffres du projet (au 31/12/2026)
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
-- 164 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons, **27 tuiles d'environnement** et **57 sprites d'ennemis/obstacles thématisés par monde** : 18 ennemis + 39 obstacles), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`)
+- 164 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons, **27 tuiles d'environnement** et **57 sprites d'ennemis/obstacles thématisés par monde** : 18 ennemis + 39 obstacles), 31 WAV (27 SFX + 4 musiques, `tools/gen_audio.py`, dont 6 pas de Bobo par monde : `pas_foret_a/b`, `pas_desert_a/b`, `pas_volcan_a/b`)
 - 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
 
@@ -198,3 +198,11 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Bug réel corrigé — touche Entrée** : l'ancien `Stage._unhandled_input` consommait Entrée quand `etat != "jeu"` (`regenerer(0)` + `set_input_as_handled()`) et, reçu avant l'overlay, empêchait `EcranResultat` de recevoir Entrée. Branche supprimée : Entrée/Espace = continuer (ou Réessayer), R = rejouer, A/Échap = menu.
 - **Cause côté téléphone avec la v1.0** : la release `v1.0` était le build **Session 25** sans le correctif tactile « SUIVANT cliquable » (Session 26, `18268ba`) → corrigé dans la release **v1.1**.
 - **Autotest J7 étendu à 26 vérifications** : étape « resultat reel + touche Entree -> stage suivant » ; J7 headless 26 OK, fenêtré 26 OK, exe exporté 26 OK ; J3 OK, J4 4/4, J5 7/7, J6 4/4, 2 237 tests unitaires OK.
+
+## 11. Après la release v1.1 — SFX de pas de Bobo par monde (Session 35, local non poussé)
+
+- **Demande utilisateur** : « proposer moi les sfx pour l'animation de marche robot qui bouge » → planche 16 + 6 WAV d'écoute (`tools/gen_mockups_sfx_marche.py`, `docs/designs/16-sfx-marche-bobo.png`, `docs/designs/16-sfx-marche/*.wav`). Première version jugée trop proche entre les mondes → **refonte** pour 3 caractères nets, puis « ok je valide ».
+- **Sons (100 % synthèse, `tools/gen_audio.py`)** : `pas_foret_a/b` (froissement de feuilles en 3 rafales + toc de bois 360 Hz + brindille, ~115 ms, 10 186 o), `pas_desert_a/b` (long souffle de sable aérien + pluie de 8 grains, aucun clic, ~135 ms, 11 950 o), `pas_volcan_a/b` (clac de pierre 1,35 + 2,3 kHz + thud 95 Hz + crépitement de braise, ~105 ms, 9 304 o) — variante A = pied gauche, B = pied droit. L'ancien `pas.wav` (jamais joué) est supprimé → **27 SFX + 4 musiques = 31 WAV**.
+- **Code** : `Audio.gd` — `NOMS_SFX` mis à jour (6 noms `pas_<monde>_a/b`, retrait de `pas`), `jouer(nom, decalage_db, pitch := 1.0)` applique `pitch_scale` (clamp 0,5–2,0). `Robot.gd` — `_rng_son` (variation ±4 %), dans `_demarrer_pas()` : `Audio.jouer("pas_%s_%s" % [theme_monde, "b" if _pas_impair else "a"], -14.0, randf_range(0.96, 1.04))` — joué à chaque contact de pas (même instant que poussière/feuilles/braises), jamais au passage, variantes A/B en alternance.
+- **Tests** : 2 237 unitaires OK ; J3 OK, J4 4/4, J5 7/7, J6 4/4, J7 headless 26 OK.
+- **Rebuilds locaux (NON poussés — la release v1.1 reste inchangée)** : `BOBO.exe` 120 869 104 o (115,27 Mo) SHA-256 `495d425899b2f19ea2f891c6a67a85836ffba2f1d0a43913fbce3c1d28e6778d` ; `BOBO.apk` 69 226 761 o (66,02 Mo) SHA-256 `f7dce15fcdb711e7021f3f76d36892a60b852d4287a1c93a4915c741e368e6d8` ; exe exporté : autotest J7 fenêtré **26 OK** (exit 0, 0 erreur) ; simulation mobile relancée (PID 17840) pour écouter les pas en jeu.
