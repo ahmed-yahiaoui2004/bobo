@@ -9,6 +9,7 @@ Mise à jour majeure : les 3 mondes ont désormais leur décor, leurs ennemis, l
 - **Marche de Bobo animée** : cycle en 4 temps (contact / passage), rebond, étirement-écrasement, léger penché en profil, lanterne qui pulse à chaque pas. **Effets de pas par monde** : Forêt = feuilles vertes + lucioles + anneau vert mousse ; Désert = sable rose + grains dorés + anneau rose ; Volcan = braises + cendres + fissure de lave + anneau orange.
 - **Effets d'ennemis par monde** : traînée de particules du biome en déplacement, particules qui giclent à l'alerte du Chasseur, particules en orbite + anneau au sol pour le Gardien.
 - **Sélection des stages en portrait** : nouvelle grille lumineuse (variante C).
+- **SFX de pas de Bobo par monde** (100 % synthèse, 27 effets + 4 musiques = 31 WAV) : Forêt = froissement de feuilles + toc de bois doux + brindille ; Désert = long souffle de sable aérien + grains ; Volcan = clac de pierre sec + crépitement de braise — 2 variantes A/B en alternance (pied gauche / droit), hauteur ±4 %, volume discret, joués à chaque contact de pas.
 
 ### Équilibrage & corrections
 - **Chasseur rééquilibré** : poursuite limitée à 7 s max (il lâche prise même s'il voit encore Bobo), puis repos de 5 s sans aucune détection ; abandon toujours après 3 s sans voir Bobo.
@@ -18,9 +19,9 @@ Mise à jour majeure : les 3 mondes ont désormais leur décor, leurs ennemis, l
 - **Windows 10/11 64 bits** : BOBO.exe (autonome, ~115 Mo, données du jeu embarquées) - double-clic, aucune installation.
 - **Android** : BOBO.apk (~66 Mo, arm64-v8a + armeabi-v7a, targetSdk 36, version 1.1.0). APK signé avec la clé de debug (v2 + v3) : autoriser à installer des applications inconnues pour l'installer. Non testé sur téléphone (best effort).
 
-### Empreintes (SHA-256) - build v1.1 du 31/12
-- BOBO.exe : d69c3778308d174370d5396972e4a2ed3154e9b9c351853a848ece32acaa65e9
-- BOBO.apk : e3da90f7f675e30cbd9c47220d6a7d2fb74e040af13596eb797bc9b17b5bcf29
+### Empreintes (SHA-256) - build v1.1 du 01/01/2027 (avec SFX de pas par monde)
+- BOBO.exe : 495d425899b2f19ea2f891c6a67a85836ffba2f1d0a43913fbce3c1d28e6778d
+- BOBO.apk : f7dce15fcdb711e7021f3f76d36892a60b852d4287a1c93a4915c741e368e6d8
 
 ### Mise à jour depuis la v1.0
 Pas de mise à jour automatique (jeu hors-ligne) : retélécharge le fichier ci-dessous et remplace l'ancien.
