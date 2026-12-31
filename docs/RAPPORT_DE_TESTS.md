@@ -174,22 +174,27 @@ Limites Android (honnêtes) :
 - L'APK est **signé avec la clé de debug** (pas de keystore de release) : installable en activant « sources inconnues », mais pas publiable sur le Play Store en l'état.
 - Le build est en mode **debug** (template `android_debug.apk`, ~62 Mo) ; un build release signé nécessiterait un keystore de release (à générer dans un dossier hors dépôt ou `.secrets/`).
 
-## 10. Builds locaux après la release v1.0 (NON poussés — règle T5)
+## 10. Release v1.1 (poussée le 31/12/2026) — builds Windows + Android
 
-Ces builds correspondent au code local des sessions 26 à 33 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations, marche de Bobo par monde + effets d'ennemis par monde, correctif Entrée sur l'écran de résultat) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
+Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet fois » (règle T5 levée pour ce push groupé). Les 18 commits locaux des sessions 26 à 33 + le commit de version `v1.1` ont été poussés sur `main` et `dev` (`648d757..1bc32e6`), puis la release **v1.1** a été créée (release id `505859526`, tag `v1.1`, https://github.com/ahmed-yahiaoui2004/bobo/releases/tag/v1.1). La release `v1.0` reste en ligne (build Session 25). Notes de release conservées dans `docs/RELEASE_v1.1.md`.
 
 | Élément | Valeur |
 |---|---|
-| Windows | `BOBO.exe` — **120 778 896 octets** (115,18 Mo), SHA-256 `2ba2ee87480649838e454d89ce1c2a6eab3216f4791bc7c67a58fd3986ef2d7a` |
-| Android | `BOBO.apk` — **69 133 957 octets** (65,93 Mo), SHA-256 `9440528c485ab1f496b715984b99b143eea58df75677d917f8b2bc03bfda922d` (signé debug v2 + v3, non testé sur appareil) |
-| Autotest J7 dans l'exe exporté fenêtré | **26 lignes OK**, exit 0 (dont clic souris réel sur SUIVANT et touche Entrée après une victoire réelle) |
-| Captures refaites | `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`, `j8_jeu.png`, `j8_jeu_portrait.png`, `marche_foret.png`, `marche_desert.png`, `marche_volcan.png`, `marche_exe.png` (exe exporté, `BOBO_MARCHE=bas`) |
-| Tests | 2 237 vérifications unitaires OK ; J3, J4 (4/4), J5 (**7/7**), J6 (4/4), J7 (**26 OK**) |
+| Code poussé | `main` = `dev` = `1bc32e6` (origin) — 18 commits : sessions 26-33 (environnements, thèmes, animations, marche par monde, effets d'ennemis, chasseur 7 s / repos 5 s, correctif SUIVANT tactile, variante C sélection, correctif Entrée) + version v1.1 |
+| Windows | `BOBO.exe` — **120 779 536 octets** (115,18 Mo), SHA-256 `d69c3778308d174370d5396972e4a2ed3154e9b9c351853a848ece32acaa65e9` — asset id **980349295**, état `uploaded` |
+| Android | `BOBO.apk` — **69 133 957 octets** (65,93 Mo), SHA-256 `e3da90f7f675e30cbd9c47220d6a7d2fb74e040af13596eb797bc9b17b5bcf29` — asset id **980362863**, état `uploaded` ; signé debug **v2 + v3** (certificat `826a213e…083b`, identique à la v1.0 → mise à jour par-dessus l'ancienne sans perte de sauvegarde) |
+| Manifeste APK (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, **versionName `1.1.0`, versionCode 2**, targetSdk 36, minSdk 24, label BOBO, `native-code: arm64-v8a, armeabi-v7a` |
+| Version PC | `project.godot` `config/version="1.1.0"`, export Windows `file_version` / `product_version` `1.1.0.0`, pied de page du titre « v1.1 · Godot 4.7 · PC + Android · 15 stages » (FR/EN) |
+| Autotest J7 dans l'exe exporté fenêtré | **26 lignes OK**, exit 0, 0 erreur (dont clic souris réel sur SUIVANT et touche Entrée après une victoire réelle) |
+| Captures | `docs/captures/j8_titre.png` refaite depuis l'exe v1.1 (pied de page v1.1) ; `env_foret/desert/volcan.png`, `marche_foret/desert/volcan/exe.png`, `j8_jeu.png`, `j8_jeu_portrait.png` |
+| Tests | 2 237 vérifications unitaires OK ; J3 OK, J4 4/4, J5 (**7/7**), J6 4/4, J7 (**26 OK** headless + fenêtré + exe) |
+| Mise à jour depuis la v1.0 | Pas d'auto-update (hors-ligne) : retélécharger depuis les boutons README (`releases/latest`) ou la release v1.1, remplacer `BOBO.exe` (Windows) / installer l'APK par-dessus (Android — même clé, sauvegarde conservée) ; section « Mettre à jour depuis la v1.0 » ajoutée au README FR/EN et aux notes de release |
+| Vérification en ligne | tailles identiques aux fichiers locaux (`state=uploaded`), téléchargement public + SHA-256 comparés (voir résultat ci-dessous) |
 
 ### 10.1 Écran « Mission accomplie » — clic SUIVANT et touche Entrée (Session 33)
 
 - **Signalement utilisateur** : « la fenêtre MISSION ACCOMPLIE s'affiche, quand je clique sur SUIVANT ça ne fonctionne pas ».
-- **Reproductions réelles** (souris Windows réelle sur la fenêtre, après une vraie victoire `_reussir()`) : le clic sur SUIVANT fonctionne en **paysage 1280×720** et en **portrait 432×768 tactile** (`BOBO_TACTILE=1`) dans les builds locaux — nouvel essai : 1-1 → clic SUIVANT → 1-2 en jeu ; 1-5 → clic SUIVANT → 2-1 en jeu.
-- **Bug réel corrigé — touche Entrée** : l'ancien `Stage._unhandled_input` consommait Entrée quand `etat != "jeu"` (branche héritée qui appelait `regenerer(0)` + `set_input_as_handled()`), et comme le Stage est reçu avant l'overlay, `EcranResultat` ne recevait **jamais** Entrée (alors que le panneau affiche « Entrée : continuer »). Branche supprimée : Entrée (et Espace) enchaînent maintenant vers le stage suivant / Réessayer, R = rejouer, A/Échap = menu.
-- **Cause probable côté téléphone/version publiée** : la release GitHub `v1.0` contient encore le build **Session 25**, où le correctif tactile « SUIVANT cliquable » (Session 26, commit `18268ba` : masquer `TouchControls` sur les écrans de résultat) n'est **pas** inclus → sur un écran tactile, l'APK de la release intercepte encore le clic. Les builds **locaux** (exe + apk Session 33) contiennent le correctif.
-- **Autotest J7 étendu à 26 vérifications** : nouvelle étape « resultat reel + touche Entree -> stage suivant » (lance 1-1, appelle `_stage._reussir()`, injecte Entrée, vérifie l'arrivée sur 1-2 et la disparition de l'écran de résultat). J7 headless 26 OK, fenêtré 26 OK, exe exporté fenêtré 26 OK (exit 0, 0 erreur) ; J3 OK, J4 4/4, J5 7/7, J6 4/4, 2 237 tests unitaires OK.
+- **Reproductions réelles** (souris Windows réelle sur la fenêtre, après une vraie victoire `_reussir()`) : le clic sur SUIVANT fonctionne en **paysage 1280×720** et en **portrait 432×768 tactile** (`BOBO_TACTILE=1`) — 1-1 → 1-2 ; 1-5 → 2-1.
+- **Bug réel corrigé — touche Entrée** : l'ancien `Stage._unhandled_input` consommait Entrée quand `etat != "jeu"` (`regenerer(0)` + `set_input_as_handled()`) et, reçu avant l'overlay, empêchait `EcranResultat` de recevoir Entrée. Branche supprimée : Entrée/Espace = continuer (ou Réessayer), R = rejouer, A/Échap = menu.
+- **Cause côté téléphone avec la v1.0** : la release `v1.0` était le build **Session 25** sans le correctif tactile « SUIVANT cliquable » (Session 26, `18268ba`) → corrigé dans la release **v1.1**.
+- **Autotest J7 étendu à 26 vérifications** : étape « resultat reel + touche Entree -> stage suivant » ; J7 headless 26 OK, fenêtré 26 OK, exe exporté 26 OK ; J3 OK, J4 4/4, J5 7/7, J6 4/4, 2 237 tests unitaires OK.

@@ -97,9 +97,13 @@ Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) reto
 ### Lancer le jeu
 
 **Avec l'exécutable (aucune installation)** — boutons de téléchargement en haut de cette page.
-- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~115 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `a959766fc654a81935b8f13df7bbe7183ed4c582fc2d798b32f0c6d8d8eaa108`.
-- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~66 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `6bc28f19fca6c203d46e2c7554299cdc1e7064bf64d0439f24ae22906bcda308`.
+- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~115 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `d69c3778308d174370d5396972e4a2ed3154e9b9c351853a848ece32acaa65e9`.
+- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~66 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `e3da90f7f675e30cbd9c47220d6a7d2fb74e040af13596eb797bc9b17b5bcf29`.
 - En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
+
+**Mettre à jour depuis la v1.0** — le jeu est hors-ligne, il n'y a pas de mise à jour automatique : il suffit de retélécharger le fichier depuis les boutons ci-dessus ou la [release v1.1](https://github.com/ahmed-yahiaoui2004/bobo/releases/tag/v1.1).
+- **Windows** : ferme l'ancien BOBO, remplace `BOBO.exe` par le nouveau (même nom, où tu veux) et relance-le. La sauvegarde (`%APPDATA%\BOBO\save.json` : stages terminés, records, réglages) est conservée.
+- **Android** : installe le nouvel APK **par-dessus l'ancien** (même application `com.bobo.labyrinthe`, même clé de signature) — tes progrès et réglages sont conservés. Ne désinstalle pas l'ancienne version d'abord (cela effacerait la sauvegarde locale).
 
 **Reconstruire le build Android** (templates Android 4.7.2 + SDK Android + JDK 17 installés, chemins renseignés dans les réglages de l'éditeur Godot, keystore de debug généré) :
 
@@ -240,9 +244,13 @@ Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in m
 
 **Standalone downloads** — use the buttons at the top of this page.
 
-- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~115 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `a959766fc654a81935b8f13df7bbe7183ed4c582fc2d798b32f0c6d8d8eaa108`.
-- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~66 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `6bc28f19fca6c203d46e2c7554299cdc1e7064bf64d0439f24ae22906bcda308`.
+- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~115 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `d69c3778308d174370d5396972e4a2ed3154e9b9c351853a848ece32acaa65e9`.
+- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~66 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `e3da90f7f675e30cbd9c47220d6a7d2fb74e040af13596eb797bc9b17b5bcf29`.
 - Rebuild the Android package (Android 4.7.2 templates + Android SDK + JDK 17 installed, paths set in Godot editor settings, debug keystore generated): `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" builds/android/BOBO.apk`.
+
+**Updating from v1.0** — the game is offline, there is no auto-update: just download the file again from the buttons above or from the [v1.1 release](https://github.com/ahmed-yahiaoui2004/bobo/releases/tag/v1.1).
+- **Windows**: close the old BOBO, replace `BOBO.exe` with the new one (same name, anywhere) and launch it. Your save (`%APPDATA%\BOBO\save.json`: cleared stages, records, settings) is kept.
+- **Android**: install the new APK **over the old one** (same app `com.bobo.labyrinthe`, same signing key) — progress and settings are kept. Do not uninstall the old version first (that would erase the local save).
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
 
