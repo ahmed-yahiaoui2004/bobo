@@ -7,9 +7,10 @@
 
 - **Dernière étape terminée** : **J8 terminé** — mode **portrait** (base 720×1280, HUD 2 rangées, sélection adaptée), polish (24 poussières lumineuses autour de la lanterne, vignette d'écran, fondu au noir entre écrans, secousse caméra), perf **60 FPS** sur 3-5 (pire frame 16,7 ms, paysage + portrait), **0 fuite** après 40 changements de stage, **20 captures J8** (10 paysage + 10 portrait), rapport `docs/RAPPORT_DE_TESTS.md` ; tests **2 237 OK**, autotests J3–J7 **OK**
 - **Étape en cours** : —
-- **Reste à faire** : J9 (builds Windows + Android — ⚠️ accord utilisateur requis pour chaque gros téléchargement) → J10 (README, dépôt GitHub `ahmed-yahiaoui2004/bobo`, invitation `ghanouyns`)
-- **Dernière mise à jour** : 31/12/2026 — Session 16
-- **Prochaine action** : **J9 — Builds** : demander l'accord pour télécharger les templates d'export Godot 4.7.2 (~1 Go) puis rédiger `export_presets.cfg`, builder `BOBO.exe` et tester son lancement
+- **J10 avancé (à la demande de l'utilisateur, pendant le téléchargement J9)** : `README.md` FR/EN rédigé, dépôt local `git init` (branche `main`, + `dev`), commit initial `359b662` (410 fichiers), **dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` créé**, `main` + `dev` poussés, **invitation envoyée à `ghanouyns`** (write, en attente d'acceptation), `robot-nav` et `gestion-robot_v2` vérifiés inchangés
+- **Reste à faire** : J9 (templates téléchargés/installés → `BOBO.exe` + test de lancement → commit/push du build) · SDK Android (accord à demander, non autorisé pour l'instant) · fin J10 (récapitulatif final)
+- **Dernière mise à jour** : 31/12/2026 — Session 17
+- **Prochaine action** : finir le téléchargement des templates (`.downloads/Godot_v4.7.2-stable_export_templates.tpz`), vérifier le SHA-512, installer les templates Windows, exporter `builds/windows/BOBO.exe` et le tester
 
 ---
 
@@ -218,13 +219,13 @@
 
 ## J10 — Publication
 
-- [ ] `README.md` FR/EN (présentation, captures, lancement, tests, extension, crédits)
-- [ ] Vérifier tests + lancement du build avant tout push
-- [ ] Créer le dépôt public `ahmed-yahiaoui2004/bobo`
-- [ ] Push de `main` + branches (`dev`, `final`, …)
-- [ ] Inviter `ghanouyns` comme collaborateur et vérifier l'invitation
-- [ ] Vérifier que `ghanouyns/robot-nav` et `gestion-robot_v2` sont intacts
-- [ ] Récapitulatif final à l'utilisateur
+- [x] `README.md` FR/EN (présentation, captures, lancement, tests, extension, crédits) — rédigé en Session 17
+- [~] Vérifier tests + lancement du build avant tout push : tests OK (2 237 + autotests J3–J7) avant le push initial `359b662` ; le build `BOBO.exe` sera testé puis poussé à l'issue de J9
+- [x] Créer le dépôt public `ahmed-yahiaoui2004/bobo` (description, public, 31/12/2026 Session 17)
+- [x] Push de `main` + branche `dev` (`359b662`, 410 fichiers, 15,6 Mo)
+- [x] Inviter `ghanouyns` comme collaborateur (invitation API `push`/write envoyée le 31/12/2026, id 355521857 — **en attente d'acceptation** par `ghanouyns`, à revérifier)
+- [x] Vérifier que `ghanouyns/robot-nav` (pushed_at 2026-12-27T14:45:42Z) et `gestion-robot_v2` (pushed_at 2026-12-31T10:37:21Z) sont intacts — mêmes horodatages relevés avant et après notre push (aucune action de notre part)
+- [ ] Récapitulatif final à l'utilisateur (après J9)
 
 ---
 
@@ -364,3 +365,11 @@
 - **Non-régression** : tests 2 237 OK ; autotests J3 2/2, J4 5/5, J5 6/6, J6 4/4, J7 21/21 ; import headless OK.
 - **J8 terminé.** Prochaine étape : **J9 — Builds** (⚠️ demander l'accord de l'utilisateur avant de télécharger les templates d'export ~1 Go et le SDK Android ~1–2 Go).
 - Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 17 — J9 (en cours) + J10 anticipé (dépôt GitHub)
+- **Accord utilisateur : télécharger les templates d'export** (~1,2 Go). Source officielle `github.com/godotengine/godot-builds` release `4.7.2-stable` ; `SHA512-SUMS.txt` récupéré, empreinte attendue du pack `Godot_v4.7.2-stable_export_templates.tpz` : `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079`. Téléchargement lancé en arrière-plan dans `.downloads/` (débit plafonné ~0,6–1,2 Mo/s, ~30–40 min ; accélération par connexions parallèles testée sans effet).
+- `export_presets.cfg` rédigé : préset « Windows Desktop » x86_64, `binary_format/embed_pck=true`, `include_filter="locales/*.lang"`, `application/modify_resources=false` (pas de rcedit requis).
+- **À la demande de l'utilisateur, dépôt GitHub créé pendant le téléchargement** : `git init -b main`, commit initial `359b662` (« BOBO — J0 à J8… », 410 fichiers, 15,6 Mo, `.downloads`/`.secrets`/`.godot` ignorés, builds = `.gitkeep`), dépôt public **`ahmed-yahiaoui2004/bobo`** créé via l'API GitHub (token du gestionnaire d'identifiants, jamais écrit dans le dépôt), `main` + branche `dev` poussés, **invitation `ghanouyns`** envoyée (permission write/push, id 355521857, en attente d'acceptation). Vérification API : `ghanouyns/robot-nav` et `ahmed-yahiaoui2004/gestion-robot_v2` non modifiés (horodatages identiques avant/après).
+- `README.md` FR/EN rédigé (présentation, captures paysage/portrait, 15 stages, contrôles, lancement, tests, architecture, extension, crédits) ; `tests/_dbg_plan.gd.uid` résiduel supprimé.
+- **J9 en cours** : reste SHA-512 → installation des templates Windows → build → test de lancement → commit/push du build. SDK Android non autorisé à ce stade.
+- Téléchargement en cours : uniquement les templates officiels Godot 4.7.2 (~1,2 Go).
