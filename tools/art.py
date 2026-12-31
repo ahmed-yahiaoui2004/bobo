@@ -194,15 +194,22 @@ def render_bobo(direction="down", pose="idle", size=128):
     # ombre au sol
     p.ellipse(32, 54.5, 16.5, 3.6, fill=SHADOW)
 
-    # pieds (repos au sol, léger décalage pour la marche)
-    dy_l = dy_r = 0.0
+    # pieds : à la marche, un pied se lève et, de profil, avance / recule (vrai balancement)
+    dy_l = dy_r = dx_l = dx_r = 0.0
+    sway = 0.0
     if pose == "walk1":
         dy_l, dy_r = -2.0, 0.8
+        sway = 1.0
+        if direction == "left":
+            dx_l, dx_r = -1.8, 1.4
     elif pose == "walk2":
         dy_l, dy_r = 0.8, -2.0
+        sway = -1.0
+        if direction == "left":
+            dx_l, dx_r = 1.4, -1.8
     foot_fill = _rgba(IVORY_SHADE) if pose not in ("stealth", "hurt") else _rgba(body_line)
-    p.rrect(19, 45.5 + dy_l, 30.5, 52.5 + dy_l, 2.6, fill=foot_fill)
-    p.rrect(33.5, 45.5 + dy_r, 45, 52.5 + dy_r, 2.6, fill=foot_fill)
+    p.rrect(19 + dx_l, 45.5 + dy_l, 30.5 + dx_l, 52.5 + dy_l, 2.6, fill=foot_fill)
+    p.rrect(33.5 + dx_r, 45.5 + dy_r, 45 + dx_r, 52.5 + dy_r, 2.6, fill=foot_fill)
 
     # oreillettes
     if direction == "left":
@@ -211,13 +218,13 @@ def render_bobo(direction="down", pose="idle", size=128):
         p.rrect(8, 23 + bob, 14.5, 37 + bob, 2.6, fill=ear_fill)
         p.rrect(49.5, 23 + bob, 56, 37 + bob, 2.6, fill=ear_fill)
 
-    # antenne
+    # antenne (léger balancement à la marche)
     if direction == "left":
-        ax_t, ay_t = 29, 13.5 + bob
-        ax_b, ay_b = 27, 7.6 + bob
+        ax_t, ay_t = 29 + 0.2 * sway, 13.5 + bob
+        ax_b, ay_b = 27 + 0.9 * sway, 7.6 + bob
     else:
-        ax_t, ay_t = 32, 13.5 + bob
-        ax_b, ay_b = 32, 7.6 + bob
+        ax_t, ay_t = 32 + 0.2 * sway, 13.5 + bob
+        ax_b, ay_b = 32 + 0.6 * sway, 7.6 + bob
     p.line(ax_t, ay_t, ax_b, ay_b, fill=body_line, width=1.7)
     bulb_r = 3.1 if pose == "flash" else 2.6
     p.circle(ax_b, ay_b - 0.4, bulb_r, fill=bulb_fill)

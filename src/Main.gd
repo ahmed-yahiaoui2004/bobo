@@ -7,6 +7,7 @@ extends Node2D
 ##   BOBO_ECRAN=titre|selection|intro|jeu|pause|reglages|reussi|echoue|credits|fin
 ##   BOBO_TACTILE=1                  force les contrôles tactiles
 ##   BOBO_FENETRE=720x1280           taille de fenêtre au démarrage (ex. « 720x1280 » pour tester le portrait)
+##   BOBO_MARCHE=droite|gauche|haut|bas (+ BOBO_DELAI) fait marcher Bobo avant une capture
 ##   BOBO_LANGUE=fr|en               force la langue
 ##   BOBO_PERF=1                     mesure des FPS (stage 3-5) + 20 changements de stage (fuites) puis quitte
 ##   BOBO_AUTOTEST / _4 / _5 / _6    autotests fenêtre (J3 / J4 / J5 / J6)
@@ -402,12 +403,43 @@ func _capture_auto() -> void:
 		return
 	for i in 8:
 		await get_tree().process_frame
-	await get_tree().create_timer(0.6).timeout
+	# Débogage : BOBO_MARCHE=droite|gauche|haut|bas fait marcher Bobo avant la capture
+	# (BOBO_DELAI = durée en secondes, 0,6 par défaut) pour photographier la marche et ses effets.
+	var marcher := OS.get_environment("BOBO_MARCHE")
+	if marcher != "" and _stage != null and _stage._bobo != null:
+		await _faire_marcher_bobo(marcher)
+	else:
+		await get_tree().create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(chemin)
 	print("Capture enregistree : ", chemin)
 	get_tree().quit()
+
+
+## Débogage / captures : fait marcher Bobo « delai » secondes (change de direction s'il rencontre un mur).
+func _faire_marcher_bobo(marcher: String) -> void:
+	var b: Robot = _stage._bobo
+	var d := Vector2i(1, 0)
+	match marcher:
+		"gauche": d = Vector2i(-1, 0)
+		"haut": d = Vector2i(0, -1)
+		"bas": d = Vector2i(0, 1)
+	var delai := 0.6
+	if OS.get_environment("BOBO_DELAI") != "":
+		delai = maxf(0.05, float(OS.get_environment("BOBO_DELAI")))
+	var essais := [d, Vector2i(d.y, -d.x), -d, Vector2i(-d.y, d.x)]
+	var t := 0.0
+	var k := 0
+	while t < delai:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if not b.en_mouvement:
+			for j in essais.size():
+				b.demander_direction(essais[(k + j) % essais.size()])
+				if b.en_mouvement:
+					k = (k + j) % essais.size()
+					break
 
 
 # ---------------------------------------------------------------------------

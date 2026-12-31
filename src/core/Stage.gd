@@ -330,6 +330,7 @@ func _construire_bobo() -> void:
 	_bobo.name = "Bobo"
 	add_child(_bobo)
 	_bobo.initialiser(grille, depart)
+	_bobo.definir_monde(_theme)
 	_lumiere_bobo.position = _bobo.position
 	if _poussiere != null:
 		_poussiere.cible = _bobo
@@ -811,7 +812,8 @@ func _mettre_a_jour_lanterne(delta: float) -> void:
 	_lumiere_bobo.position = _lumiere_bobo.position.lerp(_bobo.position, clampf(delta * 18.0, 0.0, 1.0))
 	var k := clampf(delta * 8.0, 0.0, 1.0)
 	_lumiere_bobo.texture_scale = lerpf(_lumiere_bobo.texture_scale, LANTERNE_SCALE, k)
-	_lumiere_bobo.energy = lerpf(_lumiere_bobo.energy, LANTERNE_ENERGIE, k)
+	# petite pulsation de la lanterne au rythme des pas (0..30 %)
+	_lumiere_bobo.energy = lerpf(_lumiere_bobo.energy, LANTERNE_ENERGIE * (1.0 + _bobo.pulsation_lanterne()), k)
 	_lumiere_bobo.color = _lumiere_bobo.color.lerp(LANTERNE_COULEUR, k)
 
 

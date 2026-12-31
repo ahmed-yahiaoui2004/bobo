@@ -9,12 +9,14 @@ signal deplacement_termine(cellule: Vector2i)
 const TAILLE_CASE := 64.0
 const VITESSE_CASES := 7.5
 const DOSSIER := "res://assets/sprites/bobo/"
+const AMP_MARCHE := 1.0  # intensité des animations de marche (0.5 = « sobre », 1.0 = « marquée »)
 
 var grille: Grid
 var cellule := Vector2i.ZERO
 var en_mouvement := false
 var bloque := false  # vrai pendant les états bloquants (fin de stage…)
 var vitesse_mult := 1.0  # multiplicateur de vitesse (1.0 = vitesse normale)
+var theme_monde := "foret"  # forêt / désert / volcan : particules de pas adaptées
 
 var _textures := {}
 var _sprite: Sprite2D
@@ -28,14 +30,32 @@ var _chemin: Array[Vector2i] = []
 var _direction_voulue := Vector2i.ZERO
 var _bloques: Dictionary = {}
 var _pose_forcee := ""
+var _effets: EffetsBiome
+var _pas_impair := false      # alterne walk1 / walk2 d'un pas à l'autre
+var _passage_fait := false    # particules de passage déclenchées une fois par pas
+var _dir_pas := Vector2i.ZERO
+var _pulsation := 0.0         # pulsation de la lanterne au rythme des pas (0..0,30)
 
 
 func _ready() -> void:
+	# particules de pas (dessinées derrière Bobo, en coordonnées monde)
+	_effets = EffetsBiome.new()
+	_effets.name = "Effets"
+	add_child(_effets)
+	_effets.definir_theme(theme_monde)
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite"
 	add_child(_sprite)
 	_charger_textures()
 	_appliquer_pose("idle")
+
+
+## Monde du stage (forêt / désert / volcan) : règle les particules de pas.
+func definir_monde(theme: String) -> void:
+	theme_monde = theme
+	if _effets != null:
+		_effets.definir_theme(theme)
+		_effets.effacer()
 
 
 func _charger_textures() -> void:
@@ -59,6 +79,13 @@ func initialiser(p_grille: Grid, p_depart: Vector2i) -> void:
 	_bloques.clear()
 	_pose_forcee = ""
 	_pose = "idle"
+	_pas_impair = false
+	_passage_fait = false
+	_dir_pas = Vector2i.ZERO
+	_pulsation = 0.0
+	_reinitialiser_sprite()
+	if _effets != null:
+		_effets.effacer()
 	_appliquer_pose("idle")
 
 
@@ -138,6 +165,12 @@ func _demarrer_pas(cible: Vector2i) -> void:
 	_duree = 1.0 / (VITESSE_CASES * maxf(0.1, vitesse_mult))
 	_t = 0.0
 	en_mouvement = true
+	# contact du pas : particules du biome derrière le pied arrière (purement visuel)
+	_dir_pas = delta
+	_passage_fait = false
+	_pas_impair = not _pas_impair
+	if _effets != null:
+		_effets.contact_pas(position, delta)
 	cellule_changee.emit(cellule)
 
 
@@ -157,8 +190,15 @@ func _process(delta: float) -> void:
 		var p := clampf(_t / _duree, 0.0, 1.0)
 		var e := p * p * (3.0 - 2.0 * p)
 		position = _depart_px.lerp(_arrivee_px, e)
+		if p >= 0.5 and not _passage_fait:
+			_passage_fait = true
+			if _effets != null:
+				_effets.passage_pas(position, _dir_pas)
 		if _pose_forcee == "":
-			_appliquer_pose("walk1" if p < 0.5 else "walk2")
+			_animer_marche(p)
+		else:
+			_reinitialiser_sprite()
+			_pulsation = 0.0
 		if p >= 1.0:
 			position = _arrivee_px
 			en_mouvement = false
@@ -167,13 +207,55 @@ func _process(delta: float) -> void:
 				_pas_suivant()
 			elif _direction_voulue != Vector2i.ZERO:
 				_essayer_pas(_direction_voulue)
-	elif not bloque:
-		if _pose_forcee != "":
-			_appliquer_pose(_pose_forcee)
-		elif _direction_voulue != Vector2i.ZERO and _chemin.is_empty():
-			_essayer_pas(_direction_voulue)
-		else:
-			_appliquer_pose("idle")
+	else:
+		_reinitialiser_sprite()
+		_pulsation = 0.0
+		if not bloque:
+			if _pose_forcee != "":
+				_appliquer_pose(_pose_forcee)
+			elif _direction_voulue != Vector2i.ZERO and _chemin.is_empty():
+				_essayer_pas(_direction_voulue)
+			else:
+				_appliquer_pose("idle")
+
+
+## Animation de marche (purement visuelle ; la position logique ne change pas) :
+## cycle en 4 temps (contact walk1/walk2 ↔ passage idle), rebond, étirement/écrasement,
+## léger penché vers l'avant en profil. `osc` = +1 au contact, -1 au passage.
+func _animer_marche(p: float) -> void:
+	var osc := cos(TAU * p)
+	var pose := ("walk1" if not _pas_impair else "walk2") if osc >= 0.0 else "idle"
+	_appliquer_pose(pose)
+	if _sprite == null:
+		return
+	var a := AMP_MARCHE
+	var sy := 1.0 + 0.045 * osc * a
+	var sx := 1.0 - 0.030 * osc * a
+	var decal := -2.0 * osc * a
+	var penche := (2.1 + 1.1 * osc) * a
+	var rot := 0.0
+	if _direction == "left":
+		rot = -penche
+	elif _direction == "right":
+		rot = penche
+	_sprite.rotation_degrees = rot
+	_sprite.scale = Vector2(sx, sy)
+	# ancre basse : les pieds restent au sol malgré l'étirement autour du centre du sprite
+	_sprite.position = Vector2(0.0, decal - (sy - 1.0) * 21.0)
+	_pulsation = maxf(0.0, osc) * 0.30
+
+
+func _reinitialiser_sprite() -> void:
+	if _sprite == null:
+		return
+	_sprite.position = Vector2.ZERO
+	_sprite.rotation_degrees = 0.0
+	_sprite.scale = Vector2.ONE
+
+
+## Pulsation de la lanterne au rythme des pas (0..0,30) — lue par le Stage.
+func pulsation_lanterne() -> float:
+	return _pulsation
 
 
 func _appliquer_pose(pose: String) -> void:

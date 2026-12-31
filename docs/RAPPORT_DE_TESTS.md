@@ -176,12 +176,12 @@ Limites Android (honnêtes) :
 
 ## 10. Builds locaux après la release v1.0 (NON poussés — règle T5)
 
-Ces builds correspondent au code local des sessions 26 à 31 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
+Ces builds correspondent au code local des sessions 26 à 32 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations, marche de Bobo par monde + effets d'ennemis par monde) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
 
 | Élément | Valeur |
 |---|---|
-| Windows | `BOBO.exe` — **119 256 992 octets** (113,73 Mo), SHA-256 `4c8db7f5582015053b73cd87fc645ead2e5801f6f42c3d2d6e890692946cae0d` |
-| Android | `BOBO.apk` — **67 608 526 octets** (64,48 Mo), SHA-256 `82621df9fcff4541c2c9fd84a1eb101bee4280f1a4fe00417f3adfff3e0ef305` (signé debug v2 + v3, non testé sur appareil) |
+| Windows | `BOBO.exe` — **120 601 064 octets** (115,01 Mo), SHA-256 `8b83d4aea34c029f2d9fa82da0890a8f7037c9a65180bb496dfe8bba1b6ecf3d` |
+| Android | `BOBO.apk` — **68 953 524 octets** (65,76 Mo), SHA-256 `71247b8634273abca97b480eb6184aa07693db7d8534bb9562932115c2eb4b2f` (signé debug v2 + v3, non testé sur appareil) |
 | Autotest J7 dans l'exe exporté fenêtré | 25 lignes OK, exit 0 |
-| Captures refaites | `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`, `j8_jeu.png`, `j8_jeu_portrait.png` |
+| Captures refaites | `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`, `j8_jeu.png`, `j8_jeu_portrait.png`, `marche_foret.png`, `marche_desert.png`, `marche_volcan.png`, `marche_exe.png` (exe exporté, `BOBO_MARCHE=bas`) |
 | Tests | 2 237 vérifications unitaires OK ; J3, J4 (4/4), J5 (**7/7**), J6 (4/4), J7 (25 OK) |

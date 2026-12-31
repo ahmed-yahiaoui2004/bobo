@@ -33,6 +33,10 @@ var _eclat := 0.0          # > 0 : éclat d'alerte en cours (halo renforcé + «
 var _repos_visuel := false  # état « repos » (Chasseur) : halo éteint, sprite teinté grisâtre
 var _phase := 0.0           # déphasage pour désynchroniser les ennemis
 var _label_alerte: Label
+# --- particules de biome (Forêt / Désert / Volcan) : purement visuelles ---
+var _effets: EffetsBiome
+var _trainee_t := 0.0       # cadence d'émission de la traînée de déplacement
+var _eclat_prec := 0.0      # pour déclencher la gerbe de particules une seule fois par éclat
 
 
 static func centre_px(c: Vector2i) -> Vector2:
@@ -41,6 +45,10 @@ static func centre_px(c: Vector2i) -> Vector2:
 
 func _ready() -> void:
 	add_to_group("ennemis")
+	# particules du biome (créées avant le sprite pour être dessinées derrière l'ennemi)
+	_effets = EffetsBiome.new()
+	_effets.name = "Effets"
+	add_child(_effets)
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite"
 	add_child(_sprite)
@@ -89,6 +97,11 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, graine: int, avec_appariti
 		_sprite.texture = _textures[0]
 	if _lumiere != null:
 		_lumiere.color = Stage.THEME_LUEURS.get(p_stage._theme, Color(1.0, 0.36, 0.76))
+	if _effets != null:
+		_effets.definir_theme(p_stage._theme)
+		_effets.effacer()
+	_trainee_t = 0.0
+	_eclat_prec = 0.0
 	cellule = p_cellule
 	position = centre_px(cellule)
 	precedente = Vector2i(-1, -1)
@@ -207,6 +220,27 @@ func _animer(delta: float) -> void:
 	var cible := Color(0.66, 0.68, 0.76) if _repos_visuel else Color.WHITE
 	if _sprite.modulate != cible:
 		_sprite.modulate = cible
+	# --- particules du biome (Forêt / Désert / Volcan) ---
+	if _effets != null:
+		# traînée de déplacement (pas en repos)
+		if en_mouvement and not _repos_visuel:
+			_trainee_t += delta
+			if _trainee_t >= 0.085:
+				_trainee_t = 0.0
+				_effets.trainee_ennemi(position, _arrivee_px - _depart_px)
+		else:
+			_trainee_t = 0.0
+		# éclat d'alerte : gerbe de particules (une seule fois par éclat)
+		if _eclat > 0.0 and _eclat_prec <= 0.0:
+			_effets.explosion_alerte(position)
+		_eclat_prec = _eclat
+		# Gardien : feuilles / grains dorés / braises en orbite + anneau au sol qui respirent avec lui
+		if type_ennemi == "gardien":
+			if _repos_visuel:
+				_effets.orbite_arret()
+			else:
+				var souffle := 0.5 + 0.5 * sin(_frame_t * 2.4 + _phase)
+				_effets.orbite(position + Vector2(0.0, 34.0), _frame_t * 0.9 + _phase, souffle)
 
 
 # ---------------------------------------------------------------------------
@@ -288,3 +322,5 @@ func etourdir(duree: float, dir_repulsion: Vector2i) -> void:
 			position = centre_px(cible)
 	_sprite.modulate = Color(0.6, 0.75, 1.0, 0.85)
 	_lumiere.energy = 0.15
+	if _effets != null:
+		_effets.orbite_arret()
