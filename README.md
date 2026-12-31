@@ -90,17 +90,7 @@ Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / re
 
 ### Lancer le jeu
 
-<p>
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
-    <img src="assets/ui/boutons/bouton_telecharger_windows_fr.png" width="300" alt="Télécharger BOBO.exe pour Windows">
-  </a>
-  &nbsp;
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk">
-    <img src="assets/ui/boutons/bouton_telecharger_android_fr.png" width="300" alt="Télécharger BOBO.apk pour Android">
-  </a>
-</p>
-
-**Avec l'exécutable (aucune installation)**
+**Avec l'exécutable (aucune installation)** — boutons de téléchargement en haut de cette page.
 - **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
 - **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776`.
 - En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
@@ -234,15 +224,7 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 
 ### Run it
 
-<p>
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
-    <img src="assets/ui/boutons/bouton_telecharger_windows_en.png" width="300" alt="Download BOBO.exe for Windows">
-  </a>
-  &nbsp;
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk">
-    <img src="assets/ui/boutons/bouton_telecharger_android_en.png" width="300" alt="Download BOBO.apk for Android">
-  </a>
-</p>
+**Standalone downloads** — use the buttons at the top of this page.
 
 - **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
 - **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776`.
