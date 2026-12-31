@@ -6,10 +6,10 @@
 ## Où j'en suis
 
 - **Dernière étape terminée** : **J9 — Windows + Android ✅ (best effort)** — templates officiels Godot 4.7.2 vérifiés SHA-512, **`builds/windows/BOBO.exe`** (111,01 Mo, autonome) testé en réel + autotest J7 22/22 dans l'exe ; **`builds/android/BOBO.apk`** (61,98 Mo, arm64-v8a + armeabi-v7a, signé debug v2+v3, package `com.bobo.labyrinthe`, targetSdk 36) validé par `aapt2` + `apksigner` mais **pas testé sur appareil** ; les deux binaires sont **assets de la release `v1.0`** (hors git)
-- **Étape en cours** : **J10 — Publication** : dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` (`main` + `dev`), `README.md` FR/EN avec **boutons de téléchargement générés** (pilule dégradée violet → magenta → orange, `assets/ui/boutons/`), release `v1.0` (BOBO.exe + BOBO.apk), invitation `ghanouyns` en attente (laissée à la demande de l'utilisateur, plus aucune invitation sans demande explicite — règle T10)
-- **Reste à faire** : récapitulatif final · (option) test de l'APK sur un vrai téléphone
+- **Étape en cours** : **J10 — Publication** : dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` (`main` + `dev`), `README.md` FR/EN avec **boutons de téléchargement générés** (pilule dégradée violet → magenta → orange, `assets/ui/boutons/`), release `v1.0` (BOBO.exe + BOBO.apk), `ghanouyns` a accepté l'invitation → collaborateur du dépôt (vérifié via l'API : collaborateurs = ahmed-yahiaoui2004, ghanouyns ; plus aucune invitation sans demande explicite — règle T10)
+- **Reste à faire** : (option) tester l'APK sur un vrai téléphone ; (option) build Android « release » signé avec un keystore dédié au lieu du debug
 - **Dernière mise à jour** : 31/12/2026 — Session 19
-- **Prochaine action** : pousser les mises à jour (README boutons, APK, docs), publier `BOBO.apk` dans la release `v1.0`, vérifier la release, puis récapitulatif final
+- **État** : tous les jalons J0 → J10 sont terminés ; `ghanouyns` est collaborateur du dépôt (invitation acceptée)
 
 ---
 
@@ -219,12 +219,14 @@
 ## J10 — Publication
 
 - [x] `README.md` FR/EN (présentation, captures, lancement, tests, extension, crédits) — rédigé en Session 17
-- [~] Vérifier tests + lancement du build avant tout push : tests OK (2 237 + autotests J3–J7) avant le push initial `359b662` ; le build `BOBO.exe` sera testé puis poussé à l'issue de J9
+- [x] Vérifier tests + lancement du build avant tout push : tests OK (2 237 + autotests J3–J7) avant le push initial `359b662` ; `BOBO.exe` testé en réel (3 lancements exit 0 + autotest J7 22/22 dans l'exe) et `BOBO.apk` validé (aapt2 + apksigner) avant publication
 - [x] Créer le dépôt public `ahmed-yahiaoui2004/bobo` (description, public, 31/12/2026 Session 17)
 - [x] Push de `main` + branche `dev` (`359b662`, 410 fichiers, 15,6 Mo)
-- [~] ~~Inviter `ghanouyns` comme collaborateur~~ → invitation API `push`/write envoyée le 31/12/2026 (id 355521857, en attente d'acceptation) **avant** la consigne utilisateur du 31/12/2026 : « la prochaine fois n'envoie pas d'invitation à aucune personne » → **règle T10 modifiée dans `AGENTS.md` : plus aucune invitation sans demande explicite** ; ne pas renouveler, annuler l'invitation en attente si l'utilisateur le demande
+- [x] ~~Inviter `ghanouyns` comme collaborateur~~ → invitation API `push`/write envoyée le 31/12/2026 (id 355521857) **avant** la consigne utilisateur : « la prochaine fois n'envoie pas d'invitation à aucune personne » → **règle T10 modifiée dans `AGENTS.md` : plus aucune invitation sans demande explicite**. L'invitation laissée en attente à la demande de l'utilisateur (« laisse ») a été **acceptée par `ghanouyns`** → collaborateur du dépôt (vérifié via l'API)
 - [x] Vérifier que `ghanouyns/robot-nav` (pushed_at 2026-12-27T14:45:42Z) et `gestion-robot_v2` (pushed_at 2026-12-31T10:37:21Z) sont intacts — mêmes horodatages relevés avant et après notre push (aucune action de notre part)
-- [ ] Récapitulatif final à l'utilisateur (après J9)
+- [x] Récapitulatif final à l'utilisateur (Session 19)
+- [x] Release GitHub `v1.0` publiée : assets `BOBO.exe` (116 402 080 octets, id 978677496) et `BOBO.apk` (64 987 008 octets, id 978783431), notes FR (Windows + Android, SHA-256)
+- [x] README : boutons de téléchargement générés affichés **une seule fois** en haut de page (l'utilisateur a signalé la répétition) — liens texte dans les sections « Lancer le jeu »
 
 ---
 
@@ -390,3 +392,5 @@
 - **Boutons de téléchargement (identité BOBO)** : `tools/art.py` → `render_bouton_telecharger(texte, sous_titre, …)` (pilule dégradée violet → magenta → orange, reflet, liseré, pastille sombre + icône flèche/bac dégradée) ; `tools/gen_assets.py` → `assets/ui/boutons/bouton_telecharger_{windows,android}_{fr,en}.png` (85 PNG au total). README FR/EN : les badges shields.io sont remplacés par ces boutons (liens `releases/latest/download/BOBO.exe` et `releases/latest/download/BOBO.apk`) en haut de page + section « Lancer le jeu » ; instructions de reconstruction Android ajoutées.
 - **Publication** : `BOBO.apk` envoyé dans la release `v1.0`, notes de release mises à jour (Windows + Android), `.gitignore` complété (`*.idsig`), docs (README, PLAN, RAPPORT, rapport de tests).
 - **J9 terminé (Windows testé en réel ; Android best effort, validé statiquement).** Plus aucun gros téléchargement en cours.
+- Publication : `BOBO.apk` envoyé dans la release `v1.0` (asset id 978783431, état `uploaded`, téléchargement vérifié « PK ») ; `ghanouyns` a accepté l'invitation et est **collaborateur** du dépôt (API : collaborateurs = ahmed-yahiaoui2004, ghanouyns ; 0 invitation en attente) ; README : boutons de téléchargement limités à un seul emplacement (haut de page) après remarque de l'utilisateur sur la répétition.
+- **J10 terminé.** Tous les jalons J0 → J10 sont faits.
