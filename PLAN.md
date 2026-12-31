@@ -223,7 +223,7 @@
 - [~] Vérifier tests + lancement du build avant tout push : tests OK (2 237 + autotests J3–J7) avant le push initial `359b662` ; le build `BOBO.exe` sera testé puis poussé à l'issue de J9
 - [x] Créer le dépôt public `ahmed-yahiaoui2004/bobo` (description, public, 31/12/2026 Session 17)
 - [x] Push de `main` + branche `dev` (`359b662`, 410 fichiers, 15,6 Mo)
-- [x] Inviter `ghanouyns` comme collaborateur (invitation API `push`/write envoyée le 31/12/2026, id 355521857 — **en attente d'acceptation** par `ghanouyns`, à revérifier)
+- [~] ~~Inviter `ghanouyns` comme collaborateur~~ → invitation API `push`/write envoyée le 31/12/2026 (id 355521857, en attente d'acceptation) **avant** la consigne utilisateur du 31/12/2026 : « la prochaine fois n'envoie pas d'invitation à aucune personne » → **règle T10 modifiée dans `AGENTS.md` : plus aucune invitation sans demande explicite** ; ne pas renouveler, annuler l'invitation en attente si l'utilisateur le demande
 - [x] Vérifier que `ghanouyns/robot-nav` (pushed_at 2026-12-27T14:45:42Z) et `gestion-robot_v2` (pushed_at 2026-12-31T10:37:21Z) sont intacts — mêmes horodatages relevés avant et après notre push (aucune action de notre part)
 - [ ] Récapitulatif final à l'utilisateur (après J9)
 
@@ -371,5 +371,6 @@
 - `export_presets.cfg` rédigé : préset « Windows Desktop » x86_64, `binary_format/embed_pck=true`, `include_filter="locales/*.lang"`, `application/modify_resources=false` (pas de rcedit requis).
 - **À la demande de l'utilisateur, dépôt GitHub créé pendant le téléchargement** : `git init -b main`, commit initial `359b662` (« BOBO — J0 à J8… », 410 fichiers, 15,6 Mo, `.downloads`/`.secrets`/`.godot` ignorés, builds = `.gitkeep`), dépôt public **`ahmed-yahiaoui2004/bobo`** créé via l'API GitHub (token du gestionnaire d'identifiants, jamais écrit dans le dépôt), `main` + branche `dev` poussés, **invitation `ghanouyns`** envoyée (permission write/push, id 355521857, en attente d'acceptation). Vérification API : `ghanouyns/robot-nav` et `ahmed-yahiaoui2004/gestion-robot_v2` non modifiés (horodatages identiques avant/après).
 - `README.md` FR/EN rédigé (présentation, captures paysage/portrait, 15 stages, contrôles, lancement, tests, architecture, extension, crédits) ; `tests/_dbg_plan.gd.uid` résiduel supprimé.
+- **Consigne utilisateur (Session 17)** : « la prochaine fois n'envoie pas d'invitation à aucune personne » → règle **T10 réécrite dans `AGENTS.md`** (aucune invitation sans demande explicite). L'invitation `ghanouyns` déjà envoyée reste en attente ; je ne la renouvelle pas.
 - **J9 en cours** : reste SHA-512 → installation des templates Windows → build → test de lancement → commit/push du build. SDK Android non autorisé à ce stade.
 - Téléchargement en cours : uniquement les templates officiels Godot 4.7.2 (~1,2 Go).

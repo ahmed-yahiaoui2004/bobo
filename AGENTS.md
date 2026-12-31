@@ -28,7 +28,7 @@
 - **T7 — Travailler uniquement dans le nouveau projet `bobo`** (dossier local ci-dessus, dépôt `ahmed-yahiaoui2004/bobo`).
 - **T8 — Code propre, commenté (en français) et extensible** : stages décrits par données, entités isolées dans des scripts séparés.
 - **T9 — Signaler honnêtement** les limites, les risques et les échecs éventuels, sans enjoliver.
-- **T10 — Inviter `ghanouyns` comme collaborateur** du dépôt `bobo` (comme pour `gestion-robot_v2`).
+- **T10 — N'envoyer AUCUNE invitation de collaborateur** (ni à `ghanouyns`, ni à personne) **sans demande explicite de l'utilisateur**. Règle mise à jour le 31/12/2026 (Session 17) : l'utilisateur a demandé de ne plus envoyer d'invitation « la prochaine fois ». L'invitation déjà envoyée à `ghanouyns` (en attente) ne doit pas être renouvelée sans son accord.
 
 ---
 
