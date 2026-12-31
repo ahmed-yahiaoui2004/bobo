@@ -225,7 +225,7 @@
 - [x] ~~Inviter `ghanouyns` comme collaborateur~~ → invitation API `push`/write envoyée le 31/12/2026 (id 355521857) **avant** la consigne utilisateur : « la prochaine fois n'envoie pas d'invitation à aucune personne » → **règle T10 modifiée dans `AGENTS.md` : plus aucune invitation sans demande explicite**. L'invitation laissée en attente à la demande de l'utilisateur (« laisse ») a été **acceptée par `ghanouyns`** → collaborateur du dépôt (vérifié via l'API)
 - [x] Vérifier que `ghanouyns/robot-nav` (pushed_at 2026-12-27T14:45:42Z) et `gestion-robot_v2` (pushed_at 2026-12-31T10:37:21Z) sont intacts — mêmes horodatages relevés avant et après notre push (aucune action de notre part)
 - [x] Récapitulatif final à l'utilisateur (Session 19)
-- [x] Release GitHub `v1.0` publiée : assets `BOBO.exe` (116 402 080 octets, id 978677496) et `BOBO.apk` (64 987 008 octets, id 978783431), notes FR (Windows + Android, SHA-256)
+- [x] Release GitHub `v1.0` publiée : assets `BOBO.exe` (116 402 080 octets, id 978677496) et `BOBO.apk` (64 987 008 octets, id 978783431), notes FR (Windows + Android, SHA-256) — **remplacés en Session 20** par les rebuilds post-correctif : `BOBO.exe` 116 833 040 octets (id 978912795, SHA-256 `fcd43df2…1a20`) et `BOBO.apk` 65 102 700 octets (id 978936211, SHA-256 `75d1fd56…7f43`), notes de release mises à jour (nouveaux SHA-256), 2 assets `uploaded`
 - [x] README : boutons de téléchargement générés affichés **une seule fois** en haut de page (l'utilisateur a signalé la répétition) — liens texte dans les sections « Lancer le jeu »
 
 ---
