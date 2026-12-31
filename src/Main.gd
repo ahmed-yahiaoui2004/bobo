@@ -155,11 +155,20 @@ func _liberer_stage() -> void:
 	get_tree().paused = false
 
 
+## Curseur de la souris : masqué pendant le jeu (le menu s'ouvre avec Échap ou le bouton Pause),
+## visible dans tous les écrans et menus (titre, sélection, pause, réglages, résultats, crédits).
+func _curseur_visible(visible_: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if visible_ else Input.MOUSE_MODE_HIDDEN)
+
+
 func _montrer_ecran(ecran: Control) -> void:
 	_liberer_ecran()
 	ecran.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ecran = ecran
 	add_child(ecran)
+	_curseur_visible(true)
 	_lancer_fondu()
 
 
@@ -214,6 +223,7 @@ func _demarrer_stage(index: int, graine: int = 0) -> void:
 	_stage.pause_demandee.connect(ouvrir_pause)
 	add_child(_stage)
 	Audio.jouer_musique(str(Worlds.monde(int(st["monde"]))["musique"]))
+	_curseur_visible(false)  # curseur masqué pendant le jeu ; Échap (ou le bouton Pause) ouvre le menu
 	_lancer_fondu()
 
 
@@ -233,6 +243,7 @@ func _sur_reussi(temps: float, _coeurs: int) -> void:
 	r.menu.connect(aller_selection)
 	_resultat = r
 	_couche_overlays.add_child(r)
+	_curseur_visible(true)
 
 
 func _sur_resultat_suivant() -> void:
@@ -254,6 +265,7 @@ func _sur_echoue() -> void:
 	r.menu.connect(aller_selection)
 	_resultat = r
 	_couche_overlays.add_child(r)
+	_curseur_visible(true)
 
 
 # --- Pause -----------------------------------------------------------------
@@ -272,6 +284,7 @@ func ouvrir_pause() -> void:
 	p.menu.connect(func(): fermer_pause(); aller_selection())
 	_pause = p
 	_couche_overlays.add_child(p)
+	_curseur_visible(true)  # le curseur revient pour cliquer dans le menu
 
 
 func fermer_pause() -> void:
@@ -279,6 +292,10 @@ func fermer_pause() -> void:
 		_pause.queue_free()
 	_pause = null
 	get_tree().paused = false
+	# retour au jeu (pas d'écran de résultat par-dessus) → le curseur disparaît de nouveau
+	var en_jeu: bool = _stage != null and is_instance_valid(_stage) and _stage.etat == "jeu" \
+		and (_resultat == null or not is_instance_valid(_resultat))
+	_curseur_visible(not en_jeu)
 
 
 # --- Réglages --------------------------------------------------------------
@@ -817,6 +834,14 @@ func _etat_ok(b: bool) -> String:
 	return "OK" if b else "ECHEC"
 
 
+## Curseur attendu : masqué pendant le jeu, visible dans les menus (toujours vrai en headless).
+func _curseur_attendu_ok(visible_: bool) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	var attendu := Input.MOUSE_MODE_VISIBLE if visible_ else Input.MOUSE_MODE_HIDDEN
+	return Input.mouse_mode == attendu
+
+
 func _autotest_j7() -> void:
 	await get_tree().process_frame
 	Save.chemin_fichier = "user://test_autotest7.json"
@@ -848,6 +873,9 @@ func _autotest_j7() -> void:
 		and Audio.musique_en_cours() == "musique_monde1"
 	print("AUTOTEST J7 lancement stage 1-1 : %s" % _etat_ok(r)); ok = ok and r
 
+	r = _curseur_attendu_ok(false)
+	print("AUTOTEST J7 curseur masque en jeu : %s" % _etat_ok(r)); ok = ok and r
+
 	# pause par clic sur la pastille ronde du HUD (haut droite).
 	# En headless les clics injectés ne sont pas distribués par le serveur d'affichage : on vérifie alors
 	# seulement la zone cliquable (_dans_bouton_pause) ; le clic complet est testé en fenêtré.
@@ -862,7 +890,7 @@ func _autotest_j7() -> void:
 		Input.parse_input_event(clic)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		clic_ok = get_tree().paused and _pause != null and _pause.visible
+		clic_ok = get_tree().paused and _pause != null and _pause.visible and _curseur_attendu_ok(true)
 		var rel := InputEventMouseButton.new()
 		rel.button_index = MOUSE_BUTTON_LEFT
 		rel.pressed = false
@@ -882,16 +910,17 @@ func _autotest_j7() -> void:
 	Input.action_press("pause")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var touche_ok: bool = get_tree().paused and _pause != null and _pause.visible
+	var touche_ok: bool = get_tree().paused and _pause != null and _pause.visible and _curseur_attendu_ok(true)
 	Input.action_release("pause")
 	fermer_pause()
 	await get_tree().process_frame
-	r = clic_ok and touche_ok and not get_tree().paused
+	r = clic_ok and touche_ok and not get_tree().paused and _curseur_attendu_ok(false)
 	print("AUTOTEST J7 pause par clic sur le bouton HUD + touche pause : %s" % _etat_ok(r)); ok = ok and r
 
 	ouvrir_pause()
 	await get_tree().process_frame
-	r = get_tree().paused and _pause != null and _pause.visible and not _stage.can_process() and _pause.can_process()
+	r = get_tree().paused and _pause != null and _pause.visible and not _stage.can_process() and _pause.can_process() \
+		and _curseur_attendu_ok(true)
 	print("AUTOTEST J7 pause (jeu fige) : %s" % _etat_ok(r)); ok = ok and r
 
 	_pause.reglages.emit()
@@ -915,26 +944,26 @@ func _autotest_j7() -> void:
 
 	fermer_pause()
 	await get_tree().process_frame
-	r = _pause == null and not get_tree().paused and _stage.is_processing()
-	print("AUTOTEST J7 reprise du jeu : %s" % _etat_ok(r)); ok = ok and r
+	r = _pause == null and not get_tree().paused and _stage.is_processing() and _curseur_attendu_ok(false)
+	print("AUTOTEST J7 reprise du jeu (curseur masque) : %s" % _etat_ok(r)); ok = ok and r
 
 	_sur_reussi(42.5, 3)
 	await get_tree().process_frame
 	r = _resultat != null and _resultat.reussi and _resultat.visible \
 		and Save.est_termine("1-1") and Save.record_ms("1-1") == 42500 and Game.stage_est_debloque(1) \
-		and bool(Game.dernier_resultat.get("record", false))
-	print("AUTOTEST J7 victoire 1-1 (record + deblocage 1-2) : %s" % _etat_ok(r)); ok = ok and r
+		and bool(Game.dernier_resultat.get("record", false)) and _curseur_attendu_ok(true)
+	print("AUTOTEST J7 victoire 1-1 (record + deblocage 1-2 + curseur visible) : %s" % _etat_ok(r)); ok = ok and r
 
 	_sur_resultat_suivant()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	r = _stage != null and _index_courant == 1 and _resultat == null and _stage.etat == "jeu" \
-		and Audio.musique_en_cours() == "musique_monde1"
+		and Audio.musique_en_cours() == "musique_monde1" and _curseur_attendu_ok(false)
 	print("AUTOTEST J7 enchainement vers 1-2 : %s" % _etat_ok(r)); ok = ok and r
 
 	_sur_echoue()
 	await get_tree().process_frame
-	r = _resultat != null and not _resultat.reussi and _resultat.visible
+	r = _resultat != null and not _resultat.reussi and _resultat.visible and _curseur_attendu_ok(true)
 	print("AUTOTEST J7 ecran echec : %s" % _etat_ok(r)); ok = ok and r
 
 	_resultat.reessayer.emit()

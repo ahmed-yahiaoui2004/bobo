@@ -16,7 +16,7 @@
 | Fuites — 40 changements de stage consécutifs | fenêtré | **0 nœud orphelin**, mémoire stable (−0,03 Mo entre 20 et 40) |
 | Captures — tous les écrans, paysage + portrait | automatique | **20 captures J8** (`docs/captures/j8_*.png`) |
 | Build Windows `BOBO.exe` (J9) — export officiel + lancements réels | exécutable exporté | **111,42 Mo** (rebuild après correctif pause), FR / EN / jeu : exit 0 (captures `j9_exe_*.png`) |
-| Build Windows `BOBO.exe` — autotest J7 dans l'exécutable exporté | `BOBO.exe` fenêtré + `BOBO_AUTOTEST7=1` | **22 étapes + résultat OK** (dont clic sur le bouton Pause), exit 0 |
+| Build Windows `BOBO.exe` — autotest J7 dans l'exécutable exporté | `BOBO.exe` fenêtré + `BOBO_AUTOTEST7=1` | **23 étapes + résultat OK** (dont clic sur le bouton Pause), exit 0 |
 | Build Android `BOBO.apk` (J9) — export, manifeste, signature | `aapt2` / `apksigner` | **62,09 Mo**, v2 + v3 valides, package `com.bobo.labyrinthe` — **non exécuté sur appareil** |
 
 Tous les tests passent. Aucun échec, aucun avertissement de script, aucune fuite détectée.
@@ -130,15 +130,15 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 |---|---|
 | Templates d'export officiels | `Godot_v4.7.2-stable_export_templates.tpz` (release GitHub `godotengine/godot-builds`, tag `4.7.2-stable`), **1 281 349 702 octets** ; SHA-512 calculé = `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079` = **SHA-512 publié** (`SHA512-SUMS.txt`) ✔ |
 | Installation | `%APPDATA%\Godot\export_templates\4.7.2.stable\` : `version.txt`, `windows_release_x86_64.exe` (104,2 Mo), `windows_debug_x86_64.exe` (98,4 Mo) + consoles |
-| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,42 Mo** (116 833 040 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
-| Empreinte du build | SHA-256 `fcd43df23ca035da8052d2e2803f4e4137b8b502cd546746c138a3865d401a20` |
+| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,42 Mo** (116 833 776 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
+| Empreinte du build | SHA-256 `160a65b798c6ea2f2c0a8617f5e8c46e5b6306c7e3646ba176c2256e99a73d77` |
 | Lancement réel n°1 (titre, FR) | exit 0, capture `docs/captures/j9_exe_titre.png` ✔ |
 | Lancement réel n°2 (titre, EN) | exit 0, capture `docs/captures/j9_exe_titre_en.png` — « PLAY / SETTINGS / CREDITS / QUIT » : traductions embarquées ✔ |
 | Lancement réel n°3 (stage 1-1, graine 8) | exit 0, capture `docs/captures/j9_exe_jeu.png` — HUD, lanterne, 0/3 cœurs ✔ |
-| Autotest J7 dans l'exe exporté | `BOBO.exe` fenêtré + `BOBO_AUTOTEST7=1` → **22 étapes + résultat OK** (parcours complet des écrans, pause par clic sur le bouton HUD + touche pause, langue, sauvegarde), exit 0 |
+| Autotest J7 dans l'exe exporté | `BOBO.exe` fenêtré + `BOBO_AUTOTEST7=1` → **23 étapes + résultat OK** (parcours complet des écrans, pause par clic sur le bouton HUD + touche pause, langue, sauvegarde), exit 0 |
 | Publication | `BOBO.exe` (111 Mo > limite git de 100 Mo/fichier) **non commité** : `.gitignore` + **asset de la release GitHub `v1.0`** |
 
-Correctif post-J9 (Session 20) : le clic sur la **pastille Pause du HUD** ouvrait le tap-to-move au lieu du menu sur PC (seule la couche tactile, masquée sur PC, gérait ce clic). Corrigé dans `Stage.gd` (`_dans_bouton_pause` + test dans `_unhandled_input` avant le tap-to-move) ; l'autotest J7 simule désormais le clic (fenêtré) et ouvre aussi la pause par l'action « pause » → 22 étapes + résultat OK. Les deux binaires de la release ont été reconstruits et revalidés (voir tableau ci-dessus et 9.1).
+Correctif post-J9 (Session 20) : le clic sur la **pastille Pause du HUD** ouvrait le tap-to-move au lieu du menu sur PC (seule la couche tactile, masquée sur PC, gérait ce clic). Corrigé dans `Stage.gd` (`_dans_bouton_pause` + test dans `_unhandled_input` avant le tap-to-move) ; l'autotest J7 simule désormais le clic (fenêtré) et ouvre aussi la pause par l'action « pause » → 23 étapes + résultat OK. Les deux binaires de la release ont été reconstruits et revalidés (voir tableau ci-dessus et 9.1).
 
 Remarques :
 - Les captures automatiques (`BOBO_CAPTURE`) et toute écriture de fichier dans un build exporté doivent utiliser un **chemin absolu** (un chemin relatif pointe vers le dossier de l'exe, pas vers le dépôt).
@@ -153,7 +153,7 @@ Remarques :
 | Templates Android | `android_debug.apk` (121,4 Mo) + `android_release.apk` (99,9 Mo) du pack officiel 4.7.2 |
 | Keystore de debug | `%APPDATA%\Godot\keystores\debug.keystore` (keytool, RSA 2048, alias `androiddebugkey`, mot de passe standard `android`), hors dépôt |
 | Réglages | `export/android/java_sdk_path` dans `editor_settings-4.7.tres` ; `textures/vram_compression/import_etc2_astc=true` dans `project.godot` (exigé par l'export Android) ; préset « Android » dans `export_presets.cfg` |
-| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,09 Mo** (65 102 700 octets, rebuild du 31/12 après correctif pause), SHA-256 `75d1fd56df0b4b51c9b74166789dfe38eb4b44887247af5d28e8c040fed57f43` |
+| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,09 Mo** (65 102 700 octets, rebuild du 31/12 après correctif pause), SHA-256 `757e744e0d0e8031768b513c9bd87cc1f8917961a8a7d3ba0acb2b0f5cf29f1e` |
 | Manifeste (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, versionName `1.0.0`, versionCode 1, targetSdk **36**, label `BOBO`, `native-code: arm64-v8a, armeabi-v7a`, écrans small → xlarge |
 | Signature (`apksigner verify`) | **v2 : oui, v3 : oui** ; certificat `CN=Android Debug, O=Android, C=US`, empreinte SHA-256 `826a213e16dae13deb89458ba6a2dc009a8870686f3f98fdacaea5224305083b` |
 | Contenu | `assets/locales/fr.lang` + `assets/locales/en.lang` présents, `assets/project.binary`, `assets/assets.sparsepck`, `lib/{arm64-v8a,armeabi-v7a}/libgodot_android.so` |
