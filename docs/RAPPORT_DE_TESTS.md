@@ -173,3 +173,15 @@ Limites Android (honnêtes) :
 - **Aucun lancement réel** : l'APK n'a pas été installé sur un téléphone ni sur un émulateur (pas d'appareil connecté, pas d'émulateur installé). Les tests de jeu (autotests J3–J7, 2 237 vérifications) ont été exécutés sur PC ; le comportement tactile/portrait a été vérifié visuellement en fenêtre 720×1280.
 - L'APK est **signé avec la clé de debug** (pas de keystore de release) : installable en activant « sources inconnues », mais pas publiable sur le Play Store en l'état.
 - Le build est en mode **debug** (template `android_debug.apk`, ~62 Mo) ; un build release signé nécessiterait un keystore de release (à générer dans un dossier hors dépôt ou `.secrets/`).
+
+## 10. Builds locaux après la release v1.0 (NON poussés — règle T5)
+
+Ces builds correspondent au code local des sessions 26 à 31 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
+
+| Élément | Valeur |
+|---|---|
+| Windows | `BOBO.exe` — **119 256 992 octets** (113,73 Mo), SHA-256 `4c8db7f5582015053b73cd87fc645ead2e5801f6f42c3d2d6e890692946cae0d` |
+| Android | `BOBO.apk` — **67 608 526 octets** (64,48 Mo), SHA-256 `82621df9fcff4541c2c9fd84a1eb101bee4280f1a4fe00417f3adfff3e0ef305` (signé debug v2 + v3, non testé sur appareil) |
+| Autotest J7 dans l'exe exporté fenêtré | 25 lignes OK, exit 0 |
+| Captures refaites | `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`, `j8_jeu.png`, `j8_jeu_portrait.png` |
+| Tests | 2 237 vérifications unitaires OK ; J3, J4 (4/4), J5 (**7/7**), J6 (4/4), J7 (25 OK) |

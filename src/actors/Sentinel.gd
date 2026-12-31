@@ -28,6 +28,11 @@ var _textures: Array[Texture2D] = []
 var _sprite: Sprite2D
 var _lumiere: PointLight2D
 var _derniere_case_bobo := Vector2i(-1, -1)
+# --- animations (purement visuelles : appliquées au sprite / halo, jamais à la position logique) ---
+var _eclat := 0.0          # > 0 : éclat d'alerte en cours (halo renforcé + « ! »)
+var _repos_visuel := false  # état « repos » (Chasseur) : halo éteint, sprite teinté grisâtre
+var _phase := 0.0           # déphasage pour désynchroniser les ennemis
+var _label_alerte: Label
 
 
 static func centre_px(c: Vector2i) -> Vector2:
@@ -52,6 +57,27 @@ func _ready() -> void:
 	_lumiere.shadow_enabled = false
 	add_child(_lumiere)
 
+	# « ! » affiché au-dessus de l'ennemi lors d'un éclat d'alerte (Chasseur qui repère Bobo)
+	_label_alerte = Label.new()
+	_label_alerte.name = "Alerte"
+	_label_alerte.text = "!"
+	_label_alerte.add_theme_font_size_override("font_size", 30)
+	_label_alerte.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
+	_label_alerte.add_theme_color_override("font_outline_color", Color(0.22, 0.08, 0.02))
+	_label_alerte.add_theme_constant_override("outline_size", 5)
+	_label_alerte.position = Vector2(-6, -60)
+	_label_alerte.visible = false
+	add_child(_label_alerte)
+
+
+## Amplitudes d'animation (surchargées par les sous-classes) — en pixels / facteur d'échelle.
+func _amplitude_flottement() -> float:
+	return 2.5
+
+
+func _amplitude_respiration() -> float:
+	return 0.0
+
 
 ## À appeler juste après add_child() : place l'ennemi et lance son comportement.
 func initialiser(p_stage: Stage, p_cellule: Vector2i, graine: int, avec_apparition: bool = false) -> void:
@@ -73,6 +99,15 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, graine: int, avec_appariti
 	apparition = 0.0
 	scale = Vector2.ONE
 	modulate = Color.WHITE
+	_eclat = 0.0
+	_repos_visuel = false
+	_phase = rng.randf_range(0.0, TAU)
+	if _label_alerte != null:
+		_label_alerte.visible = false
+	if _sprite != null:
+		_sprite.position = Vector2.ZERO
+		_sprite.scale = Vector2.ONE
+		_sprite.modulate = Color.WHITE
 	if avec_apparition:
 		apparition = 0.6
 		scale = Vector2(0.2, 0.2)
@@ -111,9 +146,8 @@ func _process(delta: float) -> void:
 			_choisir_et_partir()
 		return
 
-	# --- animation A/B (flottement) ---
-	_frame_t += delta
-	_sprite.texture = _textures[int(_frame_t * 2.5) % 2]
+	# --- animations d'ambiance (images A/B, flottement / respiration, halo, éclat, repos) ---
+	_animer(delta)
 
 	_verifier_contact()
 	_process_special(delta)
@@ -136,6 +170,43 @@ func _process(delta: float) -> void:
 
 func _process_special(_delta: float) -> void:
 	pass
+
+
+## Animations visuelles des ennemis (aucun effet sur la position logique ni sur les règles).
+func _animer(delta: float) -> void:
+	_frame_t += delta
+	_sprite.texture = _textures[int(_frame_t * 2.5) % 2]
+	# flottement vertical (Patrouilleur, Chasseur) ou respiration (Gardien) — appliqué au SPRITE seulement
+	var amp_bob := _amplitude_flottement()
+	if amp_bob > 0.0:
+		_sprite.position.y = -amp_bob * (0.5 - 0.5 * cos(_frame_t * 3.2 + _phase))
+	else:
+		_sprite.position.y = 0.0
+	var amp_resp := _amplitude_respiration()
+	if amp_resp > 0.0:
+		var s := 1.0 + amp_resp * (0.5 + 0.5 * sin(_frame_t * 2.4 + _phase))
+		_sprite.scale = Vector2(s, s)
+	else:
+		_sprite.scale = Vector2.ONE
+	# halo qui respire ; ×2 pendant l'éclat d'alerte ; éteint pendant le repos
+	var eco := 0.0
+	if not _repos_visuel:
+		eco = 0.55 + 0.16 * sin(_frame_t * 2.6 + _phase)
+		if _eclat > 0.0:
+			eco = 1.35 + 0.25 * sin(_frame_t * 30.0)
+	_lumiere.energy = eco
+	# éclat d'alerte : « ! » au-dessus de la tête
+	if _eclat > 0.0:
+		_eclat = maxf(0.0, _eclat - delta)
+		if _label_alerte != null:
+			_label_alerte.visible = true
+			_label_alerte.modulate.a = clampf(_eclat / 0.15, 0.0, 1.0)
+	elif _label_alerte != null and _label_alerte.visible:
+		_label_alerte.visible = false
+	# état « repos » : sprite teinté grisâtre (sinon blanc)
+	var cible := Color(0.66, 0.68, 0.76) if _repos_visuel else Color.WHITE
+	if _sprite.modulate != cible:
+		_sprite.modulate = cible
 
 
 # ---------------------------------------------------------------------------

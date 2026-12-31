@@ -13,6 +13,8 @@ var ouverte := false
 
 var _sprite: Sprite2D
 var _tex := {}
+var _anim_t := 0.0
+var _flash := 0.0
 
 
 func _ready() -> void:
@@ -36,11 +38,35 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, p_id: int, p_orientation: 
 	_tex["fermee"] = p_stage.texture_objet("porte_fermee")
 	_tex["ouverte"] = p_stage.texture_objet("porte_ouverte")
 	ouverte = false
+	_flash = 0.0
+	_anim_t = 0.0
 	_sprite.texture = _tex["fermee"]
+	_sprite.modulate = Color.WHITE
+	_sprite.scale = Vector2.ONE
 
 
 func ouvrir() -> void:
 	if ouverte:
 		return
 	ouverte = true
-	_sprite.texture = _tex["ouverte"]
+	_flash = 0.3  # éclat puis fondu des barreaux avant d'afficher la porte ouverte (voir _process)
+
+
+## Animations : barreaux d'énergie qui pulsent (fermée) ; ouverture = éclat + fondu 0,3 s.
+func _process(delta: float) -> void:
+	if _sprite == null:
+		return
+	_anim_t += delta
+	if not ouverte:
+		var b := 1.10 + 0.10 * sin(_anim_t * 3.4)
+		_sprite.modulate = Color(b, b, b)
+	elif _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta)
+		var k := 1.0 - _flash / 0.3
+		_sprite.texture = _tex["fermee"]
+		_sprite.modulate = Color(1.0 + 0.45 * (1.0 - k), 1.0 + 0.40 * (1.0 - k), 1.0 + 0.20 * (1.0 - k), 1.0 - k)
+		_sprite.scale = Vector2.ONE * (1.0 + 0.10 * sin(k * PI))
+		if _flash <= 0.0:
+			_sprite.texture = _tex["ouverte"]
+			_sprite.modulate = Color.WHITE
+			_sprite.scale = Vector2.ONE

@@ -118,3 +118,12 @@ func _case_de_garde() -> Vector2i:
 	if chemin.size() >= 2:
 		return chemin[1]
 	return Vector2i(-1, -1)
+
+
+# --- animations : le Gardien ne flotte pas, il « respire » (échelle du sprite) et son cœur pulse ---
+func _amplitude_flottement() -> float:
+	return 0.0
+
+
+func _amplitude_respiration() -> float:
+	return 0.05

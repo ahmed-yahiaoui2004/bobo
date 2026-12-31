@@ -18,6 +18,7 @@ var _t := 0.0
 var _depart_px := Vector2.ZERO
 var _arrivee_px := Vector2.ZERO
 var _sprite: Sprite2D
+var _anim_t := 0.0
 
 
 func _ready() -> void:
@@ -57,6 +58,12 @@ func _centre(c: Vector2i) -> Vector2:
 func _process(delta: float) -> void:
 	if cases.size() < 2:
 		return
+	_anim_t += delta
+	# chevrons qui « défilent » : la luminosité pulse (plus fort quand le bloc glisse)
+	if _sprite != null:
+		var amp := 0.28 if _en_mouvement else 0.08
+		var b := 1.0 + amp * (0.5 + 0.5 * sin(_anim_t * 6.5))
+		_sprite.modulate = Color(b, b, b)
 	if not _en_mouvement:
 		_pause -= delta
 		if _pause <= 0.0:

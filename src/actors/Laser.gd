@@ -13,6 +13,7 @@ var duree_eteint := 0.9
 var allume := false
 
 var _t := 0.0
+var _flash := 0.0
 var _sprite: Sprite2D
 var _lumiere: PointLight2D
 var _tex := {}
@@ -48,11 +49,14 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, p_orientation: String, pha
 			_tex[nom] = p_stage.texture_objet("laser_" + nom)
 	if orientation == "v":
 		_sprite.rotation_degrees = 90.0
+	_flash = 0.0
 	_t = fposmod(phase, duree_allume + duree_eteint)
 	_appliquer(false)
 
 
 func _process(delta: float) -> void:
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta)
 	_t = fposmod(_t + delta, duree_allume + duree_eteint)
 	_appliquer(true)
 	if allume and stage != null and stage.etat == "jeu" and stage._bobo != null and stage._bobo.cellule == cellule:
@@ -63,15 +67,22 @@ func _appliquer(avec_son: bool) -> void:
 	var nouvel := _t < duree_allume
 	if nouvel != allume:
 		allume = nouvel
+		if allume:
+			_flash = 0.12  # petit éclat à l'allumage (halo renforcé)
 		if avec_son and _proche_bobo(4):
 			Audio.jouer("laser", -8.0)
 	allume = nouvel
 	_lumiere.visible = allume
-	_lumiere.energy = 0.75 if allume else 0.0
 	if allume:
+		# halo corail qui pulse + éclat bref à l'allumage
+		_lumiere.energy = 0.72 + 0.20 * (0.5 + 0.5 * sin(_t * 24.0)) + (0.9 if _flash > 0.0 else 0.0)
 		_sprite.texture = _tex["allume_a"] if fmod(_t, 0.22) < 0.11 else _tex["allume_b"]
+		var b := 1.0 + (0.25 if _flash > 0.0 else 0.0)
+		_sprite.modulate = Color(b, b, b)
 	else:
+		_lumiere.energy = 0.0
 		_sprite.texture = _tex["eteint"]
+		_sprite.modulate = Color.WHITE
 
 
 func _proche_bobo(d: int) -> bool:

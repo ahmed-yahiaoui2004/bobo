@@ -27,6 +27,8 @@ func _preparer() -> void:
 	_invisible_depuis = 0.0
 	_temps_poursuite = 0.0
 	_repos = 0.0
+	_eclat = 0.0
+	_repos_visuel = false
 
 
 ## Abandonne la poursuite : retour en patrouille + temps de repos avant de pouvoir repartir.
@@ -35,6 +37,8 @@ func _abandonner() -> void:
 	_invisible_depuis = 0.0
 	_temps_poursuite = 0.0
 	_repos = REPOS
+	_repos_visuel = true
+	_eclat = 0.0
 	_derniere_case_bobo = Vector2i(-1, -1)
 	if not en_mouvement:
 		_choisir_et_partir()
@@ -45,12 +49,14 @@ func _process_special(delta: float) -> void:
 		return
 	if _repos > 0.0:
 		_repos = maxf(0.0, _repos - delta)
+		_repos_visuel = _repos > 0.0
 	var detecte := detecte_bobo()
 	if detecte:
 		if etat != "poursuite":
 			etat = "poursuite"
 			_temps_poursuite = 0.0
 			Audio.jouer("ennemi_alerte")
+			_eclat = 0.8  # éclat visuel d'alerte (halo renforcé + « ! »)
 		_temps_poursuite += delta
 		_invisible_depuis = 0.0
 		_derniere_case_bobo = stage._bobo.cellule
