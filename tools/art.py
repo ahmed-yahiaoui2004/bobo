@@ -116,7 +116,7 @@ def radial_glow(size_px, k, spots, blur=True):
 #  BOBO — le robot-lanterne (4 directions, 6 poses)
 # ---------------------------------------------------------------------------
 DIRECTIONS = ("down", "up", "left", "right")
-POSES = ("idle", "walk1", "walk2", "flash", "stealth", "hurt")
+POSES = ("idle", "walk1", "walk2", "flash", "hurt")
 
 
 def render_bobo(direction="down", pose="idle", size=128):

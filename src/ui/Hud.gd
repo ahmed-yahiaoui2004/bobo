@@ -1,15 +1,14 @@
 class_name Hud
 extends Control
-## HUD du jeu (J4) : vies, jauge Flash, Furtif, cœurs X/Y, chrono, pause + overlays de fin de stage.
+## HUD du jeu (J4) : vies, jauge Flash, cœurs X/Y, chrono, pause.
 
-const ICONES := ["vie_pleine", "vie_vide", "flash", "furtif", "coeur", "chrono", "pause"]
+const ICONES := ["vie_pleine", "vie_vide", "flash", "coeur", "chrono", "pause"]
 
 var vies := 3
 var vies_max := 3
 var coeurs := 0
 var coeurs_max := 0
 var flash := 1.0
-var furtif_actif := false
 var temps := 0.0
 var etat := "jeu"
 
@@ -48,13 +47,12 @@ func _adapter() -> void:
 
 
 func maj(p_vies: int, p_vies_max: int, p_coeurs: int, p_coeurs_max: int, p_flash: float,
-		p_furtif: bool, p_temps: float, p_etat: String) -> void:
+		p_temps: float, p_etat: String) -> void:
 	vies = p_vies
 	vies_max = p_vies_max
 	coeurs = p_coeurs
 	coeurs_max = p_coeurs_max
 	flash = p_flash
-	furtif_actif = p_furtif
 	temps = p_temps
 	etat = p_etat
 	queue_redraw()
@@ -92,17 +90,9 @@ func _dessiner_barre() -> void:
 		_sb_jauge.bg_color = Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48)
 		draw_style_box(_sb_jauge, Rect2(253, 33, rempli, 10))
 
-	# furtif
-	draw_texture_rect(_icones["furtif"], Rect2(404, 21, 30, 30), false)
-	draw_string(f, Vector2(440, 30), Loc.t("HUD_FURTIF"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.58, 0.75))
-	if furtif_actif:
-		draw_string(f, Vector2(440, 46), Loc.t("HUD_ACTIF"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.47, 0.86, 1.0))
-	else:
-		draw_string(f, Vector2(440, 46), Loc.t("HUD_PRET"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.78, 0.86, 1.0))
-
 	# cœurs de lumière
-	draw_texture_rect(_icones["coeur"], Rect2(526, 19, 34, 34), false)
-	draw_string(f, Vector2(564, 45), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color(0.91, 0.96, 1.0))
+	draw_texture_rect(_icones["coeur"], Rect2(404, 19, 34, 34), false)
+	draw_string(f, Vector2(442, 45), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color(0.91, 0.96, 1.0))
 
 	# chrono
 	draw_texture_rect(_icones["chrono"], Rect2(920, 21, 30, 30), false)
@@ -139,19 +129,12 @@ func _dessiner_barre_portrait() -> void:
 	draw_arc(Vector2(px, 36), 19.0, 0.0, TAU, 28, Color(0.0, 0.72, 0.84), 2.2)
 	draw_texture_rect(_icones["pause"], Rect2(px - 12, 24, 24, 24), false)
 
-	# --- rangée 2 : furtif · cœurs · chrono ---
-	draw_texture_rect(_icones["furtif"], Rect2(28, 57, 26, 26), false)
-	draw_string(f, Vector2(60, 65), Loc.t("HUD_FURTIF"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.58, 0.75))
-	if furtif_actif:
-		draw_string(f, Vector2(112, 76), Loc.t("HUD_ACTIF"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.47, 0.86, 1.0))
-	else:
-		draw_string(f, Vector2(112, 76), Loc.t("HUD_PRET"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.78, 0.86, 1.0))
+	# --- rangée 2 : cœurs · chrono ---
+	draw_texture_rect(_icones["coeur"], Rect2(28, 56, 28, 28), false)
+	draw_string(f, Vector2(62, 77), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
 
-	draw_texture_rect(_icones["coeur"], Rect2(212, 56, 28, 28), false)
-	draw_string(f, Vector2(246, 77), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
-
-	draw_texture_rect(_icones["chrono"], Rect2(436, 57, 26, 26), false)
-	draw_string(f, Vector2(468, 77), formater_temps(temps), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
+	draw_texture_rect(_icones["chrono"], Rect2(360, 57, 26, 26), false)
+	draw_string(f, Vector2(392, 77), formater_temps(temps), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
 
 
 func _dessiner_overlay(reussi: bool) -> void:

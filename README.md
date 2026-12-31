@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>FR</b> · Jeu vidéo 2D vue de dessus · Godot 4.7.2 · PC Windows + Android · Français / English<br>
-  15 labyrinthes générés aléatoirement · 3 mondes · 3 vies · Flash &amp; mode furtif
+  15 labyrinthes générés aléatoirement · 3 mondes · 3 vies · Flash
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 **BOBO** est un jeu d'action-puzzle 2D dans le noir. Tu incarnes **Bobo**, un petit robot-lanterne perdu dans des labyrinthes plongés dans l'ombre. Seule sa lanterne révèle les murs et le sol autour de lui ; hors de sa lumière, **noir total**.
 
-À chaque partie, le labyrinthe et les **cœurs de lumière** sont regénérés. Ramasse tous les cœurs pour ouvrir le portail de sortie… mais chaque cœur ramassé rend les ombres plus dangereuses : elles accélèrent et de nouveaux ennemis apparaissent. **3 vies**, un **Flash** qui étourdit et repousse les ennemis, et un **mode furtif** qui éteint ta lanterne pour passer inaperçu.
+À chaque partie, le labyrinthe et les **cœurs de lumière** sont regénérés. Ramasse tous les cœurs pour ouvrir le portail de sortie… mais chaque cœur ramassé rend les ombres plus dangereuses : elles accélèrent et de nouveaux ennemis apparaissent. **3 vies** et un **Flash** qui étourdit et repousse les ennemis.
 
 | Titre | ![Titre](docs/captures/j8_titre.png) |
 |---|---|
@@ -47,12 +47,12 @@
 - **3 ennemis** aux IA distinctes : **Patrouilleur** (couloirs), **Chasseur** (poursuite A\*, détection 6 cases, abandon après 3 s), **Gardien** (ronde autour d'un cœur).
 - **Escalade** : chaque cœur ramassé → vitesse ×(1 + 0,08 × cœurs) et +1 ennemi qui apparaît loin de Bobo.
 - **4 obstacles** : pièges à pointes, faisceaux laser, blocs mobiles (A\* en tient compte), portes + leviers.
-- **2 pouvoirs** : **Flash** (étourdit 3 s, repousse d'une case, recharge 4 s) et **mode furtif** (vitesse −15 %, lanterne réduite et froide, ennemis aveugles à distance).
+- **1 pouvoir** : **Flash** (étourdit 3 s, repousse d'une case, recharge 4 s).
 - **Éclairage réel Godot 2D** : `CanvasModulate` pour la nuit, `PointLight2D` pour la lanterne, le flash, les lasers, le portail et les ombres, `LightOccluder2D` sur les murs pour les ombres portées.
 - **Interface complète** : titre, sélection des stages (records, cadenas, total), intro de monde, HUD compact, pause, réglages, stage réussi / échoué, fin + crédits.
-- **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick virtuel, boutons Flash / Furtif / Pause).
+- **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick virtuel, boutons Flash et Pause).
 - **Sauvegarde locale** `user://save.json` : stages terminés, records, réglages. Déblocage souple : un stage réussi ouvre le suivant, **3 stages terminés sur 5** ouvrent le monde suivant.
-- **Sons et musiques 100 % générés par scripts** : 24 effets + 4 musiques en boucle (menu, 3 mondes).
+- **Sons et musiques 100 % générés par scripts** : 22 effets + 4 musiques en boucle (menu, 3 mondes).
 - **Hors-ligne**, aucun compte, aucun serveur, aucun asset externe.
 
 ### Les 15 stages
@@ -62,7 +62,7 @@
 | AUBE | 1-1 | 21×15 | 3 | — | Premiers pas dans le noir |
 | AUBE | 1-2 | 23×15 | 3 | 1 P | Premiers Patrouilleurs |
 | AUBE | 1-3 | 25×17 | 3 | 1 P + 1 C | Premier Chasseur (poursuite A\*) |
-| AUBE | 1-4 | 25×17 | 4 | 2 P + 1 C | Mode furtif |
+| AUBE | 1-4 | 25×17 | 4 | 2 P + 1 C | Premier stage à 4 cœurs |
 | AUBE | 1-5 | 27×19 | 4 | 2 P + 1 C | Pièges à pointes |
 | CRÉPUSCULE | 2-1 | 29×21 | 4 | 2 P + 1 C + 1 G | Gardien autour d'un cœur |
 | CRÉPUSCULE | 2-2 | 31×21 | 4 | 2 P + 1 C + 1 G | Blocs mobiles |
@@ -83,7 +83,6 @@ P = Patrouilleur · C = Chasseur · G = Gardien — paramètres dans `levels/wor
 |---|---|---|---|
 | Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | Tap sur une case + joystick virtuel | Stick ou croix |
 | Flash | Espace ou E | Bouton Flash | A |
-| Mode furtif | Maj ou F | Bouton Furtif | X |
 | Pause (menu) | **A** (ou P) | Bouton Pause (en haut à droite) | Start |
 
 Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) retour / fermer dans les menus (sélection, intro, réglages, résultat, crédits), **R** rejouer (écran de résultat). En jeu, **Échap n'ouvre plus le menu** : c'est la touche **A** qui ouvre et referme la pause.
@@ -93,8 +92,8 @@ Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) reto
 ### Lancer le jeu
 
 **Avec l'exécutable (aucune installation)** — boutons de téléchargement en haut de cette page.
-- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `a4108456726439c9640e4740d36fbfe4ba166fb5817ed6d92389947e0ebb7e63`.
-- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `008644c05433fcb8ded11a4058eb70a183a3877cded1b8e22aebcadaa571832d`.
+- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `07da5ed8267c3080de863199826c63342e215bba4ca630bdaa13701db26390ed`.
+- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `04ef391e50b668215eca12bc018cdfca4933d505fbcb89d114f665977b53f81e`.
 - En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
 
 **Reconstruire le build Android** (templates Android 4.7.2 + SDK Android + JDK 17 installés, chemins renseignés dans les réglages de l'éditeur Godot, keystore de debug généré) :
@@ -128,7 +127,7 @@ $gc = "C:\chemin\vers\Godot_v4.7.2-stable_win64_console.exe"
 ```
 
 - **2 237 vérifications headless OK** (grille, générateur de labyrinthe, pathfinding A\*, stabilité sur 1 000 labyrinthes, 15 stages × 6 graines, progression / sauvegarde / localisation FR-EN).
-- **Autotests fenêtrés** : J3 (déplacement), J4 (cœurs, portail, vies, flash, furtif), J5 (IA, escalade, contact), J6 (obstacles), J7 (parcours complet des écrans) — variables `BOBO_AUTOTEST`, `BOBO_AUTOTEST4` … `BOBO_AUTOTEST7`.
+- **Autotests fenêtrés** : J3 (déplacement), J4 (cœurs, portail, vies, flash), J5 (IA, escalade, contact), J6 (obstacles), J7 (parcours complet des écrans) — variables `BOBO_AUTOTEST`, `BOBO_AUTOTEST4` … `BOBO_AUTOTEST7`.
 - **Performances** : 60 FPS sur le stage le plus lourd, 0 fuite après 40 changements de stage (`BOBO_PERF=1`).
 - Rapport détaillé, commandes et limites connues : **[`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md)**.
 
@@ -168,7 +167,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 - **Ajouter un ennemi** : un script dans `src/actors/` qui hérite de `Sentinel.gd` (`_choisir_destination`, `_au_contact`…), puis le déclarer dans `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **Ajouter un obstacle** : un script dans `src/actors/` (référence `stage`, case, méthode `cases_bloquees()` éventuelle), le placer dans `StagePlan.gd` et l'instancier dans `Stage._construire_obstacles`.
 - **Ajouter une langue** : dupliquer `locales/fr.lang` → `locales/xx.lang`, traduire, ajouter le code dans `Loc.LANGUES` et le libellé dans `EcranReglages`.
-- **Régénérer les assets** : `python tools/gen_assets.py` (85 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
+- **Régénérer les assets** : `python tools/gen_assets.py` (80 PNG), `python tools/gen_audio.py` (26 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
 
 ### Documentation
 
@@ -183,7 +182,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 - **Concept et game design** : projet BOBO.
 - **Code et level design** : GDScript sur Godot 4.7.2.
 - **Graphismes** : générés par scripts Python (Pillow) — aucun asset externe.
-- **Audio** : synthèse Python (24 effets + 4 musiques).
+- **Audio** : synthèse Python (22 effets + 4 musiques).
 - Inspiré de « Robot Navigateur v2 — Neon Grid » (projet Python/Tkinter dont BOBO est l'évolution autonome).
 
 ---
@@ -192,7 +191,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 
 **BOBO** is a 2D top-down action-puzzle game set in the dark. You play **Bobo**, a tiny lantern robot lost in mazes plunged into darkness. Only his lantern reveals walls and floor around him; outside its light, **total blackness**.
 
-Every attempt regenerates the maze and the **light hearts**. Collect every heart to unlock the exit gate… but each heart makes the shadows more dangerous: they speed up and new enemies appear. You get **3 lives**, a **Flash** that stuns and pushes enemies away, and a **stealth mode** that turns off your lantern to slip past unseen.
+Every attempt regenerates the maze and the **light hearts**. Collect every heart to unlock the exit gate… but each heart makes the shadows more dangerous: they speed up and new enemies appear. You get **3 lives** and a **Flash** that stuns and pushes enemies away.
 
 | Title screen | In game |
 |---|---|
@@ -207,12 +206,12 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 - **3 enemies with distinct AI**: Patroller (corridors), Hunter (A\* chase, 6-tile sight, gives up after 3 s), Guardian (orbits a heart).
 - **Escalation**: each heart collected raises enemy speed by 8 % and spawns one more enemy far from Bobo.
 - **4 hazards**: spike traps, laser beams, moving blocks (the A\* pathfinder avoids them), doors + levers.
-- **2 powers**: **Flash** (3 s stun, 1-tile knockback, 4 s cooldown) and **stealth** (−15 % speed, dim cold lantern, enemies blind at range).
+- **1 power**: **Flash** (3 s stun, 1-tile knockback, 4 s cooldown).
 - **Real Godot 2D lighting**: `CanvasModulate` night, `PointLight2D` lantern/flash/lasers/portal/cores, `LightOccluder2D` walls for cast shadows.
 - **Full UI**: title, stage select (records, padlocks, total), world intro, compact HUD, pause, settings, stage clear / failed, ending + credits.
-- **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (virtual joystick, Flash / Stealth / Pause buttons).
+- **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (virtual joystick, Flash and Pause buttons).
 - **Local save** `user://save.json` (cleared stages, best times, settings). Flexible unlocking: a clear opens the next stage; **3 cleared stages out of 5** open the next world.
-- **All sounds and music generated by scripts**: 24 SFX + 4 looping tracks.
+- **All sounds and music generated by scripts**: 22 SFX + 4 looping tracks.
 - **Offline**, no account, no server, no external assets.
 
 ### Controls
@@ -221,7 +220,6 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 |---|---|---|---|
 | Move | Click a tile (A\* path) · WASD / arrows | Tap a tile + virtual joystick | Stick / D-pad |
 | Flash | Space or E | Flash button | A |
-| Stealth | Shift or F | Stealth button | X |
 | Pause (menu) | **A** (or P) | Pause button (top right) | Start |
 
 Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in menus (stage select, intro, settings, result, credits), **R** replay (result screen). In game, **Esc no longer opens the menu**: press **A** to open and close the pause. *QWERTY note: A is also move-left (WASD) — use P in that case.*
@@ -232,8 +230,8 @@ Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in m
 
 **Standalone downloads** — use the buttons at the top of this page.
 
-- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `a4108456726439c9640e4740d36fbfe4ba166fb5817ed6d92389947e0ebb7e63`.
-- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `008644c05433fcb8ded11a4058eb70a183a3877cded1b8e22aebcadaa571832d`.
+- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `07da5ed8267c3080de863199826c63342e215bba4ca630bdaa13701db26390ed`.
+- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `04ef391e50b668215eca12bc018cdfca4933d505fbcb89d114f665977b53f81e`.
 - Rebuild the Android package (Android 4.7.2 templates + Android SDK + JDK 17 installed, paths set in Godot editor settings, debug keystore generated): `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" builds/android/BOBO.apk`.
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
@@ -244,7 +242,7 @@ Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in m
 & $gc --headless --path . -s res://tests/run_tests.gd   # 2,237 headless checks
 ```
 
-Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flash, stealth), `_5` (AI, escalation, contact), `_6` (hazards), `_7` (full screen flow). Performance/leak run: `BOBO_PERF=1`. Full report: [`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md) (in French).
+Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flash), `_5` (AI, escalation, contact), `_6` (hazards), `_7` (full screen flow). Performance/leak run: `BOBO_PERF=1`. Full report: [`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md) (in French).
 
 ### Extending the game
 
@@ -252,7 +250,7 @@ Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flas
 - **New enemy**: subclass `Sentinel.gd` in `src/actors/`, register it in `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **New hazard**: script in `src/actors/`, placement in `StagePlan.gd`, instantiation in `Stage._construire_obstacles`.
 - **New language**: copy `locales/fr.lang` → `locales/xx.lang`, translate, add the code to `Loc.LANGUES`.
-- **Regenerate assets**: `python tools/gen_assets.py` (85 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF).
+- **Regenerate assets**: `python tools/gen_assets.py` (80 PNG), `python tools/gen_audio.py` (26 WAV), `python tools/gen_doc.py` (PDF).
 
 ### Credits
 

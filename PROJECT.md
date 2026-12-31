@@ -47,9 +47,9 @@
 | Détecteur de proximité | Pulsation / vignette qui s'intensifie quand Bobo approche d'un cœur ; flèche discrète vers le cœur le plus proche après quelques secondes de recherche |
 | Vies | **3 vies** par stage. Touché = −1 vie, brève invulnérabilité, recul ; **les cœurs déjà ramassés restent acquis**. 0 vie = stage échoué → réessayer (nouveau labyrinthe) |
 | Flash | Onde de lumière (rayon ~3,5 cases) qui **étourdit 3 s et repousse** les ennemis ; recharge ~4 s (jauge HUD) |
-| Mode furtif | Bobo **éteint sa lanterne** : vision minuscule, vitesse −15 %, mais les Chasseurs et Gardiens ne le détectent plus à distance (seulement au contact) ; bascule libre |
 | Étoiles / score | **Pas d'étoiles** ; terminer débloque le stage suivant ; meilleur temps conservé à titre indicatif |
 | Mode Laboratoire | **Non** |
+| Mode furtif | **Retiré du jeu le 31/12/2026** (demande de l'utilisateur) — l'ancien cahier PDF et les planches de design J1–J7 le mentionnent encore à titre historique |
 
 ### 2.3 Contrôles
 
@@ -57,7 +57,6 @@
 |---|---|---|---|
 | Se déplacer | Clic sur une case (chemin A*), ZQSD / WASD / flèches | Tap sur une case (A*) + joystick virtuel | Stick ou croix directionnelle |
 | Flash | Espace ou E | Bouton « Flash » | A |
-| Mode furtif | Maj ou F | Bouton « Furtif » | X |
 | Pause | Échap | Bouton pause | Start |
 | Plein écran | F11 / Alt + Entrée | — | — |
 
@@ -68,8 +67,8 @@ Le tap-to-move calcule le chemin avec **A*** sur la grille ; si un bloc mobile o
 | Ennemi | Comportement | Détection | Réponse de Bobo |
 |---|---|---|---|
 | **Patrouilleur** | Suit les couloirs, tourne aux intersections ; vitesse lente à moyenne | Contact | Esquiver, Flash |
-| **Chasseur** | Poursuit Bobo avec **A*** dans les couloirs ; abandonne après ~3 s sans le voir et retourne patrouiller | Rayon ~6 cases | Flash, mode furtif, esquive |
-| **Gardien** | Monte la garde autour d'un cœur (petite ronde) ; s'active quand Bobo approche | Courte portée autour du cœur | Flash, furtif, timing |
+| **Chasseur** | Poursuit Bobo avec **A*** dans les couloirs ; abandonne après ~3 s sans le voir et retourne patrouiller | Rayon ~6 cases | Flash, esquive |
+| **Gardien** | Monte la garde autour d'un cœur (petite ronde) ; s'active quand Bobo approche | Courte portée autour du cœur | Flash, timing |
 
 **Escalade** : à chaque cœur ramassé, la vitesse des ennemis augmente et un ennemi supplémentaire apparaît loin de Bobo (nombre de départ selon le stage).
 
@@ -93,7 +92,7 @@ Légende : **P** = Patrouilleur · **C** = Chasseur (A*) · **G** = Gardien. Val
 | AUBE | 1-1 | 21 × 15 | 3 | — | Premiers pas dans le noir : labyrinthe seul, aucun ennemi |
 | AUBE | 1-2 | 23 × 15 | 3 | 1 P | Les premiers rôdeurs : arrivée des Patrouilleurs |
 | AUBE | 1-3 | 25 × 17 | 3 | 1 P + 1 C | Le chasseur : premier Chasseur (poursuite A*) |
-| AUBE | 1-4 | 25 × 17 | 4 | 2 P + 1 C | Éteindre la lumière : découverte du mode furtif |
+| AUBE | 1-4 | 25 × 17 | 4 | 2 P + 1 C | Premier stage à 4 cœurs et à plus grand labyrinthe |
 | AUBE | 1-5 | 27 × 19 | 4 | 2 P + 1 C | Pièges d'ombre : arrivée des pièges à pointes |
 | CRÉPUSCULE | 2-1 | 29 × 21 | 4 | 2 P + 1 C + 1 G | Les gardiens : un Gardien défend un cœur |
 | CRÉPUSCULE | 2-2 | 31 × 21 | 4 | 2 P + 1 C + 1 G | Engrenages : arrivée des blocs mobiles |
@@ -134,11 +133,11 @@ Chaque monde est introduit par une carte (nom, ambiance, nouveau mécanisme). La
 
 | Famille | Contenu |
 |---|---|
-| Personnages | Bobo (4 directions : repos, marche ×2, flash, furtif, dégât) · Patrouilleur · Chasseur · Gardien |
+| Personnages | Bobo (4 directions : repos, marche ×2, flash, dégât) · Patrouilleur · Chasseur · Gardien |
 | Objets | Cœur de lumière (pulsation) · portail fermé/ouvert · levier · porte · piège à pointes (repos/sorti) · bloc mobile · émetteur laser + faisceau |
 | Décors | Tuiles de sol (variantes) · murs avec bords/angles automatiques |
 | Effets | Textures de halo (lanterne, flash) · particules (étincelles, poussière, ondes) · vignette · brouillard |
-| Interface | Logo BOBO · icônes (vies, flash, furtif, cœurs, chrono, pause, son, cadenas) · boutons/panneaux · fonds d'écrans |
+| Interface | Logo BOBO · icônes (vies, flash, cœurs, chrono, pause, son, cadenas) · boutons/panneaux · fonds d'écrans |
 | Audio | ~20 SFX + 4 musiques en boucle (menu, mondes 1, 2, 3) · volumes réglables · bouton mute |
 
 **Ordre de validation** : 1 Bobo → 2 Décor & palette → 3 Ennemis → 4 Objets → 5 Interface → 6 Ambiance en jeu → 7 Code.
@@ -150,7 +149,7 @@ Chaque monde est introduit par une carte (nom, ambiance, nouveau mécanisme). La
 1. **Titre** — logo BOBO animé, lumière de lanterne, boutons : Jouer, Réglages, Crédits, Quitter.
 2. **Sélection des stages** — 3 sections (AUBE, CRÉPUSCULE, ÉCLIPSE) × 5 cartes ; verrouillage (cadenas), meilleur temps, total des stages terminés.
 3. **Intro de monde** — carte de présentation (nom, ambiance, nouveau mécanisme), bouton Continuer.
-4. **Stage (HUD)** — vies (3 cœurs), jauge de Flash, indicateur Furtif, compteur de cœurs `X / Y`, chrono, bouton Pause, détecteur de proximité (vignette + flèche).
+4. **Stage (HUD)** — vies (3 cœurs), jauge de Flash, compteur de cœurs `X / Y`, chrono, bouton Pause, détecteur de proximité (vignette + flèche).
 5. **Pause** — Reprendre, Recommencer, Réglages, Retour au menu.
 6. **Réglages** — langue FR/EN, volume musique, volume effets, plein écran, contrôles tactiles (auto/on/off), secousses d'écran.
 7. **Stage réussi** — temps réalisé, record, vies restantes, boutons Suivant / Rejouer / Menu.
@@ -190,7 +189,7 @@ bobo/
 - **Stage** : construit le labyrinthe selon les paramètres du stage, place cœurs et sortie, fait apparaître ennemis et obstacles.
 - **Actors** : un script par entité (Bobo, sentinelles, cœurs, portail, pointes, lasers, blocs, portes, leviers).
 - **Autoload** : `Game` (état, progression), `Save` (`user://save.json`), `Audio` (musique + SFX + mute), `Loc` (FR/EN).
-- **UI responsive** : containers + ancres ; HUD en haut, joystick virtuel à gauche, boutons Flash/Furtif à droite ; grille recadrée selon le ratio.
+- **UI responsive** : containers + ancres ; HUD en haut, joystick virtuel à gauche, bouton Flash à droite ; grille recadrée selon le ratio.
 
 ### 6.2 Extensibilité (« possibilité d'améliorer plus tard »)
 - Les **15 stages sont des données** (taille, cœurs, ennemis de départ, obstacles activés, coefficients) : ajouter un stage = ajouter une entrée dans `levels/worlds.gd`.
@@ -204,7 +203,7 @@ bobo/
 
 - **Générateur** : labyrinthe toujours connexe, tous les cœurs et la sortie accessibles, entités hors des murs — testé sur des centaines de labyrinthes par taille (graines variées).
 - **A*** : chemins valides et optimaux sur grilles de test, jamais à travers un mur ou un bloc.
-- **IA** : le Chasseur poursuit puis abandonne et retourne à sa ronde ; le mode furtif empêche la détection à distance ; le Flash étourdit et repousse.
+- **IA** : le Chasseur poursuit puis abandonne et retourne à sa ronde ; le Flash étourdit et repousse.
 - **Règles** : 3 vies, cœurs conservés après dégât, sortie verrouillée s'il reste un cœur, défaite à 0 vie, nouveau labyrinthe à chaque tentative.
 - **Progression / sauvegarde** : stage réussi → suivant débloqué ; monde suivant à 3 stages / 5 ; sauvegarde relue au redémarrage.
 - **Localisation** : aucune clé manquante FR/EN ; changement de langue immédiat.

@@ -8,16 +8,16 @@
 |---|---|---|
 | Tests unitaires headless (`tests/run_tests.gd`) | `--headless`, sans fenêtre | **2 237 / 2 237 vérifications OK** (6 sections) |
 | Autotest J3 — déplacement (tap-to-move A\*, clavier) | fenêtré | **2 / 2 OK** |
-| Autotest J4 — furtif, flash, cœurs, portail, sortie, vies/échec | fenêtré | **5 / 5 OK** |
+| Autotest J4 - flash, cœurs, portail, sortie, vies/échec | fenêtré | **4 / 4 OK** |
 | Autotest J5 — IA (gardien, patrouilleur, chasseur), flash, escalade, contact | fenêtré | **6 / 6 OK** |
 | Autotest J6 — pointes, laser, bloc mobile, porte + levier | fenêtré | **4 / 4 OK** |
 | Autotest J7 — parcours complet des écrans + sauvegarde | fenêtré (headless pour le routage) | **21 / 21 OK** |
 | Performance — stage le plus lourd (3-5 : 45×33, 6 cœurs, 12 ennemis) | fenêtré 1280×720 **et** 720×1280 | **60,2 FPS moyens**, pire frame **16,7 ms** |
 | Fuites — 40 changements de stage consécutifs | fenêtré | **0 nœud orphelin**, mémoire stable (−0,03 Mo entre 20 et 40) |
 | Captures — tous les écrans, paysage + portrait | automatique | **20 captures J8** (`docs/captures/j8_*.png`) |
-| Build Windows `BOBO.exe` (J9) — export officiel + lancements réels | exécutable exporté | **111,42 Mo** (rebuild après correctif pause), FR / EN / jeu : exit 0 (captures `j9_exe_*.png`) |
+| Build Windows `BOBO.exe` (J9) — export officiel + lancements réels | exécutable exporté | **111,39 Mo** (rebuild après correctif pause), FR / EN / jeu : exit 0 (captures `j9_exe_*.png`) |
 | Build Windows `BOBO.exe` — autotest J7 dans l'exécutable exporté | `BOBO.exe` fenêtré + `BOBO_AUTOTEST7=1` | **24 étapes + résultat OK** (dont clic sur le bouton Pause), exit 0 |
-| Build Android `BOBO.apk` (J9) — export, manifeste, signature | `aapt2` / `apksigner` | **62,09 Mo**, v2 + v3 valides, package `com.bobo.labyrinthe` — **non exécuté sur appareil** |
+| Build Android `BOBO.apk` (J9) — export, manifeste, signature | `aapt2` / `apksigner` | **62,05 Mo**, v2 + v3 valides, package `com.bobo.labyrinthe` — **non exécuté sur appareil** |
 
 Tous les tests passent. Aucun échec, aucun avertissement de script, aucune fuite détectée.
 **Réserve Android** : l'APK est validé statiquement (manifeste, signature, contenu, locales embarquées) mais n'a pas pu être lancé sur un téléphone ou un émulateur (aucun appareil disponible sur cette machine).
@@ -73,12 +73,14 @@ Les captures et tests de débogage utilisent une sauvegarde jetable (`user://sav
 | Jalon | Vérifications | Détail mesuré |
 |---|---|---|
 | **J3** (2/2) | tap-to-move, clavier | chemin A\* suivi jusqu'à la sortie (38 pas) ; déplacement clavier d'une case vers un voisin ouvert |
-| **J4** (5/5) | furtif, flash, cœurs, sortie, vies/échec | furtif : vitesse ×0,85 et retour ; flash : recharge complète après 4 s ; 3/3 cœurs → portail ouvert ; sortie → `etat = reussi` ; 3 blessures → 0 vie, `etat = echoue` |
-| **J5** (6/6) | gardien, patrouilleur, chasseur, flash, escalade, contact | gardien présent et à ≤ 4 cases de son cœur ; patrouilleur se déplace sur des cases ouvertes ; chasseur détecte puis **abandonne en 3,1 s** une fois Bobo caché en furtif ; flash étourdit 3,0 s et repousse d'une case ; escalade : 3 → 4 ennemis, vitesse ×1,08, renfort à ≥ 5 cases ; contact : 3 → 2 vies |
+| **J4** (4/4) | flash, cœurs, portail, sortie, vies/échec | flash : recharge complète après 4 s ; 3/3 cœurs → portail ouvert ; sortie → `etat = reussi` ; 3 blessures → 0 vie, `etat = echoue` |
+| **J5** (6/6) | gardien, patrouilleur, chasseur, flash, escalade, contact | gardien présent et à ≤ 4 cases de son cœur ; patrouilleur se déplace sur des cases ouvertes ; chasseur détecte puis **abandonne en 3,1 s** une fois Bobo éloigné hors de vue (BFS ≥ 7) ; flash étourdit 3,0 s et repousse d'une case ; escalade : 3 → 4 ennemis, vitesse ×1,08, renfort à ≥ 5 cases ; contact : 3 → 2 vies |
 | **J6** (4/4) | pointes, laser, bloc mobile, porte + levier | 3 pointes, 3 lasers, 2 blocs, 2 portes, 2 leviers placés ; pointes sorties → −1 vie ; laser allumé → −1 vie ; bloc : cases bloquées et A\* qui les évite ; porte fermée bloquante → levier → porte ouverte et franchissable |
-| **J7** (21/21) | écrans, pause, réglages, langue, victoire, échec, 3/5, fin, sauvegarde | titre (musique menu) → sélection (1-1 ouvert, 1-2 / 2-1 / 3-1 verrouillés) → intro monde 1 → stage 1-1 (seed 8, musique monde 1) → pause (jeu figé, overlay actif) → réglages depuis la pause → bascule FR/EN → retour pause → reprise → victoire 42,5 s (record 42 500 ms, 1-2 débloqué, « nouveau record ») → enchaînement 1-2 → écran échec → réessayer → échec → menu → sélection → 3/5 : 2-1 ouvert, 2-2 et 3-1 verrouillés → intro monde 2 → 2-1 (musique monde 2) → 3-5 (dernier stage, bouton TERMINER) → écran fin/crédits → retour titre → sauvegarde relue sur disque (4 stages terminés, record conservé) |
+| **J7** (24/24) | écrans, pause (clic HUD + touche), curseur, langue, victoire, échec, 3/5, fin, sauvegarde | titre (musique menu) → sélection (1-1 ouvert, 1-2 / 2-1 / 3-1 verrouillés) → intro monde 1 → stage 1-1 (seed 8, musique monde 1) → pause (jeu figé, overlay actif) → réglages depuis la pause → bascule FR/EN → retour pause → reprise → victoire 42,5 s (record 42 500 ms, 1-2 débloqué, « nouveau record ») → enchaînement 1-2 → écran échec → réessayer → échec → menu → sélection → 3/5 : 2-1 ouvert, 2-2 et 3-1 verrouillés → intro monde 2 → 2-1 (musique monde 2) → 3-5 (dernier stage, bouton TERMINER) → écran fin/crédits → retour titre → sauvegarde relue sur disque (4 stages terminés, record conservé) |
 
-Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du polish (poussières, vignette, fondu, mode portrait) → 100 % OK.
+Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du polish (poussières, vignette, fondu, mode portrait), puis après le **retrait du mode furtif** (Session 23 : l'étape « furtif » de J4 est supprimée → J4 passe à 4/4 ; le test chasseur de J5 vérifie l'abandon sans furtif) → 100 % OK.
+
+**Retrait du mode furtif (Session 23)** : à la demande de l'utilisateur, le mode furtif a été entièrement retiré du jeu (mécanique, touche Maj/F, bouton tactile, pose `stealth`, HUD « FURTIF », sons `furtif_on`/`furtif_off`, icône, sprites, clés de traduction, textes). Les captures et planches antérieures (J3–J8, designs, PDF du cahier de projet) restent des documents historiques et montrent encore l'ancien HUD.
 
 ## 5. Performance et fuites (`BOBO_PERF=1`)
 
@@ -102,7 +104,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 6. Écrans vérifiés (captures)
 
 - **Paysage 1280×720** : `j8_titre.png`, `j8_selection.png`, `j8_intro.png`, `j8_jeu.png`, `j8_pause.png`, `j8_reglages.png`, `j8_reussi.png`, `j8_echoue.png`, `j8_credits.png`, `j8_fin.png`
-- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD en 2 rangées (96 px de haut), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles (joystick, Flash, Furtif, Pause)
+- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD en 2 rangées (96 px de haut), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles (joystick, Flash, Pause)
 - **Anglais** : `j7_titre_en.png`, `j7_selection_en.png`, `j7_reglages_en.png`
 - **Historique** : `j3_rendu.png`, `j4_rendu.png`, `j5_rendu.png`, `j6_stage_1-5.png`, `j6_stage_3-1.png`, `j7_*.png`
 
@@ -120,7 +122,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 8. Chiffres du projet (au 31/12/2026)
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
-- 85 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/`), 28 WAV (24 SFX + 4 musiques, `tools/gen_audio.py`)
+- 80 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/`), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`) — après retrait du mode furtif (5 PNG et 2 WAV en moins)
 - 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
 
@@ -130,8 +132,8 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 |---|---|
 | Templates d'export officiels | `Godot_v4.7.2-stable_export_templates.tpz` (release GitHub `godotengine/godot-builds`, tag `4.7.2-stable`), **1 281 349 702 octets** ; SHA-512 calculé = `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079` = **SHA-512 publié** (`SHA512-SUMS.txt`) ✔ |
 | Installation | `%APPDATA%\Godot\export_templates\4.7.2.stable\` : `version.txt`, `windows_release_x86_64.exe` (104,2 Mo), `windows_debug_x86_64.exe` (98,4 Mo) + consoles |
-| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,42 Mo** (116 834 128 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
-| Empreinte du build | SHA-256 `a4108456726439c9640e4740d36fbfe4ba166fb5817ed6d92389947e0ebb7e63` |
+| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,39 Mo** (116 798 424 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
+| Empreinte du build | SHA-256 `07da5ed8267c3080de863199826c63342e215bba4ca630bdaa13701db26390ed` |
 | Lancement réel n°1 (titre, FR) | exit 0, capture `docs/captures/j9_exe_titre.png` ✔ |
 | Lancement réel n°2 (titre, EN) | exit 0, capture `docs/captures/j9_exe_titre_en.png` — « PLAY / SETTINGS / CREDITS / QUIT » : traductions embarquées ✔ |
 | Lancement réel n°3 (stage 1-1, graine 8) | exit 0, capture `docs/captures/j9_exe_jeu.png` — HUD, lanterne, 0/3 cœurs ✔ |
@@ -155,7 +157,7 @@ Remarques :
 | Templates Android | `android_debug.apk` (121,4 Mo) + `android_release.apk` (99,9 Mo) du pack officiel 4.7.2 |
 | Keystore de debug | `%APPDATA%\Godot\keystores\debug.keystore` (keytool, RSA 2048, alias `androiddebugkey`, mot de passe standard `android`), hors dépôt |
 | Réglages | `export/android/java_sdk_path` dans `editor_settings-4.7.tres` ; `textures/vram_compression/import_etc2_astc=true` dans `project.godot` (exigé par l'export Android) ; préset « Android » dans `export_presets.cfg` |
-| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,09 Mo** (65 102 700 octets, rebuild du 31/12 après correctif pause), SHA-256 `008644c05433fcb8ded11a4058eb70a183a3877cded1b8e22aebcadaa571832d` |
+| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,05 Mo** (65 068 388 octets, rebuild du 31/12 après correctif pause), SHA-256 `04ef391e50b668215eca12bc018cdfca4933d505fbcb89d114f665977b53f81e` |
 | Manifeste (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, versionName `1.0.0`, versionCode 1, targetSdk **36**, label `BOBO`, `native-code: arm64-v8a, armeabi-v7a`, écrans small → xlarge |
 | Signature (`apksigner verify`) | **v2 : oui, v3 : oui** ; certificat `CN=Android Debug, O=Android, C=US`, empreinte SHA-256 `826a213e16dae13deb89458ba6a2dc009a8870686f3f98fdacaea5224305083b` |
 | Contenu | `assets/locales/fr.lang` + `assets/locales/en.lang` présents, `assets/project.binary`, `assets/assets.sparsepck`, `lib/{arm64-v8a,armeabi-v7a}/libgodot_android.so` |

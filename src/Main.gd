@@ -564,20 +564,12 @@ func _autotest() -> void:
 	get_tree().quit(0 if ok1 and ok2 else 1)
 
 
-# --- Autotest J4 : furtif, flash (recharge), cœurs, portail, sortie, vies/échec
+# --- Autotest J4 : flash (recharge), cœurs, portail, sortie, vies/échec
 func _autotest_j4() -> void:
 	await get_tree().process_frame
 	var stage: Stage = _stage
 	var bobo: Robot = stage._bobo
 	var ok := true
-
-	var v0: float = bobo.vitesse_mult
-	stage._basculer_furtif()
-	var f1: bool = stage.furtif_actif and is_equal_approx(bobo.vitesse_mult, Stage.FURTIF_VITESSE)
-	stage._basculer_furtif()
-	var f2: bool = (not stage.furtif_actif) and is_equal_approx(bobo.vitesse_mult, v0)
-	print("AUTOTEST J4 furtif : %s" % ("OK" if f1 and f2 else "ECHEC"))
-	ok = ok and f1 and f2
 
 	stage._declencher_flash()
 	var fl1: bool = stage.flash_dispo == 0.0
@@ -672,7 +664,6 @@ func _autotest_j5() -> void:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 		var detecte: bool = chas.etat == "poursuite"
-		stage._basculer_furtif()
 		var loin: Vector2i = _case_eloignee_de(stage, chas.cellule, 7)
 		_teleporter_bobo(bobo, loin)
 		var t2 := 0.0
@@ -680,7 +671,6 @@ func _autotest_j5() -> void:
 			await get_tree().process_frame
 			t2 += get_process_delta_time()
 		var abandon: bool = chas.etat == "patrouille"
-		stage._basculer_furtif()
 		c_ok = detecte and abandon
 		print("AUTOTEST J5 chasseur : %s (detecte=%s, abandon=%s en %.1f s)" % ["OK" if c_ok else "ECHEC", str(detecte), str(abandon), t2])
 	ok = ok and c_ok

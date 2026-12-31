@@ -14,7 +14,7 @@ var grille: Grid
 var cellule := Vector2i.ZERO
 var en_mouvement := false
 var bloque := false  # vrai pendant les états bloquants (fin de stage…)
-var vitesse_mult := 1.0  # multiplicateur de vitesse (mode furtif : 0.85)
+var vitesse_mult := 1.0  # multiplicateur de vitesse (1.0 = vitesse normale)
 
 var _textures := {}
 var _sprite: Sprite2D
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 func _charger_textures() -> void:
 	for d in ["down", "up", "left", "right"]:
-		for p in ["idle", "walk1", "walk2", "flash", "stealth", "hurt"]:
+		for p in ["idle", "walk1", "walk2", "flash", "hurt"]:
 			_textures["%s_%s" % [d, p]] = load(DOSSIER + "bobo_%s_%s.png" % [d, p])
 
 
@@ -98,7 +98,7 @@ func arreter() -> void:
 	_direction_voulue = Vector2i.ZERO
 
 
-## Force une pose (ex. « flash », « hurt », « stealth ») ; "" = pose normale.
+## Force une pose (ex. « flash », « hurt ») ; "" = pose normale.
 func forcer_pose(pose: String) -> void:
 	_pose_forcee = pose
 	if not en_mouvement:

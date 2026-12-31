@@ -24,7 +24,7 @@ def _sauver(img, *parties):
 
 
 def exporter_bobo():
-    """Bobo : 4 directions × 6 poses = 24 sprites 64 × 64."""
+    """Bobo : 4 directions × 5 poses = 20 sprites 64 × 64."""
     for direction in art.DIRECTIONS:
         for pose in art.POSES:
             _sauver(art.render_bobo(direction, pose, TUILE), "sprites", "bobo",
@@ -70,7 +70,7 @@ def exporter_tuiles():
         _sauver(art.render_wall(i, TUILE), "sprites", "tuiles", f"mur_{i}.png")
 
 
-ICONES = ("vie_pleine", "vie_vide", "flash", "furtif", "coeur", "chrono", "pause", "cadenas",
+ICONES = ("vie_pleine", "vie_vide", "flash", "coeur", "chrono", "pause", "cadenas",
           "son", "son_off", "reglages", "langue", "plein_ecran", "retour")
 
 

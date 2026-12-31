@@ -33,8 +33,6 @@ SFX = [
     ("sortie_prise", "Entrée dans le portail (stage réussi)", VERT),
     ("flash", "Flash : onde de lumière", AMBER),
     ("flash_pret", "Flash de nouveau prêt", AMBER),
-    ("furtif_on", "Mode furtif activé", CYAN),
-    ("furtif_off", "Mode furtif désactivé", CYAN),
     ("degat", "Bobo touché (−1 vie)", DANGER),
     ("defaite", "Éclipse totale (stage échoué)", DANGER),
     ("ennemi_etourdi", "Ennemi étourdi par le Flash", MAGENTA),

@@ -146,7 +146,6 @@ func _assurer_actions() -> void:
 	_action_deplacement("move_left", [KEY_LEFT], [KEY_A], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
 	_action_deplacement("move_right", [KEY_RIGHT], [KEY_D], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
 	_action_touche("flash", [KEY_SPACE, KEY_E], [JOY_BUTTON_A])
-	_action_touche("stealth", [KEY_SHIFT, KEY_F], [JOY_BUTTON_X])
 	# Menu de pause : touche A du clavier (demande utilisateur, remplace Échap) ; P et Start restent en secours.
 	# Échap n'ouvre plus le menu en jeu (il reste accepté dans les écrans pour « retour / fermer »).
 	_action_touche("pause", [KEY_A, KEY_P], [JOY_BUTTON_START])

@@ -2,7 +2,7 @@ class_name Gardien
 extends Sentinel
 ## Gardien : monte la garde autour d'un cœur de lumière (ronde + petites pauses),
 ## s'active quand Bobo approche (≤ 4 cases en ligne de vue, ou ≤ 2 cases), le poursuit
-## brièvement puis retourne à son cœur. Le mode furtif l'aveugle (contact proche seulement).
+## brièvement puis retourne à son cœur. Activation : ≤ 2 cases ou ≤ 4 cases en ligne de vue.
 
 const PORTEE_ACTIVATION := 4
 const ABANDON := 2.6
@@ -43,8 +43,6 @@ func detecte_bobo() -> bool:
 		return false
 	var cible: Vector2i = stage._bobo.cellule
 	var d: int = Pathfinder.distance_manhattan(cellule, cible)
-	if stage.furtif_actif:
-		return d <= 1
 	if d <= 2:
 		return true
 	return d <= PORTEE_ACTIVATION and Chasseur.ligne_de_vue(grille, cellule, cible)

@@ -1,16 +1,14 @@
 class_name TouchControls
 extends Control
-## Contrôles tactiles : joystick virtuel (moitié gauche) + boutons Flash / Furtif (droite).
+## Contrôles tactiles : joystick virtuel (moitié gauche) + bouton Flash (droite) + bouton Pause.
 ## Visible sur écran tactile (ou si la variable d'environnement BOBO_TACTILE est définie).
 
 signal flash_presse
-signal furtif_presse
 signal pause_presse
 
 const RAYON_BASE := 66.0
 const RAYON_KNOB := 28.0
 const RAYON_FLASH := 50.0
-const RAYON_FURTIF := 38.0
 const ZONE_MORTE := 0.35
 
 var _origine := Vector2.ZERO
@@ -18,7 +16,6 @@ var _knob := Vector2.ZERO
 var _actif := false
 var _vec := Vector2.ZERO
 var _flash := Vector2.ZERO
-var _furtif := Vector2.ZERO
 var _pause_pos := Vector2.ZERO
 
 
@@ -35,7 +32,6 @@ func _adapter() -> void:
 	if not _actif:
 		_knob = _origine
 	_flash = Vector2(size.x - 148.0, size.y - 122.0)
-	_furtif = Vector2(size.x - 260.0, size.y - 72.0)
 	_pause_pos = Vector2(size.x - 56.0, 36.0)
 	queue_redraw()
 
@@ -57,12 +53,6 @@ func _draw() -> void:
 		draw_line(_flash + d * RAYON_FLASH * 0.34, _flash + d * RAYON_FLASH * 0.68,
 				Color(1.0, 0.78, 0.34, 1.0), 4.0)
 
-	# --- bouton Furtif ---
-	draw_circle(_furtif, RAYON_FURTIF, Color(0.04, 0.07, 0.16, 0.75))
-	draw_arc(_furtif, RAYON_FURTIF, 0.0, TAU, 40, Color(0.43, 0.53, 0.71, 0.95), 3.0)
-	draw_arc(_furtif, 12.0, 0.0, TAU, 24, Color(0.43, 0.53, 0.71, 1.0), 3.0)
-	draw_line(_furtif + Vector2(-15, 16), _furtif + Vector2(15, -16), Color(0.0, 0.9, 1.0, 1.0), 4.0)
-
 	# --- bouton pause (en haut à droite) ---
 	draw_circle(_pause_pos, 19.0, Color(0.04, 0.07, 0.16, 0.9))
 	draw_arc(_pause_pos, 19.0, 0.0, TAU, 28, Color(0.0, 0.72, 0.84, 1.0), 2.4)
@@ -82,10 +72,6 @@ func _input(event: InputEvent) -> void:
 				return
 			if pos.distance_to(_flash) <= RAYON_FLASH + 8.0:
 				flash_presse.emit()
-				get_viewport().set_input_as_handled()
-				return
-			if pos.distance_to(_furtif) <= RAYON_FURTIF + 8.0:
-				furtif_presse.emit()
 				get_viewport().set_input_as_handled()
 				return
 			if pos.x < size.x * 0.5 and pos.y > size.y * 0.35:

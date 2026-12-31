@@ -2,7 +2,7 @@ class_name Chasseur
 extends Sentinel
 ## Chasseur : patrouille, détecte Bobo (~6 cases en ligne de vue, ou ≤ 2 cases au bruit),
 ## le poursuit avec A*, abandonne après 3 s sans le voir et retourne patrouiller.
-## Le mode furtif de Bobo l'aveugle (détection au contact très proche seulement).
+## Détection : bruit à ≤ 2 cases, vue à ≤ 6 cases en ligne de vue.
 
 const PORTEE_VUE := 6
 const PORTEE_BRUIT := 2
@@ -47,8 +47,6 @@ func detecte_bobo() -> bool:
 		return false
 	var cible: Vector2i = stage._bobo.cellule
 	var d: int = Pathfinder.distance_manhattan(cellule, cible)
-	if stage.furtif_actif:
-		return d <= 1
 	if d <= PORTEE_BRUIT:
 		return true
 	if d <= PORTEE_VUE and ligne_de_vue(grille, cellule, cible):

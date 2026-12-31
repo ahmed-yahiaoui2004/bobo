@@ -1,7 +1,7 @@
 class_name Stage
 extends Node2D
 ## Scène de jeu d'un labyrinthe (J3 + J4) : génération, décor, lumières, Bobo, cœurs de lumière,
-## portail de sortie, détecteur de proximité, Flash, mode furtif, vies et HUD.
+## portail de sortie, détecteur de proximité, Flash, vies et HUD.
 
 signal stage_reussi(temps: float, coeurs: int)
 signal stage_echoue()
@@ -17,16 +17,12 @@ const VIES_MAX := 3
 const FLASH_RECHARGE := 4.0
 const FLASH_RAYON_CASES := 3.5
 const FLASH_ETOURDISSEMENT := 3.0
-const FURTIF_VITESSE := 0.85
 const INVULNERABILITE := 2.0
 const DELAI_FLECHE := 6.0
 const PORTEE_DETECTEUR := 8.0
 const LANTERNE_SCALE := 1.38
 const LANTERNE_ENERGIE := 6.2
 const LANTERNE_COULEUR := Color(1.0, 0.70, 0.36)
-const FURTIF_SCALE := 0.55
-const FURTIF_ENERGIE := 2.8
-const FURTIF_COULEUR := Color(0.58, 0.72, 1.0)
 const ESCALADE_VITESSE := 0.08
 const CLASSES_ENNEMIS := {
 	"patrouilleur": preload("res://src/actors/Patrouilleur.gd"),
@@ -46,7 +42,6 @@ var etat := "jeu"  # "jeu" | "reussi" | "echoue"
 var vies := VIES_MAX
 var temps := 0.0
 var flash_dispo := 1.0
-var furtif_actif := false
 var coeurs_restants := 0
 var coeurs_total := 0
 var invulnerable := 0.0
@@ -135,7 +130,6 @@ func construire(p_config: Dictionary) -> void:
 	vies = VIES_MAX
 	temps = 0.0
 	flash_dispo = 1.0
-	furtif_actif = false
 	invulnerable = 0.0
 	_temps_recherche = 0.0
 	_intensite_detecteur = 0.0
@@ -316,7 +310,6 @@ func _construire_tactile() -> void:
 	_couche_ui.add_child(_tactile)
 	_tactile.visible = Game.tactile_visible()
 	_tactile.flash_presse.connect(_declencher_flash)
-	_tactile.furtif_presse.connect(_basculer_furtif)
 	_tactile.pause_presse.connect(func(): pause_demandee.emit())
 
 
@@ -572,8 +565,6 @@ func _entrees(_delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("flash"):
 		_declencher_flash()
-	if Input.is_action_just_pressed("stealth"):
-		_basculer_furtif()
 
 	var dir := Vector2i.ZERO
 	if Input.is_action_pressed("move_right"):
@@ -663,7 +654,7 @@ func _echouer() -> void:
 
 
 # ---------------------------------------------------------------------------
-#  Pouvoirs : Flash + mode furtif
+#  Pouvoir : Flash
 # ---------------------------------------------------------------------------
 func _declencher_flash() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
@@ -699,16 +690,7 @@ func _declencher_flash() -> void:
 
 func _fin_pose_flash() -> void:
 	if _bobo != null and etat == "jeu" and not _bobo.bloque:
-		_bobo.forcer_pose("stealth" if furtif_actif else "")
-
-
-func _basculer_furtif() -> void:
-	if etat != "jeu" or _bobo == null or _bobo.bloque:
-		return
-	furtif_actif = not furtif_actif
-	_bobo.vitesse_mult = FURTIF_VITESSE if furtif_actif else 1.0
-	_bobo.forcer_pose("stealth" if furtif_actif else "")
-	Audio.jouer("furtif_on" if furtif_actif else "furtif_off")
+		_bobo.forcer_pose("")
 
 
 # ---------------------------------------------------------------------------
@@ -735,7 +717,7 @@ func blesser(dir_source: Vector2i = Vector2i.ZERO) -> void:
 
 func _fin_pose_hurt() -> void:
 	if _bobo != null and etat == "jeu" and not _bobo.bloque:
-		_bobo.forcer_pose("stealth" if furtif_actif else "")
+		_bobo.forcer_pose("")
 
 
 # ---------------------------------------------------------------------------
@@ -771,19 +753,16 @@ func _mettre_a_jour_detecteur(delta: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-#  Lanterne (lanterne ambre ↔ mini-lumière froide en mode furtif) + caméra
+#  Lanterne (lumière ambre de Bobo) + caméra
 # ---------------------------------------------------------------------------
 func _mettre_a_jour_lanterne(delta: float) -> void:
 	if _lumiere_bobo == null:
 		return
 	_lumiere_bobo.position = _lumiere_bobo.position.lerp(_bobo.position, clampf(delta * 18.0, 0.0, 1.0))
-	var s_cible := FURTIF_SCALE if furtif_actif else LANTERNE_SCALE
-	var e_cible := FURTIF_ENERGIE if furtif_actif else LANTERNE_ENERGIE
-	var c_cible := FURTIF_COULEUR if furtif_actif else LANTERNE_COULEUR
 	var k := clampf(delta * 8.0, 0.0, 1.0)
-	_lumiere_bobo.texture_scale = lerpf(_lumiere_bobo.texture_scale, s_cible, k)
-	_lumiere_bobo.energy = lerpf(_lumiere_bobo.energy, e_cible, k)
-	_lumiere_bobo.color = _lumiere_bobo.color.lerp(c_cible, k)
+	_lumiere_bobo.texture_scale = lerpf(_lumiere_bobo.texture_scale, LANTERNE_SCALE, k)
+	_lumiere_bobo.energy = lerpf(_lumiere_bobo.energy, LANTERNE_ENERGIE, k)
+	_lumiere_bobo.color = _lumiere_bobo.color.lerp(LANTERNE_COULEUR, k)
 
 
 func _mettre_a_jour_camera(delta: float) -> void:
@@ -819,7 +798,7 @@ func _borner_camera() -> void:
 func _rafraichir_hud() -> void:
 	if _hud == null:
 		return
-	_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, furtif_actif, temps, etat)
+	_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
 
 
 # ---------------------------------------------------------------------------

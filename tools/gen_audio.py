@@ -156,15 +156,6 @@ def generer_sfx():
 
     b = silence(0.20); mix(b, tone(1180, 0.16, "tri", 0.26, 0.004, 0.12)); mix(b, tone(1770, 0.12, "sine", 0.12, 0.004, 0.09)); _sfx("flash_pret", b)
 
-    # mode furtif
-    b = silence(0.30)
-    mix(b, tone(760, 0.20, "sine", 0.26, 0.01, 0.12, slide=-0.55))
-    mix(b, tone(0, 0.18, "noise", 0.08, 0.03, 0.14, seed=8))
-    _sfx("furtif_on", b)
-    b = silence(0.30)
-    mix(b, tone(420, 0.20, "sine", 0.26, 0.01, 0.12, slide=0.65))
-    _sfx("furtif_off", b)
-
     # dégât
     b = silence(0.55)
     mix(b, tone(0, 0.28, "noise", 0.34, 0.002, 0.24, seed=11))
