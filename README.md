@@ -1,0 +1,222 @@
+<p align="center">
+  <img src="assets/ui/logo_sombre.png" alt="BOBO — Labyrinthe lumière & ombres" width="520">
+</p>
+
+<h1 align="center">BOBO — Labyrinthe lumière &amp; ombres</h1>
+
+<p align="center">
+  <b>FR</b> · Jeu vidéo 2D vue de dessus · Godot 4.7.2 · PC Windows + Android · Français / English<br>
+  15 labyrinthes générés aléatoirement · 3 mondes · 3 vies · Flash &amp; mode furtif
+</p>
+
+> 🇫🇷 **Français** ci-dessous · 🇬🇧 [English version](#-english) below.
+
+---
+
+## 🇫🇷 Présentation
+
+**BOBO** est un jeu d'action-puzzle 2D dans le noir. Tu incarnes **Bobo**, un petit robot-lanterne perdu dans des labyrinthes plongés dans l'ombre. Seule sa lanterne révèle les murs et le sol autour de lui ; hors de sa lumière, **noir total**.
+
+À chaque partie, le labyrinthe et les **cœurs de lumière** sont regénérés. Ramasse tous les cœurs pour ouvrir le portail de sortie… mais chaque cœur ramassé rend les ombres plus dangereuses : elles accélèrent et de nouveaux ennemis apparaissent. **3 vies**, un **Flash** qui étourdit et repousse les ennemis, et un **mode furtif** qui éteint ta lanterne pour passer inaperçu.
+
+| Titre | ![Titre](docs/captures/j8_titre.png) |
+|---|---|
+| **En jeu** | ![Jeu](docs/captures/j8_jeu.png) |
+
+| Sélection des stages | En jeu (portrait) | Réglages |
+|---|---|---|
+| ![Sélection](docs/captures/j8_selection.png) | <img src="docs/captures/j8_jeu_portrait.png" width="230"> | <img src="docs/captures/j8_reglages_portrait.png" width="230"> |
+
+### Fonctionnalités
+
+- **15 stages** répartis en **3 mondes** (AUBE, CRÉPUSCULE, ÉCLIPSE), du labyrinthe 21×15 sans ennemi au 45×33 final.
+- **Labyrinthe aléatoire** à chaque tentative (labyrinthe parfait + quelques boucles dans les grands), cœurs placés au hasard dans les recoins éloignés.
+- **3 ennemis** aux IA distinctes : **Patrouilleur** (couloirs), **Chasseur** (poursuite A\*, détection 6 cases, abandon après 3 s), **Gardien** (ronde autour d'un cœur).
+- **Escalade** : chaque cœur ramassé → vitesse ×(1 + 0,08 × cœurs) et +1 ennemi qui apparaît loin de Bobo.
+- **4 obstacles** : pièges à pointes, faisceaux laser, blocs mobiles (A\* en tient compte), portes + leviers.
+- **2 pouvoirs** : **Flash** (étourdit 3 s, repousse d'une case, recharge 4 s) et **mode furtif** (vitesse −15 %, lanterne réduite et froide, ennemis aveugles à distance).
+- **Éclairage réel Godot 2D** : `CanvasModulate` pour la nuit, `PointLight2D` pour la lanterne, le flash, les lasers, le portail et les ombres, `LightOccluder2D` sur les murs pour les ombres portées.
+- **Interface complète** : titre, sélection des stages (records, cadenas, total), intro de monde, HUD compact, pause, réglages, stage réussi / échoué, fin + crédits.
+- **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick virtuel, boutons Flash / Furtif / Pause).
+- **Sauvegarde locale** `user://save.json` : stages terminés, records, réglages. Déblocage souple : un stage réussi ouvre le suivant, **3 stages terminés sur 5** ouvrent le monde suivant.
+- **Sons et musiques 100 % générés par scripts** : 24 effets + 4 musiques en boucle (menu, 3 mondes).
+- **Hors-ligne**, aucun compte, aucun serveur, aucun asset externe.
+
+### Les 15 stages
+
+| Monde | Stage | Taille | Cœurs | Ennemis de départ | Nouveauté |
+|---|---|---|---|---|---|
+| AUBE | 1-1 | 21×15 | 3 | — | Premiers pas dans le noir |
+| AUBE | 1-2 | 23×15 | 3 | 1 P | Premiers Patrouilleurs |
+| AUBE | 1-3 | 25×17 | 3 | 1 P + 1 C | Premier Chasseur (poursuite A\*) |
+| AUBE | 1-4 | 25×17 | 4 | 2 P + 1 C | Mode furtif |
+| AUBE | 1-5 | 27×19 | 4 | 2 P + 1 C | Pièges à pointes |
+| CRÉPUSCULE | 2-1 | 29×21 | 4 | 2 P + 1 C + 1 G | Gardien autour d'un cœur |
+| CRÉPUSCULE | 2-2 | 31×21 | 4 | 2 P + 1 C + 1 G | Blocs mobiles |
+| CRÉPUSCULE | 2-3 | 33×23 | 5 | 2 P + 2 C + 1 G | Pointes + chasseurs |
+| CRÉPUSCULE | 2-4 | 35×25 | 5 | 3 P + 2 C + 1 G | Portes + leviers |
+| CRÉPUSCULE | 2-5 | 37×25 | 5 | 3 P + 2 C + 2 G | Pointes, blocs et portes combinés |
+| ÉCLIPSE | 3-1 | 39×27 | 5 | 3 P + 2 C + 2 G | Faisceaux laser |
+| ÉCLIPSE | 3-2 | 41×27 | 5 | 3 P + 3 C + 2 G | Lasers + blocs mobiles |
+| ÉCLIPSE | 3-3 | 41×29 | 5 | 4 P + 3 C + 2 G | Pointes + lasers + leviers |
+| ÉCLIPSE | 3-4 | 43×31 | 6 | 4 P + 4 C + 2 G | Tous les dangers, rythme accru |
+| ÉCLIPSE | 3-5 | 45×33 | 6 | 5 P + 4 C + 3 G | Le Réveil de l'Ombre (final) |
+
+P = Patrouilleur · C = Chasseur · G = Gardien — paramètres dans `levels/worlds.gd`.
+
+### Contrôles
+
+| Action | PC | Mobile (tactile) | Manette |
+|---|---|---|---|
+| Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | Tap sur une case + joystick virtuel | Stick ou croix |
+| Flash | Espace ou E | Bouton Flash | A |
+| Mode furtif | Maj ou F | Bouton Furtif | X |
+| Pause | Échap ou P | Bouton Pause (en haut à droite) | Start |
+
+Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / reprendre, **R** rejouer (écran de résultat).
+
+### Lancer le jeu
+
+**Avec l'exécutable (aucune installation)**
+- Windows : `builds/windows/BOBO.exe` (64 bits, autonome).
+- Android : `builds/android/BOBO.apk` (quand disponible).
+
+**Depuis les sources** (Godot **4.7.2** standard, sans C#) :
+
+```powershell
+# Ouvrir l'éditeur et appuyer sur F5, ou en ligne de commande :
+& "C:\chemin\vers\Godot_v4.7.2-stable_win64.exe" --path .
+```
+
+Tester le portrait : `BOBO_FENETRE=720x1280` · boutons tactiles : `BOBO_TACTILE=1` · langue : `BOBO_LANGUE=en`.
+
+### Tests
+
+```powershell
+$gc = "C:\chemin\vers\Godot_v4.7.2-stable_win64_console.exe"
+& $gc --headless --path . --import            # (re)importe classes et ressources
+& $gc --headless --path . -s res://tests/run_tests.gd
+```
+
+- **2 237 vérifications headless OK** (grille, générateur de labyrinthe, pathfinding A\*, stabilité sur 1 000 labyrinthes, 15 stages × 6 graines, progression / sauvegarde / localisation FR-EN).
+- **Autotests fenêtrés** : J3 (déplacement), J4 (cœurs, portail, vies, flash, furtif), J5 (IA, escalade, contact), J6 (obstacles), J7 (parcours complet des écrans) — variables `BOBO_AUTOTEST`, `BOBO_AUTOTEST4` … `BOBO_AUTOTEST7`.
+- **Performances** : 60 FPS sur le stage le plus lourd, 0 fuite après 40 changements de stage (`BOBO_PERF=1`).
+- Rapport détaillé, commandes et limites connues : **[`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md)**.
+
+### Structure du projet
+
+```text
+bobo/
+├── project.godot · export_presets.cfg · README.md
+├── assets/            sprites/ · audio/ · ui/          (100 % générés par tools/gen_*.py)
+├── src/
+│   ├── Main.gd        chef d'orchestre : écrans, musiques, orientation, modes de test
+│   ├── autoload/      Game.gd (réglages, progression) · Save.gd · Loc.gd · Audio.gd
+│   ├── core/          Grid.gd · MazeGenerator.gd · Pathfinder.gd · StagePlan.gd
+│   │                  Stage.gd · Progression.gd
+│   ├── actors/        Robot.gd · Core.gd · ExitGate.gd · Sentinel.gd · Patrouilleur.gd
+│   │                  Chasseur.gd · Gardien.gd · Spikes.gd · Laser.gd · MovingBlock.gd
+│   │                  Door.gd · Lever.gd
+│   ├── fx/            FlashWave.gd · IndicateurFleche.gd · Poussiere.gd
+│   └── ui/            Bouton.gd · EcranTitre.gd · EcranSelection.gd · EcranIntroMonde.gd
+│                      Hud.gd · TouchControls.gd · EcranPause.gd · EcranReglages.gd
+│                      EcranResultat.gd · EcranCredits.gd · VignetteDetecteur.gd · VignetteEcran.gd
+├── levels/worlds.gd   les 3 mondes et les 15 stages (données)
+├── locales/           fr.lang · en.lang  (74 clés chacun, format cle,texte)
+├── tests/             run_tests.gd
+├── tools/             art.py · gen_assets.py · gen_audio.py · gen_audio_sheet.py
+│                      gen_designs.py · gen_doc.py   (Pillow + reportlab)
+├── docs/              BOBO_Cahier_de_Projet.pdf · RAPPORT_DE_TESTS.md · designs/ · captures/
+├── builds/            windows/ · android/
+└── scenes/Main.tscn   point d'entrée (tout le reste est construit par code)
+```
+
+Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fichier `.tscn` (`scenes/Main.tscn` → `src/Main.gd`).
+
+### Comment étendre le jeu
+
+- **Ajouter un stage** : ajouter une entrée dans `STAGES` de `levels/worlds.gd` (id, monde, numéro, taille, cœurs, ennemis, renforts, obstacles, `coef_vitesse`). Rien d'autre à modifier : `StagePlan.generer` place et valide tout seul cœurs, sortie et obstacles.
+- **Ajouter un ennemi** : un script dans `src/actors/` qui hérite de `Sentinel.gd` (`_choisir_destination`, `_au_contact`…), puis le déclarer dans `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
+- **Ajouter un obstacle** : un script dans `src/actors/` (référence `stage`, case, méthode `cases_bloquees()` éventuelle), le placer dans `StagePlan.gd` et l'instancier dans `Stage._construire_obstacles`.
+- **Ajouter une langue** : dupliquer `locales/fr.lang` → `locales/xx.lang`, traduire, ajouter le code dans `Loc.LANGUES` et le libellé dans `EcranReglages`.
+- **Régénérer les assets** : `python tools/gen_assets.py` (81 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
+
+### Documentation
+
+- [`docs/BOBO_Cahier_de_Projet.pdf`](docs/BOBO_Cahier_de_Projet.pdf) — cahier de projet (8 pages).
+- [`PROJECT.md`](PROJECT.md) — plan de référence du jeu.
+- [`PLAN.md`](PLAN.md) — avancement jalon par jalon + journal de bord.
+- [`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md) — tests, performances, limites.
+- [`docs/designs/`](docs/designs) — planches de design validées (Bobo, décor, ennemis, objets, interface, logo, audio, ambiance).
+
+### Crédits
+
+- **Concept et game design** : projet BOBO.
+- **Code et level design** : GDScript sur Godot 4.7.2.
+- **Graphismes** : générés par scripts Python (Pillow) — aucun asset externe.
+- **Audio** : synthèse Python (24 effets + 4 musiques).
+- Inspiré de « Robot Navigateur v2 — Neon Grid » (projet Python/Tkinter dont BOBO est l'évolution autonome).
+
+---
+
+## 🇬🇧 English
+
+**BOBO** is a 2D top-down action-puzzle game set in the dark. You play **Bobo**, a tiny lantern robot lost in mazes plunged into darkness. Only his lantern reveals walls and floor around him; outside its light, **total blackness**.
+
+Every attempt regenerates the maze and the **light hearts**. Collect every heart to unlock the exit gate… but each heart makes the shadows more dangerous: they speed up and new enemies appear. You get **3 lives**, a **Flash** that stuns and pushes enemies away, and a **stealth mode** that turns off your lantern to slip past unseen.
+
+| Title screen | In game |
+|---|---|
+| ![Title](docs/captures/j7_titre_en.png) | ![Game](docs/captures/j8_jeu.png) |
+| **Stage select** | **Portrait** |
+| ![Stage select](docs/captures/j7_selection_en.png) | <img src="docs/captures/j8_jeu_portrait.png" width="230"> |
+
+### Features
+
+- **15 stages** across **3 worlds** (DAWN, DUSK, ECLIPSE), from a 21×15 maze with no enemies to the 45×33 finale.
+- **Randomly generated maze** on every attempt, with hearts placed in far-away dead ends.
+- **3 enemies with distinct AI**: Patroller (corridors), Hunter (A\* chase, 6-tile sight, gives up after 3 s), Guardian (orbits a heart).
+- **Escalation**: each heart collected raises enemy speed by 8 % and spawns one more enemy far from Bobo.
+- **4 hazards**: spike traps, laser beams, moving blocks (the A\* pathfinder avoids them), doors + levers.
+- **2 powers**: **Flash** (3 s stun, 1-tile knockback, 4 s cooldown) and **stealth** (−15 % speed, dim cold lantern, enemies blind at range).
+- **Real Godot 2D lighting**: `CanvasModulate` night, `PointLight2D` lantern/flash/lasers/portal/cores, `LightOccluder2D` walls for cast shadows.
+- **Full UI**: title, stage select (records, padlocks, total), world intro, compact HUD, pause, settings, stage clear / failed, ending + credits.
+- **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (virtual joystick, Flash / Stealth / Pause buttons).
+- **Local save** `user://save.json` (cleared stages, best times, settings). Flexible unlocking: a clear opens the next stage; **3 cleared stages out of 5** open the next world.
+- **All sounds and music generated by scripts**: 24 SFX + 4 looping tracks.
+- **Offline**, no account, no server, no external assets.
+
+### Controls
+
+| Action | PC | Touch | Gamepad |
+|---|---|---|---|
+| Move | Click a tile (A\* path) · WASD / arrows | Tap a tile + virtual joystick | Stick / D-pad |
+| Flash | Space or E | Flash button | A |
+| Stealth | Shift or F | Stealth button | X |
+| Pause | Esc or P | Pause button (top right) | Start |
+
+### Run it
+
+- **Windows**: `builds/windows/BOBO.exe` (standalone 64-bit build).
+- **Android**: `builds/android/BOBO.apk` (when available).
+- **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
+
+### Tests
+
+```powershell
+& $gc --headless --path . -s res://tests/run_tests.gd   # 2,237 headless checks
+```
+
+Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flash, stealth), `_5` (AI, escalation, contact), `_6` (hazards), `_7` (full screen flow). Performance/leak run: `BOBO_PERF=1`. Full report: [`docs/RAPPORT_DE_TESTS.md`](docs/RAPPORT_DE_TESTS.md) (in French).
+
+### Extending the game
+
+- **New stage**: add an entry to `STAGES` in `levels/worlds.gd`; `StagePlan.generer` places and validates hearts, exit and hazards automatically.
+- **New enemy**: subclass `Sentinel.gd` in `src/actors/`, register it in `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
+- **New hazard**: script in `src/actors/`, placement in `StagePlan.gd`, instantiation in `Stage._construire_obstacles`.
+- **New language**: copy `locales/fr.lang` → `locales/xx.lang`, translate, add the code to `Loc.LANGUES`.
+- **Regenerate assets**: `python tools/gen_assets.py` (81 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF).
+
+### Credits
+
+Concept & game design: BOBO project · Code & level design: GDScript on Godot 4.7.2 · Graphics: generated with Python scripts (Pillow) · Audio: Python synthesis (24 effects + 4 music loops). Inspired by “Robot Navigator v2 — Neon Grid”. All assets are generated by scripts; none are third-party.

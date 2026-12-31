@@ -1,0 +1,16 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Python (outils)
+__pycache__/
+*.pyc
+
+# Téléchargements et secrets (jamais dans le dépôt)
+.downloads/
+.secrets/
+
+# Divers
+*.tmp
+*.log

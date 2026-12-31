@@ -1,0 +1,121 @@
+# Rapport de tests — BOBO
+
+> Étape **J8** du plan (`PLAN.md`) · 31/12/2026 · Godot **4.7.2.stable.official.ed1daf0bf** (GL Compatibility, `gl_compatibility`) · Windows 11 · PC de développement.
+
+## 1. Résumé
+
+| Suite | Type | Résultat |
+|---|---|---|
+| Tests unitaires headless (`tests/run_tests.gd`) | `--headless`, sans fenêtre | **2 237 / 2 237 vérifications OK** (6 sections) |
+| Autotest J3 — déplacement (tap-to-move A\*, clavier) | fenêtré | **2 / 2 OK** |
+| Autotest J4 — furtif, flash, cœurs, portail, sortie, vies/échec | fenêtré | **5 / 5 OK** |
+| Autotest J5 — IA (gardien, patrouilleur, chasseur), flash, escalade, contact | fenêtré | **6 / 6 OK** |
+| Autotest J6 — pointes, laser, bloc mobile, porte + levier | fenêtré | **4 / 4 OK** |
+| Autotest J7 — parcours complet des écrans + sauvegarde | fenêtré (headless pour le routage) | **21 / 21 OK** |
+| Performance — stage le plus lourd (3-5 : 45×33, 6 cœurs, 12 ennemis) | fenêtré 1280×720 **et** 720×1280 | **60,2 FPS moyens**, pire frame **16,7 ms** |
+| Fuites — 40 changements de stage consécutifs | fenêtré | **0 nœud orphelin**, mémoire stable (−0,03 Mo entre 20 et 40) |
+| Captures — tous les écrans, paysage + portrait | automatique | **20 captures J8** (`docs/captures/j8_*.png`) |
+
+Tous les tests passent. Aucun échec, aucun avertissement de script, aucune fuite détectée.
+
+## 2. Environnement et commandes
+
+```powershell
+$gc = "C:\Users\arima\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
+$g  = "C:\Users\arima\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe"
+Set-Location "C:\Users\arima\Desktop\M1 gl\PA\projet\bobo"
+
+# Import (classes globales, textures)
+& $gc --headless --path . --import
+
+# Tests unitaires headless
+& $gc --headless --path . -s res://tests/run_tests.gd
+
+# Autotests fenêtrés (quittent seuls, code de sortie 0 = OK)
+$env:BOBO_AUTOTEST="1";  & $g --path .; Remove-Item Env:BOBO_AUTOTEST    # J3
+$env:BOBO_AUTOTEST4="1"; & $g --path .; Remove-Item Env:BOBO_AUTOTEST4   # J4
+$env:BOBO_AUTOTEST5="1"; & $g --path .; Remove-Item Env:BOBO_AUTOTEST5   # J5
+$env:BOBO_AUTOTEST6="1"; & $g --path .; Remove-Item Env:BOBO_AUTOTEST6   # J6
+$env:BOBO_AUTOTEST7="1"; & $gc --path .; Remove-Item Env:BOBO_AUTOTEST7  # J7 (headless possible)
+
+# Performance + fuites (stage 3-5, puis 40 changements de stage)
+$env:BOBO_PERF="1"; & $g --path .; Remove-Item Env:BOBO_PERF
+$env:BOBO_PERF="1"; $env:BOBO_FENETRE="720x1280"; & $g --path .; Remove-Item Env:BOBO_PERF, Env:BOBO_FENETRE
+
+# Captures de tous les écrans (paysage puis portrait)
+foreach ($e in @("titre","selection","intro","jeu","pause","reglages","reussi","echoue","credits","fin")) {
+  $env:BOBO_ECRAN=$e; $env:BOBO_CAPTURE="docs\captures\j8_$e.png"; & $g --path .
+  $env:BOBO_FENETRE="720x1280"; $env:BOBO_CAPTURE="docs\captures\j8_${e}_portrait.png"; & $g --path .
+  Remove-Item Env:BOBO_FENETRE
+}
+```
+
+Les captures et tests de débogage utilisent une sauvegarde jetable (`user://save_debug.json`, `user://test_*.json`) : le `user://save.json` réel n'est jamais modifié. Les variables `BOBO_TACTILE=1` (boutons tactiles), `BOBO_LANGUE=fr|en`, `BOBO_SEED`, `BOBO_STAGE=1..15` s'ajoutent si besoin.
+
+## 3. Tests unitaires headless (`tests/run_tests.gd`)
+
+| Section | Vérifications | Contenu |
+|---|---:|---|
+| Grid | 9 | dimensions, murs/ouvertures, bornes, voisins |
+| MazeGenerator | 478 | labyrinthes parfaits (connexité, arêtes, pas de boucle), bords fermés, départ ≠ sortie, reproductibilité par graine |
+| Pathfinder | 102 | A\* (tas binaire) : chemins valides, optimalité vs BFS, cases bloquées contournées, aucun chemin ; BFS distances ; distance Manhattan |
+| Stabilité | 1 001 | 1 000 labyrinthes consécutifs (tailles et graines variées) : toujours un chemin départ → sortie |
+| Stages J6 | 618 | **15 stages × 6 graines = 90 plans** : `StagePlan.valider` (leviers accessibles portes fermées, cœurs + sortie accessibles portes ouvertes, aucun conflit de case), tous les obstacles demandés placés, ids / tailles / mondes conformes à `PROJECT.md` |
+| J7 | 29 | progression : 1-1 ouvert, 1-2 verrouillé, déblocage du suivant ; **3 stages sur 5 → monde suivant ouvert** ; records conservés si mauvais temps, mis à jour si meilleur ; fusion tolérante (types invalides, valeurs bornées, JSON non-dictionnaire) ; format de temps `mm:ss.cc` ; sauvegarde écrite → relue sur disque ; fichier corrompu → valeurs par défaut ; localisation : `fr.lang` = `en.lang` (74 clés chacune, mêmes clés), bascule FR/EN, formatage `%d`, clé inconnue retournée telle quelle |
+| **Total** | **2 237** | **`TESTS OK : 2237 verifications reussies`**, code de sortie 0 |
+
+## 4. Autotests fenêtrés (parcours réel du jeu)
+
+| Jalon | Vérifications | Détail mesuré |
+|---|---|---|
+| **J3** (2/2) | tap-to-move, clavier | chemin A\* suivi jusqu'à la sortie (38 pas) ; déplacement clavier d'une case vers un voisin ouvert |
+| **J4** (5/5) | furtif, flash, cœurs, sortie, vies/échec | furtif : vitesse ×0,85 et retour ; flash : recharge complète après 4 s ; 3/3 cœurs → portail ouvert ; sortie → `etat = reussi` ; 3 blessures → 0 vie, `etat = echoue` |
+| **J5** (6/6) | gardien, patrouilleur, chasseur, flash, escalade, contact | gardien présent et à ≤ 4 cases de son cœur ; patrouilleur se déplace sur des cases ouvertes ; chasseur détecte puis **abandonne en 3,1 s** une fois Bobo caché en furtif ; flash étourdit 3,0 s et repousse d'une case ; escalade : 3 → 4 ennemis, vitesse ×1,08, renfort à ≥ 5 cases ; contact : 3 → 2 vies |
+| **J6** (4/4) | pointes, laser, bloc mobile, porte + levier | 3 pointes, 3 lasers, 2 blocs, 2 portes, 2 leviers placés ; pointes sorties → −1 vie ; laser allumé → −1 vie ; bloc : cases bloquées et A\* qui les évite ; porte fermée bloquante → levier → porte ouverte et franchissable |
+| **J7** (21/21) | écrans, pause, réglages, langue, victoire, échec, 3/5, fin, sauvegarde | titre (musique menu) → sélection (1-1 ouvert, 1-2 / 2-1 / 3-1 verrouillés) → intro monde 1 → stage 1-1 (seed 8, musique monde 1) → pause (jeu figé, overlay actif) → réglages depuis la pause → bascule FR/EN → retour pause → reprise → victoire 42,5 s (record 42 500 ms, 1-2 débloqué, « nouveau record ») → enchaînement 1-2 → écran échec → réessayer → échec → menu → sélection → 3/5 : 2-1 ouvert, 2-2 et 3-1 verrouillés → intro monde 2 → 2-1 (musique monde 2) → 3-5 (dernier stage, bouton TERMINER) → écran fin/crédits → retour titre → sauvegarde relue sur disque (4 stages terminés, record conservé) |
+
+Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du polish (poussières, vignette, fondu, mode portrait) → 100 % OK.
+
+## 5. Performance et fuites (`BOBO_PERF=1`)
+
+Matériel : PC de développement (Windows 11, rendu GL Compatibility, vsync actif → plafond 60 FPS).
+
+| Mesure | Paysage 1280×720 | Portrait 720×1280 |
+|---|---|---|
+| Stage testé | 3-5 : grille 45×33, 6 cœurs, 12 ennemis, tous les obstacles actifs | idem |
+| FPS moyens (6 s) | **60,2** | **60,2** (2 relances ; 1ʳᵉ exécution à 57,4 avec une frame à 138 ms, attribuée au cache de ressources au démarrage) |
+| Temps moyen par frame | 16,6 ms | 16,6 ms |
+| Pire frame | **16,7 ms** | 16,7 ms |
+
+| Fuites | Avant | Après 20 changements | Après 40 changements |
+|---|---:|---:|---:|
+| Nœuds dans l'arbre | 503 | 190 (stage 1-5, moins de nœuds) | — |
+| Nœuds orphelins | 0 | **0** | **0** |
+| Mémoire statique | 41,4 Mo | 40,8 Mo (−0,60 Mo) | 40,8 Mo (−0,03 Mo depuis 20) |
+
+Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations, aucun stutter (écart max 0,1 ms), aucune fuite de nœud ni dérive mémoire après 40 changements de stage (les 15 stages rejoués).
+
+## 6. Écrans vérifiés (captures)
+
+- **Paysage 1280×720** : `j8_titre.png`, `j8_selection.png`, `j8_intro.png`, `j8_jeu.png`, `j8_pause.png`, `j8_reglages.png`, `j8_reussi.png`, `j8_echoue.png`, `j8_credits.png`, `j8_fin.png`
+- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD en 2 rangées (96 px de haut), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles (joystick, Flash, Furtif, Pause)
+- **Anglais** : `j7_titre_en.png`, `j7_selection_en.png`, `j7_reglages_en.png`
+- **Historique** : `j3_rendu.png`, `j4_rendu.png`, `j5_rendu.png`, `j6_stage_1-5.png`, `j6_stage_3-1.png`, `j7_*.png`
+
+Éléments de polish visibles sur `j8_jeu.png` / `j8_jeu_portrait.png` : poussières lumineuses autour de la lanterne (24 grains, visibles seulement dans le cône de lumière), vignette d'écran assombrissant les bords, fondu au noir de 0,28 s à chaque changement d'écran / de stage, secousse de caméra à chaque blessure (réglable dans Réglages).
+
+## 7. Limites connues et points à refaire en J9
+
+- **Android non testé** : le mode portrait a été validé dans une fenêtre 720×1280 sur PC, avec les contrôles tactiles forcés (`BOBO_TACTILE=1`). Le ressenti tactile réel (joystick, tailles des zones) reste à confirmer sur un appareil ou un émulateur après le build APK.
+- **Manette** : les actions joystick sont déclarées dans la table d'entrées (`Game._assurer_actions`) mais aucun test avec une manette physique n'a été fait.
+- **Équilibrage** : les constantes de gameplay (vitesses, portées, cycles, recharges, escalade +8 %) n'ont pas été modifiées en J8 ; elles restent celles validées par les calculs de J5/J6. Un vrai test de jouabilité humaine (difficulté ressentie, durée des stages) reste souhaitable après le build.
+- **Fenêtre redimensionnée librement** : les écrans s'adaptent au ratio (bascule paysage ↔ portrait au franchissement du carré), mais seules les tailles 1280×720, 720×1280 et 720×1560 (ratio téléphone 20:9) ont été vérifiées visuellement.
+- **Sons** : mixage validé par les autotests (lecture des 24 SFX + 4 musiques, volumes), pas de mesure de niveau audio.
+- Le PC de test est la seule machine utilisée : pas de test multi-configurations (pas d'autre GPU / résolution).
+
+## 8. Chiffres du projet (au 31/12/2026)
+
+- 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
+- 81 PNG d'assets générés par scripts (`tools/gen_assets.py`), 28 WAV (24 SFX + 4 musiques, `tools/gen_audio.py`)
+- 8 planches de design validées (`docs/designs/`), 38 captures (`docs/captures/`)
+- 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage

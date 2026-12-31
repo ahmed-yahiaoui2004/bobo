@@ -1,0 +1,75 @@
+# BOBO — textes français (format : cle,texte)
+RETOUR,Retour
+FERMER,Fermer
+OUI,Oui
+NON,Non
+TITRE_JOUER,JOUER
+TITRE_REGLAGES,RÉGLAGES
+TITRE_CREDITS,CRÉDITS
+TITRE_QUITTER,QUITTER
+TITRE_PITCH,Un petit robot-lanterne perdu dans des labyrinthes plongés dans le noir.
+TITRE_PIED,v1.0  ·  Godot 4.7  ·  PC + Android  ·  15 stages
+TITRE_GENRE,LIGHT & SHADOW
+SEL_TITRE,SÉLECTION DES STAGES
+SEL_SOUS_TITRE,%d stages terminés sur %d  ·  records enregistrés localement
+SEL_TERMINE,TERMINÉ
+SEL_JOUER,JOUER
+SEL_AIDE,Un stage terminé débloque le suivant  ·  3 stages terminés sur 5 ouvrent le monde suivant
+SEL_MONDE_TERMINES,%d / 5 terminés
+MONDE_1_NOM,AUBE
+MONDE_1_SOUS,Monde 1
+MONDE_1_DESC,Premiers pas dans le noir : labyrinthes courts et ombres rares.
+MONDE_2_NOM,CRÉPUSCULE
+MONDE_2_SOUS,Monde 2
+MONDE_2_DESC,Les ombres se multiplient : gardiens et engrenages.
+MONDE_3_NOM,ÉCLIPSE
+MONDE_3_SOUS,Monde 3
+MONDE_3_DESC,Course contre l'ombre : faisceaux laser et vitesse accrue.
+INTRO_LABEL,MONDE %d
+INTRO_STAGES,5 stages  ·  termine 3 stages pour ouvrir le monde suivant
+INTRO_CONTINUER,CONTINUER
+PAUSE_TITRE,PAUSE
+PAUSE_REPRENDRE,REPRENDRE
+PAUSE_RECOMMENCER,RECOMMENCER
+PAUSE_REGLAGES,RÉGLAGES
+PAUSE_MENU,MENU PRINCIPAL
+REG_TITRE,RÉGLAGES
+REG_LANGUE,Langue
+REG_MUSIQUE,Volume musique
+REG_SFX,Volume effets
+REG_PLEIN_ECRAN,Plein écran
+REG_TACTILE,Contrôles tactiles
+REG_TACTILE_AUTO,Auto
+REG_TACTILE_ON,Toujours
+REG_TACTILE_OFF,Jamais
+REG_SECOUSSES,Secousses d'écran
+REG_RETOUR,RETOUR
+RES_REUSSI_TITRE,MISSION ACCOMPLIE
+RES_REUSSI_SOUS,Stage %s réussi en %s
+RES_RECORD,NOUVEAU RECORD !
+RES_RECORD_TEMPS,Record : %s
+RES_VIES,Vies restantes : %d / %d
+RES_SUIVANT,SUIVANT
+RES_TERMINER,TERMINER
+RES_REJOUER,REJOUER
+RES_MENU,MENU
+RES_ECHEC_TITRE,ÉCLIPSE TOTALE
+RES_ECHEC_SOUS,Bobo a perdu toutes ses vies…
+RES_REESSAYER,RÉESSAYER
+FIN_TITRE,FÉLICITATIONS !
+FIN_SOUS,Tu as traversé les 15 labyrinthes de BOBO.
+FIN_STATS,Stages terminés : %d / %d
+FIN_MENU,MENU PRINCIPAL
+CREDITS_TITRE,CRÉDITS
+CREDITS_L1,BOBO — Labyrinthe lumière & ombres
+CREDITS_L2,Concept et game design : projet BOBO
+CREDITS_L3,Code et level design : GDScript sur Godot 4.7
+CREDITS_L4,Graphismes : générés par scripts Python (Pillow)
+CREDITS_L5,Audio : synthèse Python (24 effets + 4 musiques)
+CREDITS_L6,Inspiré de « Robot Navigateur v2 — Neon Grid »
+CREDITS_L7,Merci d'avoir joué !
+CREDITS_RETOUR,RETOUR
+HUD_FLASH,FLASH
+HUD_FURTIF,FURTIF
+HUD_PRET,prêt
+HUD_ACTIF,ACTIF

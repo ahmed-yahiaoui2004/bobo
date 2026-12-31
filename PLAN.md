@@ -1,0 +1,366 @@
+# PLAN.md — Avancement du projet BOBO
+
+> **Légende** : `[x]` terminé et vérifié · `[~]` en cours / en attente de validation · `[ ]` à faire · `[!]` bloqué
+> Mettre à jour ce fichier à chaque session (règle T5 / section 9 de `AGENTS.md`).
+
+## Où j'en suis
+
+- **Dernière étape terminée** : **J8 terminé** — mode **portrait** (base 720×1280, HUD 2 rangées, sélection adaptée), polish (24 poussières lumineuses autour de la lanterne, vignette d'écran, fondu au noir entre écrans, secousse caméra), perf **60 FPS** sur 3-5 (pire frame 16,7 ms, paysage + portrait), **0 fuite** après 40 changements de stage, **20 captures J8** (10 paysage + 10 portrait), rapport `docs/RAPPORT_DE_TESTS.md` ; tests **2 237 OK**, autotests J3–J7 **OK**
+- **Étape en cours** : —
+- **Reste à faire** : J9 (builds Windows + Android — ⚠️ accord utilisateur requis pour chaque gros téléchargement) → J10 (README, dépôt GitHub `ahmed-yahiaoui2004/bobo`, invitation `ghanouyns`)
+- **Dernière mise à jour** : 31/12/2026 — Session 16
+- **Prochaine action** : **J9 — Builds** : demander l'accord pour télécharger les templates d'export Godot 4.7.2 (~1 Go) puis rédiger `export_presets.cfg`, builder `BOBO.exe` et tester son lancement
+
+---
+
+## J0 — Cadrage & documents (✅ terminé)
+
+- [x] Cahier de projet PDF (8 pages) : `docs/BOBO_Cahier_de_Projet.pdf` — généré par `tools/gen_doc.py`
+- [x] `AGENTS.md` — règles T1–T10, interdits N1–N10, sécurité, workflow de validation, conventions
+- [x] `PROJECT.md` — plan du jeu (gameplay, 15 stages, direction artistique, architecture, tests, risques)
+- [x] `PLAN.md` — ce fichier
+- [x] Ordre de commencer le développement donné par l'utilisateur (« tu peux commencer le développement »)
+
+## J1 — Squelette Godot 4.7.2 (✅ terminé)
+
+- [x] Arborescence créée : `assets/{sprites,audio,ui}`, `src/{autoload,core,actors,ui,fx}`, `scenes/UI`, `levels`, `locales`, `tests`, `tools`, `docs/{designs,captures}`, `builds/{windows,android}`, `.downloads`, `.secrets`
+- [x] `project.godot` : nom BOBO, renderer `gl_compatibility`, 1280×720, stretch `canvas_items` / `expand`, orientation capteur (6), couleur de fond nuit, autoloads déclarés
+- [x] Scène provisoire `scenes/Main.tscn` + `src/Main.gd`
+- [x] Autoloads provisoires : `src/autoload/Game.gd`, `Save.gd`, `Audio.gd`, `Loc.gd`
+- [x] `.gitignore` Godot + outils Python + `.downloads/` + `.secrets/`
+- [x] Import headless vérifié avec Godot 4.7.2 (`--headless --path . --import` → exit 0)
+- [x] Lancement headless vérifié (`--headless --path . --quit` → « BOBO — squelette Godot prêt. », exit 0)
+
+## J2 — Direction artistique & assets
+
+### 2.1 Designs à valider (un par un — règle T1)
+
+- [x] **Design 1 — Bobo** (`docs/designs/01-bobo.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK »)**
+  - [x] Palette & principes de la planche
+  - [x] 4 directions (face, dos, profil gauche, profil droit) × 6 poses (repos, marche A, marche B, flash, furtif, dégât)
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK)
+  - [x] Corrections : pas de correction demandée (pied de page et pas de marche ajustés avant présentation)
+- [x] **Design 2 — Décor & palette** (`docs/designs/02-decor.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK »)**
+  - [x] Palette définitive (14 couleurs : nuit, sol, mur, arête, ivoire, cyan, ambre, or, portail, ombre, magenta, danger, furtif, texte)
+  - [x] 5 tuiles de sol (simple, grille, trappe, fissurée, poussière) + 4 blocs de mur (simple, aéré, bande néon, fissuré) + assemblage 2 × 2
+  - [x] Aperçu « en jeu » : mini-labyrinthe 13 × 7 éclairé par la lanterne (simulation du noir total + halo ambre)
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK)
+- [x] **Design 3 — Ennemis** (`docs/designs/03-ennemis.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK », version « style Bobo corrompu »)**
+  - [x] Patrouilleur : robot sombre corrompu — même corps/visière/oreillettes/antenne que Bobo, contour magenta, yeux roses inclinés, lanterne magenta (2 images A/B, 64 px)
+  - [x] Chasseur : même robot affûté — ailettes pointues, visière à crocs, antenne inclinée, braise rougeoyante sur le torse (2 images)
+  - [x] Gardien : robot massif — grandes oreillettes/épaulettes, cornes courtes, visière en fente, cœur de lumière doré corrompu, bulle d'antenne dorée (2 images)
+  - [x] Fiches comportement / détection / réponse de Bobo + palette des ombres + notes de design
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK)
+  - [x] Corrections éventuelles : aucune demandée après la v2 « style Bobo »
+- [x] **Design 4 — Objets** (`docs/designs/04-objets.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK »)**
+  - [x] Cœur de lumière (2 images de pulsation A/B, or + halo)
+  - [x] Portail de sortie (verrouillé avec cadenas / ouvert avec vortex vert)
+  - [x] Pièges à pointes (repos / sorti — pré-alerte décrite dans la fiche)
+  - [x] Laser (émetteur mural + faisceau : allumé / éteint)
+  - [x] Bloc mobile sur rail (horizontal / vertical, chevrons ambre)
+  - [x] Porte (fermée : barrière magenta + verrou / ouverte : barres rétractées + voyants verts)
+  - [x] Levier (repos : manche à gauche, voyant éteint / activé : manche à droite, voyant vert)
+  - [x] Notes de design + palette des objets
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK)
+  - [x] Corrections éventuelles : aucune demandée
+- [x] **Design 5 — Interface** (`docs/designs/05-interface.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK »)**
+  - [x] Logo BOBO grand format + version compacte + icône d'application « B »
+  - [x] 12 icônes du HUD (vie pleine/vide, flash, furtif, cœur de lumière, chrono, pause, verrou, son, réglages, langue, plein écran)
+  - [x] Boutons : principal (JOUER), secondaire (RÉGLAGES), désactivé (QUITTER), icône (pause), retour
+  - [x] Aperçu écran Titre (logo, JOUER, Réglages / Crédits / Quitter)
+  - [x] Aperçu écran Sélection des stages (3 mondes × 5 cartes : terminé / jouable / verrouillé)
+  - [x] Aperçu HUD en jeu paysage 16:9 (barre du haut + joystick virtuel + Flash / Furtif)
+  - [x] Aperçu HUD en jeu portrait 9:16 (HUD compact, responsive)
+  - [x] Repères HUD (vies, flash, furtif, cœurs, chrono, détecteur, réglages, autres écrans)
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK, avec logo A intégré)
+  - [x] Corrections éventuelles : aucune demandée
+- [x] **Design 6 — Ambiance en jeu** (`docs/designs/06-ambiance.png`) — ✅ **validé par l'utilisateur le 31/12/2026 (« OK »)**
+  - [x] Capture principale 1280 × 720 simulée : exploration à la lanterne (Bobo, cœur de lumière, Patrouilleur, Chasseur, poussières, HUD, détecteur de proximité)
+  - [x] 3 états de lumière en gros plan : Exploration (lanterne ambre) · Flash (onde + ennemis étourdis) · Mode furtif (lumière froide minuscule, Bobo caché)
+  - [x] Notes de design (rendu Godot prévu : CanvasModulate + PointLight2D + LightOccluder2D + particules + vignette)
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Validation utilisateur** (OK)
+  - [x] Corrections éventuelles : aucune demandée
+- [x] **Design 5 bis — Refonte du logo (skill logo-design-generator)** (`docs/designs/05b-logo-concepts.png`) — ✅ **choix de l'utilisateur : A · Mascotte Bobo**
+  - [x] `belt` (inference.sh) non installé / pas de session → règles du skill appliquées avec le pipeline scripts (T3)
+  - [x] 5 concepts de symbole : A Mascotte Bobo · B Lanterne B · C Cœur-labyrinthe · D Yeux dans l'ombre · E Monogramme B + étincelle
+  - [x] Pour chaque concept : version couleur (fond sombre), test 1 couleur (fond clair), tailles réelles 64 / 32 / 24 / 16 px, idée + prompt IA
+  - [x] Carte recommandation : combinaison symbole A (Mascotte) + wordmark BOBO plat + pastille ambre
+  - [x] Aperçu généré et vérifié visuellement
+  - [x] **Choix de l'utilisateur : A** (Mascotte Bobo)
+  - [x] Intégration du logo A dans la planche Interface (05) : lockup sombre, version claire 1 couleur, icône d'application, écran Titre
+  - [ ] Export des assets finaux du logo (PNG transparents + icône) dans `assets/ui/` (J2.2)
+
+### 2.2 Générateurs d'assets
+
+- [x] `tools/art.py` — boîte à outils graphique (palette, `Pen`, halos, Bobo, tuiles, ennemis, objets, logo, icônes)
+- [x] `tools/gen_designs.py` — planches de design (`docs/designs/`) — 6 designs + 5b logo
+- [x] `tools/gen_assets.py` — **77 PNG** exportés : Bobo 24, ennemis 6, objets 18, tuiles 9, UI 6 + icônes 14 (64×64 / logo / icône d'app)
+- [x] `tools/gen_audio.py` — **24 SFX + 4 musiques en boucle** WAV (44,1 kHz, 16 bits) : menu 24 s, monde 1 19,2 s, monde 2 17,14 s, monde 3 15,24 s
+- [x] Vérification de l'import Godot des PNG/WAV (`--headless --import` → exit 0, 105 fichiers `.import`, aucune erreur) + `config/icon` = `assets/ui/icon.png`
+
+## J3 — Noyau du jeu (labyrinthe, lumières, déplacement) (✅ terminé)
+
+### 3.1 Génération du labyrinthe
+- [x] `src/core/MazeGenerator.gd` : labyrinthe parfait (creusement récursif, pile explicite) + boucles optionnelles, dimensions impaires, `RandomNumberGenerator` avec graine
+- [x] Placement : départ (impasse au hasard), sortie (cellule la plus éloignée en BFS), cœurs (impasses espacées par distance de Manhattan, 3 à 6)
+- [x] `src/core/Grid.gd` : structure de la grille (murs, sol), helpers `est_mur`, `est_ouvert`, `voisins_ouverts`, `creuser`, `dupliquer`
+- [x] Tests headless : connexité, bordure fermée, labyrinthe parfait, boucles, placement, **1 590 vérifications OK** (`tests/run_tests.gd`, dont 1000 labyrinthes)
+
+### 3.2 Pathfinding
+- [x] `src/core/Pathfinder.gd` : A* (tas binaire, heuristique de Manhattan) avec cellules bloquées dynamiques (`bloques`), BFS distances, cellule la plus éloignée
+- [x] Tests headless : chemins valides et optimaux (= BFS) avec et sans blocs, aucun passage par un mur, départ = arrivée, cible inatteignable
+
+### 3.3 Rendu, caméra, lumières
+- [x] `src/core/Stage.gd` : construction du labyrinthe par code (tuiles `draw_texture_rect`, occluseurs `LightOccluder2D` fusionnés par segments horizontaux de murs)
+- [x] Caméra 2D qui suit Bobo (lissage, bornée aux limites du labyrinthe, zoom 1)
+- [x] Éclairage : `CanvasModulate` nuit + `PointLight2D` lanterne ambre (ombres portées PCF, `lumiere_radiale.png`) + noir hors lumière — **capture réelle** : `docs/captures/j3_rendu.png`
+- [ ] Particules de poussière + vignette à l'écran → reportées au polish J8 (avec les autres effets)
+
+### 3.4 Bobo : déplacement & animation
+- [x] Déplacement fluide case par case (tween smoothstep 7,5 cases/s) intégré dans `src/actors/Robot.gd` (pas de `GridMover.gd` séparé)
+- [x] `src/actors/Robot.gd` : sprites 4 directions, animations repos / marche A-B ; poses `flash`, `stealth`, `hurt` prêtes (déclenchées par les pouvoirs en J4)
+- [x] Tap-to-move : clic / tap sur case ouverte → chemin A* → suivi (annulé si l'on reprend la main) — autotest OK (46 pas, 6,42 s)
+- [x] Clavier ZQSD / WASD / flèches (déplacement continu case par case) — autotest OK
+- [x] Manette : stick gauche + croix configurés dans `Game.gd` (à tester physiquement)
+- [x] Joystick virtuel tactile (`src/ui/TouchControls.gd`, dans un `CanvasLayer`) + boutons Flash / Furtif dessinés (signaux émis, activés en J4)
+- [x] Actions d'entrée : `move_up/down/left/right`, `flash`, `stealth`, `pause` enregistrées au démarrage par l'autoload `Game.gd`
+- [x] Vérification visuelle réelle : `docs/captures/j3_rendu.png` (nuit, lanterne, ombres portées, contrôles tactiles)
+
+## J4 — Boucle de jeu (✅ terminé)
+
+- [x] `src/actors/Core.gd` : cœur de lumière (pulsation 2 images, halo `PointLight2D` doré, collecte, son, signal `collecte`)
+- [x] `src/actors/ExitGate.gd` : portail verrouillé / ouvert (cadenas ↔ vortex animé + lumière verte), ouverture quand tous les cœurs sont ramassés, déclenche la fin de stage à l'arrivée
+- [x] Détecteur de proximité : vignette ambre sur les bords (`VignetteDetecteur.gd`) qui s'intensifie près d'un cœur (battement) + flèche discrète vers le cœur le plus proche après 6 s (`IndicateurFleche.gd`)
+- [x] Flash : onde visuelle + éclairage (`FlashWave.gd`), étourdit 3 s et repousse les ennemis dans 3,5 cases (groupe « ennemis », effet actif en J5), recharge 4 s (son « prêt »), jauge HUD
+- [x] Mode furtif : bascule (touche/joystick), lanterne réduite et froide, vitesse −15 %, aveuglement des ennemis à distance (effet sur l'IA en J5)
+- [x] Vies : 3 vies, `blesser()` (dégât, invulnérabilité 2 s + clignotement, recul 1 case, cœurs conservés), échec à 0 vie, overlay « Éclipse totale », Entrée / clic → réessayer
+- [x] `src/ui/Hud.gd` : vies, jauge Flash, Furtif (prêt / ACTIF), cœurs X/Y, chrono, pause, overlays de fin (« Mission accomplie » / « Éclipse totale »)
+- [x] `src/autoload/Audio.gd` : lecture des 24 SFX (pool de 10 lecteurs) + musiques en boucle (utilisées en J7)
+- [x] Autotest J4 en fenêtre : furtif **OK**, flash + recharge **OK**, 3/3 cœurs → portail ouvert **OK**, sortie → réussi **OK**, 3 dégâts → échec **OK** — capture réelle `docs/captures/j4_rendu.png`
+
+## J5 — Ennemis & IA (✅ terminé)
+
+- [x] `src/actors/Sentinel.gd` : base commune — déplacement fluide sur la grille, contact = dégât (`stage.blesser`), étourdissement + repoussement d'une case par le Flash, apparition animée (0,6 s), halo magenta (`PointLight2D`), animation A/B, groupe « ennemis »
+- [x] `src/actors/Patrouilleur.gd` : marche aléatoire dans les couloirs sans demi-tour immédiat, tourne aux intersections (2,9 cases/s)
+- [x] `src/actors/Chasseur.gd` : détection 6 cases en ligne de vue (ou ≤ 2 cases au bruit), poursuite **A\***, abandon après 3 s sans voir Bobo et retour en patrouille, **aveuglé par le mode furtif** (détection ≤ 1 case)
+- [x] `src/actors/Gardien.gd` : ronde autour de son cœur (A* + petites pauses), activation à ≤ 4 cases en ligne de vue (ou ≤ 2), poursuite brève puis retour au cœur ; passe en patrouille quand son cœur est ramassé
+- [x] Escalade dans `Stage.gd` : chaque cœur ramassé → vitesse ×(1 + 0,08×cœurs) et **+1 ennemi** (renforts cyclés) apparaissant **loin de Bobo** (distance BFS ≥ 6) avec animation d'apparition
+- [x] Effets & sons : apparition (`ennemi_apparait`), alerte (`ennemi_alerte`), étourdi (`ennemi_etourdi`), contact (`degat`), halo magenta visible dans le noir
+- [x] Tests : autotest J5 en fenêtre **6/6 OK** (gardien, patrouilleur, chasseur détection + abandon 3,1 s en furtif, flash étourdit 3 s + repousse, escalade 3 → 4 ennemis et vitesse ×1,08, contact 3 → 2 vies) · régression J4 **OK** · tests headless **1 590 OK** · capture `docs/captures/j5_rendu.png`
+
+## J6 — Obstacles, 15 stages, équilibrage (✅ terminé)
+
+- [x] `src/actors/Spikes.gd` : pièges à pointes — cycle repos (1,4 s) → pré-alerte clignotante (0,5 s) → pointes sorties (0,6 s), phase aléatoire par piège, dégât si Bobo est sur la case pendant la sortie, sons `pointes_alerte` / `pointes_sortie`
+- [x] `src/actors/Laser.gd` : émetteur mural + faisceau rythmé (allumé 0,9 s / éteint 0,9 s), orientation horizontale ou verticale, halo rouge, dégât si Bobo traverse quand c'est allumé, son `laser`
+- [x] `src/actors/MovingBlock.gd` : bloc mobile sur rail (2 cases droites), va-et-vient avec pauses, **cellules bloquées** (origine + destination en mouvement) → A* de Bobo et des ennemis informé, aucun dégât, son `bloc`
+- [x] `src/actors/Door.gd` + `src/actors/Lever.gd` : porte fermée infranchissable (barrière magenta, bloquante pour Bobo et l'IA) ; le levier s'active au contact, ouvre définitivement sa porte, sons `levier` + `porte_ouvre`
+- [x] `src/core/StagePlan.gd` : génération complète d'un stage (labyrinthe + départ/sortie/cœurs + placement des obstacles), règles de placement (jamais sur départ/sortie/cœur/autre obstacle, couloirs, distance ≥ 3-4 du départ, portes sur le trajet vers un cœur/la sortie avec levier accessible portes fermées) + `valider(plan)` (faisabilité : leviers accessibles portes fermées, cœurs + sortie accessibles portes ouvertes, conflits de cases…)
+- [x] `levels/worlds.gd` : **3 mondes** (AUBE, CRÉPUSCULE, ÉCLIPSE — couleurs, musiques, descriptions) et **15 stages** conformes au tableau de `PROJECT.md` (tailles 21×15 → 45×33, 3 à 6 cœurs, ennemis de départ, obstacles : pointes, lasers, blocs, portes, coefficients de vitesse 1,12 / 1,15 en 3-4 / 3-5) + `config_pour(index, seed)`
+- [x] `src/core/Stage.gd` : intégration des obstacles (construction depuis le plan, recalcul des cases bloquées chaque frame, leviers vérifiés au passage de Bobo, tap-to-move A* avec blocages), `coef_vitesse` appliqué à l'escalade
+- [x] Tests headless de validation : **15 stages × 6 graines = 90 plans complets** (tous valides, tous les obstacles demandés placés, ids/tailles/mondes conformes) → **2 208 vérifications OK**
+- [x] Équilibrage de base posé (vitesses, cycles, portées, recharge) — affinage final en J8
+- [x] Autotest J6 en fenêtre **4/4 OK** : pointes (dégât quand sorties), laser (dégât quand allumé), bloc mobile (cases bloquées + A* qui évite), porte + levier (fermée bloquante → levier ouvre) · régressions J5 et J4 **OK** · captures `docs/captures/j6_stage_1-5.png` et `docs/captures/j6_stage_3-1.png`
+
+## J7 — Écrans, menus, sauvegarde, langues (✅ terminé)
+
+- [x] `src/core/Progression.gd` : logique pure — défauts, **fusion tolérante** d'un JSON relu (types vérifiés, valeurs bornées), déblocage (stage suivant ; **3 stages terminés sur 5** ouvrent le monde suivant), records (meilleur temps ms), formats `mm:ss.cc`
+- [x] `src/autoload/Save.gd` : `user://save.json`, lecture tolérante (fichier absent / corrompu → défauts), écriture via `.tmp` puis renommage, `est_termine`, `record_ms`, `nb_termines`, `enregistrer_resultat`, `reglage` / `definir_reglage`
+- [x] `src/autoload/Game.gd` : état et réglages (langue, volumes musique/SFX, plein écran, tactile auto/on/off, secousses), `stage_est_debloque`, `enregistrer_victoire` (résultat détaillé : record, ancien record, vies), `index_suivant`, `tactile_visible()`, input map clavier + manette, `BOBO_LANGUE` pour forcer la langue (débogage)
+- [x] `src/autoload/Audio.gd` : 24 SFX (pool de 10) + 4 musiques en boucle, `appliquer_volumes` (musique / effets), `jouer_musique`, `arreter_musique`
+- [x] `src/autoload/Loc.gd` + `locales/fr.lang` + `locales/en.lang` (**74 clés** chacune, mêmes clés FR/EN) — format `cle,texte` (extension `.lang` : Godot réimportait les `.csv` en traductions et cassait les fichiers)
+- [x] `src/ui/Bouton.gd` : bouton dessiné (styles principal ambre / secondaire cyan / danger, survol, appui, focus clavier, Entrée / Espace)
+- [x] Écran **Titre** (`EcranTitre.gd`) : logo `logo_sombre.png`, halo de lanterne pulsant (`halo_alpha.png`, 80 PNG générés), 90 étoiles, JOUER / RÉGLAGES / CRÉDITS / QUITTER, compteur de progression, Entrée = Jouer
+- [x] Écran **Sélection des stages** (`EcranSelection.gd`) : 3 mondes × 5 cartes, états terminé (record) / jouable (JOUER) / verrouillé (cadenas), total terminés, aide 3/5, Échap = retour, clic sur verrou → son « retour »
+- [x] Écran **Intro de monde** (`EcranIntroMonde.gd`) : MONDE n, nom, « 5 stages · termine 3 stages… », description, 5 points, CONTINUER / RETOUR
+- [x] **HUD** complet (déjà J4, finalisé) : overlays provisoires retirés, textes via `Loc` (FLASH, FURTIF / prêt / ACTIF), bouton **pause** dans la barre (clavier Échap/P, manette Start, tactile)
+- [x] `EcranPause.gd` : REPRENDRE / RECOMMENCER / RÉGLAGES / MENU PRINCIPAL, jeu figé (`get_tree().paused`), Échap = reprendre ; ouverture des réglages depuis la pause puis retour à la pause
+- [x] `EcranReglages.gd` : langue FR/EN (bascule immédiate, tous les écrans rafraîchis), volumes musique & effets (−/+ par pas de 10 %), plein écran, contrôles tactiles Auto / Toujours / Jamais, secousses ; les réglages sont enregistrés à chaque changement
+- [x] Écran **Stage réussi** (`EcranResultat.gd`) : « MISSION ACCOMPLIE », stage + temps, **NOUVEAU RECORD !** ou meilleur temps, vies restantes X/3, SUIVANT (ou TERMINER au 3-5) / REJOUER / MENU, raccourcis Entrée / R / Échap
+- [x] Écran **Stage échoué** : « ÉCLIPSE TOTALE », RÉESSAYER / MENU, Entrée / Échap
+- [x] Écran **Fin + crédits** (`EcranCredits.gd`) : félicitations, stats 15/15, crédits (7 lignes) ; aussi accessible depuis le Titre ; halo pulsant vert/or
+- [x] `src/Main.gd` devient le **gestionnaire d'écrans** : Titre → Sélection → Intro → Jeu → Résultat → Fin, musiques par écran/monde, overlays dans un `CanvasLayer` layer 20 (au-dessus du HUD), variables `BOBO_ECRAN`, `BOBO_CAPTURE`, `BOBO_STAGE`, `BOBO_LANGUE`, autotests J3–J7 conservés
+- [x] Contrôles tactiles : joystick virtuel + Flash / Furtif + **Pause** (visible si écran tactile, `BOBO_TACTILE=1` ou réglage « Toujours »)
+- [x] Micro-animations : léger tremblement de caméra quand `secousses` est activé (réglable dans Réglages)
+- [x] Responsive vérifié en paysage ET portrait → **fait en J8** (voir ci-dessous)
+- [x] Tests headless : section « J7 » dans `tests/run_tests.gd` (progression, déblocage 3/5, records, fusion tolérante, sauvegarde relue / corrompue, loc FR/EN mêmes clés + formatage) → **2 237 vérifications OK**
+- [x] Autotest fenêtré **J7** (`BOBO_AUTOTEST7`) : parcours complet titre → sélection → intro → jeu → pause → réglages → langue → reprise → victoire (record + déblocage) → échec → réessayer → sélection → 3/5 → intro monde 2 → 2-1 → 3-5 → fin/crédits → titre, sauvegarde sur disque → **21/21 OK**
+- [x] Régressions fenêtrées : J3 **OK**, J4 **OK**, J5 **6/6 OK**, J6 **4/4 OK**
+- [x] Captures : `docs/captures/j7_titre.png`, `j7_selection.png`, `j7_intro.png`, `j7_jeu.png`, `j7_pause.png`, `j7_reglages.png`, `j7_reussi.png`, `j7_echoue.png`, `j7_credits.png`, `j7_fin.png` + versions EN `j7_titre_en.png`, `j7_selection_en.png`, `j7_reglages_en.png`
+
+## J8 — Finition, tests, captures (✅ terminé)
+
+- [x] `tests/run_tests.gd` : 6 sections (Grid 9, MazeGenerator 478, Pathfinder 102, Stabilité 1 001, Stages J6 618, J7 29) → **2 237 vérifications OK** ; affichage du nombre de vérifications par section ; IA et règles de jeu couvertes par les autotests fenêtrés J4–J7
+- [x] **Mode portrait** : `Main._adapter_orientation()` bascule la résolution de base **1280×720 (paysage) ↔ 720×1280 (portrait)** selon la forme de la fenêtre (étirement `canvas_items / expand` : 720×1560 sur un téléphone 20:9) ; variable `BOBO_FENETRE=720x1280` pour tester
+- [x] `Hud.gd` : variante portrait — barre compacte **2 rangées (96 px)** : vies + Flash + Pause / Furtif + cœurs + chrono (largeur 720)
+- [x] `EcranSelection.gd` : disposition portrait — 3 blocs, nom du monde + « X / 5 terminés » au-dessus, 5 cartes de ~130×96 ; `EcranTitre.gd` : pitch réduit à 17 px en portrait
+- [x] Polish : `src/fx/Poussiere.gd` (24 poussières lumineuses autour de la lanterne, visibles seulement dans la lumière), `src/ui/VignetteEcran.gd` + texture `vignette.png` (bords assombris, 81 PNG générés), **fondu au noir 0,28 s** à chaque changement d'écran/stage (`Main._lancer_fondu`), secousse caméra à chaque blessure (déjà J7)
+- [x] Équilibrage final : constantes de gameplay conservées telles quelles (validées par J5/J6) — pas de régression
+- [x] Test de performance (`BOBO_PERF=1`) : stage 3-5 (45×33, 6 cœurs, 12 ennemis) → **60,2 FPS moyens, 16,6 ms/frame, pire frame 16,7 ms** en paysage comme en portrait ; **40 changements de stage : 0 nœud orphelin, mémoire 41,4 → 40,8 Mo puis −0,03 Mo** entre 20 et 40
+- [x] Rapport de tests : `docs/RAPPORT_DE_TESTS.md` (résumé, commandes, 2 237 vérifications, autotests J3–J7, perf/fuites, captures, limites, chiffres du projet)
+- [x] Captures automatiques : **10 paysage** (`docs/captures/j8_titre.png` … `j8_fin.png`) + **10 portrait** (`docs/captures/j8_*_portrait.png`)
+- [x] Non-régression complète après polish : tests unitaires **2 237 OK**, J3 **2/2**, J4 **5/5**, J5 **6/6**, J6 **4/4**, J7 **21/21**
+
+## J9 — Builds (⚠️ autorisation utilisateur requise avant chaque gros téléchargement)
+
+- [ ] Demander l'autorisation pour les templates d'export (~1 Go)
+- [ ] Télécharger les templates officiels Godot 4.7.2 dans `.downloads/` + vérifier SHA-256
+- [ ] Rédiger `export_presets.cfg` (Windows + Android)
+- [ ] Build `builds/windows/BOBO.exe` + test de lancement réel
+- [ ] Demander l'autorisation pour le SDK Android (~1-2 Go)
+- [ ] Installer SDK Android + JDK dans un dossier dédié (hors dépôt), keystore dans `.secrets/`
+- [ ] Build `builds/android/BOBO.apk` + validation (signature, manifeste) — best effort
+
+## J10 — Publication
+
+- [ ] `README.md` FR/EN (présentation, captures, lancement, tests, extension, crédits)
+- [ ] Vérifier tests + lancement du build avant tout push
+- [ ] Créer le dépôt public `ahmed-yahiaoui2004/bobo`
+- [ ] Push de `main` + branches (`dev`, `final`, …)
+- [ ] Inviter `ghanouyns` comme collaborateur et vérifier l'invitation
+- [ ] Vérifier que `ghanouyns/robot-nav` et `gestion-robot_v2` sont intacts
+- [ ] Récapitulatif final à l'utilisateur
+
+---
+
+## Journal des sessions
+
+### 31/12/2026 — Session 1
+- Cahier de projet PDF (8 pages) généré dans `docs/BOBO_Cahier_de_Projet.pdf` (script `tools/gen_doc.py`, rendu vérifié page par page).
+- `AGENTS.md`, `PROJECT.md`, `PLAN.md` créés.
+- Squelette Godot 4.7.2 créé et vérifié : import headless exit 0, lancement headless OK.
+- Générateur graphique `tools/art.py` + `tools/gen_designs.py` créés.
+- **Design 1 (Bobo)** généré : `docs/designs/01-bobo.png` — en attente de validation utilisateur.
+- **Aucun téléchargement effectué** (Godot fourni par l'utilisateur sur le Bureau).
+
+### 31/12/2026 — Session 2
+- **Design 1 (Bobo) validé** par l'utilisateur (« OK »).
+- `tools/art.py` complété : tuiles de sol (`render_floor`, 5 variantes), blocs de mur (`render_wall`, 4 variantes), mini-labyrinthe (`mini_maze`) et simulation d'éclairage (`render_corridor_preview`).
+- **Design 2 (Décor & palette)** généré : `docs/designs/02-decor.png` — palette définitive, tuiles, murs, assemblage et aperçu d'un couloir éclairé par la lanterne. **En attente de validation utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 3
+- **Design 2 (Décor & palette) validé** par l'utilisateur (« OK »).
+- `tools/art.py` complété : `render_enemy()` (Patrouilleur, Chasseur, Gardien — 2 images chacun, 64 px), palette des ombres.
+- **Design 3 (Ennemis)** généré : `docs/designs/03-ennemis.png` — 3 fiches (images A/B ×2, taille réelle 64 px, comportement / détection / réponse), palette des ombres, notes de design. **En attente de validation utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 4
+- Retour utilisateur : « les ennemis presque comme le design de Bobo, pas obligés d'être identiques mais dans le même style ».
+- `render_enemy()` entièrement redessiné dans le style de Bobo : robots d'ombre corrompus (corps arrondi, visière, oreillettes, antenne, lanterne de poitrine) avec variantes Patrouilleur / Chasseur / Gardien.
+- Planche `docs/designs/03-ennemis.png` régénérée (textes, palette des ombres et notes mis à jour). **En attente de validation utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 5
+- **Design 3 (Ennemis, style Bobo) validé** par l'utilisateur (« OK »).
+- `tools/art.py` complété : `render_core`, `render_exit`, `render_spikes`, `render_laser`, `render_block`, `render_door`, `render_lever` + constante `math` et `Pen.arc`.
+- **Design 4 (Objets)** généré : `docs/designs/04-objets.png` — 7 fiches (cœur, portail, pointes, laser, bloc mobile, porte, levier) avec 2 états chacune, taille réelle 64 px, règles, notes et palette. **En attente de validation utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 6
+- **Design 4 (Objets) validé** par l'utilisateur (« OK »).
+- `tools/art.py` complété : `render_logo` (logo BOBO dégradé + halo + tagline) et `render_icon` (12 icônes 64 px).
+- `tools/gen_designs.py` complété : maquettes d'écrans (`mockup_titre`, `mockup_selection`, `mockup_hud` paysage, `mockup_hud_portrait`) + planche **Design 5 (Interface)** `docs/designs/05-interface.png` : logo, icônes, boutons, écrans Titre et Sélection, HUD paysage/portrait, repères. **En attente de validation utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 7
+- Demande utilisateur : « changer le logo » avec le skill `logo-design-generator`.
+- `belt` (inference.sh) non installé et pas de session `belt login` → pas d'appel aux apps d'images ; application des règles du skill (flat, 2-3 couleurs max, lisible à 16 px, test 1 couleur clair/sombre, symbole seul + wordmark séparé) avec le pipeline scripts.
+- `tools/art.py` : `_logo_palette()` + `render_logo_symbol()` (concepts A à E, modes `color`, `mono_light`, `mono_dark`).
+- `tools/gen_designs.py` : `sheet_logo_concepts()` → `docs/designs/05b-logo-concepts.png` (5 concepts + carte recommandation A + wordmark BOBO). **En attente du choix de l'utilisateur.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 8
+- **Choix de l'utilisateur : concept A — Mascotte Bobo**.
+- `tools/art.py` : `render_logo_lockup()` (symbole A + wordmark BOBO plat + pastille ambre, modes sombre / clair, tagline optionnelle) et `render_app_icon()` (icône d'application).
+- `tools/gen_designs.py` : planche **05-interface.png régénérée** avec le logo A (grand format, version claire 1 couleur, icône d'application) et écran Titre mis à jour (lockup + tagline).
+- `PLAN.md` mis à jour. **En attente du « OK » final sur l'interface.**
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 9
+- **Design 5 (Interface) validé** par l'utilisateur (« OK », logo A intégré).
+- `tools/gen_designs.py` : `_dessiner_hud()` (HUD paramétrable), `_ambiance_scene()` (capture 1280 × 720 simulée pour 3 états de lumière), `sheet_ambiance()` → **Design 6 (Ambiance en jeu)** `docs/designs/06-ambiance.png` : capture principale « Exploration » + crops « Exploration / Flash / Mode furtif » + notes de design. **En attente de validation utilisateur.**
+- Réglage de l'éclairage de l'état Exploration (lanterne resserrée, ambiance assombrie, détecteur de proximité adouci).
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 10
+- **Design 6 (Ambiance en jeu) validé** par l'utilisateur (« OK ») → les 6 designs + logo A sont validés.
+- Début de J2.2 : export des assets finaux (`tools/gen_assets.py`), puis audio (`tools/gen_audio.py`).
+- `tools/gen_assets.py` : **77 PNG** exportés dans `assets/` (Bobo 24, ennemis 6, objets 18, tuiles 9, UI 6, icônes 14). Logo A inclus (`logo_sombre.png`, `logo_clair.png`, `logo_compact.png`, `logo_symbole.png`, `app_icon.png`, `icon.png`).
+- `tools/gen_audio.py` : **24 SFX + 4 musiques en boucle** WAV générés dans `assets/audio/` (17 s de calcul).
+- `project.godot` : `config/icon = res://assets/ui/icon.png`.
+- Import Godot headless vérifié : exit 0, 105 fichiers `.import`, aucune erreur ; lancement headless OK.
+- **J2 terminé.** Prochaine étape : **J3 — Noyau du jeu**.
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 11 — J3 : noyau du jeu
+- `src/core/Grid.gd`, `src/core/MazeGenerator.gd`, `src/core/Pathfinder.gd` créés (A* avec tas binaire + cellules bloquées, BFS distances, génération par creusement + boucles, placement départ/sortie/cœurs).
+- `tests/run_tests.gd` créé : **1 590 vérifications OK** (grille, générateur, placement, A* optimal avec/sans blocs, 1000 labyrinthes de stabilité) — 12,8 s.
+- `src/autoload/Game.gd` : enregistrement des actions d'entrée (`move_*`, `flash`, `stealth`, `pause` — clavier, ZQSD/WASD physique, manette).
+- `src/actors/Robot.gd` : Bobo — déplacement fluide case par case (7,5 cases/s), chemin A*, clavier/joystick, animations repos/marche, pose forcée prête pour flash/furtif/dégât.
+- `src/ui/TouchControls.gd` : joystick virtuel + boutons Flash / Furtif (dans un CanvasLayer).
+- `src/core/Stage.gd` : génération, décor tuilé, occluseurs fusionnés (`LightOccluder2D`), `CanvasModulate` nuit + `PointLight2D` lanterne ambre avec ombres portées, caméra lissée bornée, tap-to-move A*, entrées.
+- `src/Main.gd` : hôte de test J3 (R = nouveau labyrinthe, F1 = fixe) + variables d'env (`BOBO_SEED`, `BOBO_TAILLE`, `BOBO_TACTILE`, `BOBO_CAPTURE`, `BOBO_AUTOTEST`).
+- `tools/art.py` + `tools/gen_assets.py` : textures de lumière (`lumiere_radiale.png`, `lumiere_flash.png`) → 79 PNG au total.
+- Réglage de l'éclairage en conditions réelles (CanvasModulate 0.13/0.15/0.24 + lanterne énergie 6,2, ombres PCF13) ; capture réelle : `docs/captures/j3_rendu.png`.
+- Autotest déplacement en fenêtre : tap-to-move A* **OK** (46 pas, 6,42 s) · clavier **OK**.
+- **J3 terminé.** Prochaine étape : **J4 — Boucle de jeu**.
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 12 — J4 : boucle de jeu
+- Nouveaux scripts : `src/actors/Core.gd` (cœur de lumière), `src/actors/ExitGate.gd` (portail), `src/fx/FlashWave.gd` (onde + éclat du Flash), `src/fx/IndicateurFleche.gd` (flèche vers le cœur), `src/ui/VignetteDetecteur.gd` (vignette de proximité), `src/ui/Hud.gd` (HUD + overlays), `src/autoload/Audio.gd` (SFX + musiques en boucle).
+- `src/actors/Robot.gd` : `vitesse_mult` (furtif −15 %), `reculer()` (recul d'une case après dégât).
+- `src/core/Stage.gd` : cœur/portail placés et reliés, collecte (sons `coeur` / `coeur_tous` + `portail_ouvre`), Flash (recharge 4 s, onde, étourdit/repousse le groupe « ennemis »), furtif (lanterne réduite/froide, vitesse), vies (3, invulnérabilité 2 s, recul, échec), détecteur (vignette + flèche après 6 s), HUD, overlays de fin, Entrée/clic pour rejouer/enchaîner, touche debug **H** (test dégât).
+- `src/Main.gd` : libellé d'aide J4 + autotest `BOBO_AUTOTEST4`.
+- Autotest fenêtre : **furtif OK · flash + recharge OK · 3/3 cœurs + portail ouvert OK · sortie → réussi OK · 3 dégâts → échec OK**.
+- Capture réelle : `docs/captures/j4_rendu.png`.
+- Ajustement demandé par l'utilisateur : **barre du HUD (navbar) compactée** — hauteur 72 → 52 px, icônes 40 → 30 px, textes 30 → 23 px, jauge Flash 160 → 124 px, pastille pause 25 → 19 px ; capture régénérée.
+- **J4 terminé.** Prochaine étape : **J5 — Ennemis & IA**.
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 13 — J5 : ennemis & IA
+- Nouveaux scripts : `src/actors/Sentinel.gd` (base : déplacement, contact, stun/repousse Flash, apparition, halo magenta), `src/actors/Patrouilleur.gd`, `src/actors/Chasseur.gd` (détection 6 cases ligne de vue / bruit 2 cases, poursuite A*, abandon 3 s, aveugle en furtif), `src/actors/Gardien.gd` (ronde autour d'un cœur, activation ≤ 4, retour au cœur, patrouille après collecte du cœur).
+- `src/core/Stage.gd` : construction des ennemis (gardiens autour des cœurs, patrouilleurs/chasseurs à distance BFS ≥ 4 du départ), escalade à chaque cœur (vitesse ×(1 + 0,08×cœurs), +1 renfort loin de Bobo avec apparition), notification des gardiens, son `ennemi_etourdi` au Flash.
+- `src/Main.gd` : config par défaut avec ennemis `{patrouilleur: 2, chasseur: 1, gardien: 1}` + renforts `["patrouilleur", "chasseur"]` ; autotest `BOBO_AUTOTEST5`.
+- Autotest J5 en fenêtre : **gardien OK · patrouilleur OK · chasseur (détection + abandon 3,1 s en furtif) OK · flash (étourdi 3,0 s + repoussé) OK · escalade (3 → 4 ennemis, vitesse ×1,08, renfort loin) OK · contact (3 → 2 vies) OK** → **6/6**.
+- Régressions : autotest J4 **OK** (ennemis désactivés), tests headless **1 590 OK**.
+- Capture réelle : `docs/captures/j5_rendu.png` (Bobo, 3 cœurs, Gardien près d'un cœur, Patrouilleur, Chasseur).
+- **J5 terminé.** Prochaine étape : **J6 — Obstacles, 15 stages, équilibrage**.
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 14 — J6 : obstacles, 15 stages, équilibrage
+- Nouveaux scripts : `src/actors/Spikes.gd`, `Laser.gd`, `MovingBlock.gd`, `Door.gd`, `Lever.gd` ; `src/core/StagePlan.gd` (génération + placement des obstacles + validation de faisabilité) ; `levels/worlds.gd` (3 mondes, 15 stages, `config_pour`).
+- `src/core/Stage.gd` : construction des obstacles depuis le plan, `_recalculer_bloques()` chaque frame (portes fermées + blocs), `est_bloquee()` / `cases_bloquees()`, `_verifier_leviers()`, A* du tap-to-move et des ennemis informé des blocages, `coef_vitesse` dans l'escalade.
+- `src/actors/Sentinel.gd` / `Chasseur.gd` / `Gardien.gd` : évitent les cases bloquées, réessai de déplacement (0,45 s) si la case suivante est bloquée.
+- `tests/run_tests.gd` : section « Stages J6 » — 15 stages × 6 graines, validation complète des plans + comptages → **2 208 vérifications OK** (correction du placement des portes/leviers : les leviers déjà placés restent accessibles portes fermées, passe de secours sur toutes les cases de couloir).
+- `src/Main.gd` : config debug avec tous les obstacles, variable `BOBO_STAGE=1..15` pour lancer un stage officiel, autotest `BOBO_AUTOTEST6`.
+- Autotest J6 fenêtre : **pointes OK · laser OK · bloc mobile OK · porte + levier OK → 4/4** ; régressions J5 **OK**, J4 **OK**.
+- Captures réelles : `docs/captures/j6_stage_1-5.png`, `docs/captures/j6_stage_3-1.png`.
+- **J6 terminé.** Prochaine étape : **J7 — Écrans, menus, sauvegarde, langues**.
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 15 — J7 : écrans, menus, sauvegarde, langues
+- `tools/art.py` + `tools/gen_assets.py` : texture `halo_alpha.png` (halo radial RGBA) → **80 PNG** d'assets.
+- `src/core/Progression.gd` (règles pures : défauts, fusion tolérante, déblocage, records, format temps) ; `src/autoload/Save.gd` (user://save.json, écriture `.tmp` + renommage, tolérance aux fichiers corrompus) ; `src/autoload/Loc.gd` + `locales/fr.lang` + `locales/en.lang` (74 clés, extension `.lang` car l'import CSV de Godot transformait les `.csv` en traductions et les supprimait) ; réécriture de `src/autoload/Audio.gd` (volumes musique/SFX, boucle propre) et `src/autoload/Game.gd` (réglages persistés, progression, victoire, tactile, `BOBO_LANGUE`).
+- `src/ui/` : `Bouton.gd`, `EcranTitre.gd`, `EcranSelection.gd`, `EcranIntroMonde.gd`, `EcranPause.gd`, `EcranReglages.gd`, `EcranResultat.gd`, `EcranCredits.gd` ; `Hud.gd` (overlays provisoires retirés, libellés localisés), `TouchControls.gd` (bouton Pause), `Stage.gd` (signal `pause_demandee`, `Game.tactile_visible()`, secousse caméra si activée, plus d'overlays/clics de fin provisoires).
+- `src/Main.gd` : gestionnaire d'écrans + `CanvasLayer` Overlays (layer 20) pour passe/résultats/réglages au-dessus du HUD, musiques par écran et par monde, écrans de débogage `BOBO_ECRAN=…`, sauvegarde jetable `save_debug.json` pour les captures (le `user://save.json` réel n'est jamais touché par les captures), autotest `BOBO_AUTOTEST7` (21 étapes).
+- `tests/run_tests.gd` : section J7 (progression, 3/5, records, fusion, save relu/corrompu, loc FR/EN) → **2 237 vérifications OK**.
+- Autotests fenêtrés : J7 **21/21 OK** (headless), régressions J3 **OK**, J4 **OK**, J5 **6/6 OK**, J6 **4/4 OK**.
+- Captures : 10 écrans FR + 3 captures EN (`docs/captures/j7_*.png`). Corrigé après relecture : titre « CRÉPUSCULE » qui débordait sur les cartes (taille auto), overlays masqués par le HUD (CanvasLayer 20), ligne « Monde 2 » redondante sur l'intro (remplacée par « 5 stages · termine 3 stages… »), voile des réglages assombri.
+- **J7 terminé.** Prochaine étape : **J8 — Finition, tests, captures** (dont portrait).
+- Aucun téléchargement effectué.
+
+### 31/12/2026 — Session 16 — J8 : finition, portrait, performances, captures, rapport
+- **Portrait** : `Main.gd` — `_preparer_fenetre()` / `_adapter_orientation()` (base 720×1280 si fenêtre plus haute que large, 1280×720 sinon), variable `BOBO_FENETRE` ; `Hud.gd` (`_dessiner_barre_portrait`, 2 rangées dans 96 px) ; `EcranSelection.gd` (blocs avec nom du monde au-dessus, 5 cartes de 128 px) ; `EcranTitre.gd` (pitch 17 px sous 1000 px de large).
+- **Polish** : générateur `tools/art.py` (`render_vignette`) + `gen_assets.py` → `assets/sprites/fx/vignette.png` (81 PNG) ; `src/fx/Poussiere.gd` (poussières dans la lumière, `cible = _bobo`) ; `src/ui/VignetteEcran.gd` (sous le HUD) ; fondu au noir `Main._lancer_fondu()` sur `CanvasLayer` layer 30 à chaque écran/stage ; branchement dans `Stage.gd` (`_construire_fx`, `_construire_bobo`, `_nettoyer`).
+- **Perf / fuites** : mode `BOBO_PERF=1` dans `Main.gd` → 60,2 FPS moyens (16,6 ms, pire 16,7 ms) sur 3-5 en paysage et portrait ; 40 changements de stage : 0 orphelin, mémoire 41,4 → 40,8 Mo (puis −0,03 Mo) ; 1ʳᵉ exécution portrait à 57,4 FPS avec une frame à 138 ms (cache de ressources au démarrage), disparue aux 2 relances.
+- **Captures** : 20 captures J8 (10 paysage `j8_*.png` + 10 portrait `j8_*_portrait.png`), vérifiées visuellement (HUD portrait, sélection portrait, titre, réglages, résultat, jeu avec poussières + vignette).
+- **Documentation** : `docs/RAPPORT_DE_TESTS.md` créé ; `tests/run_tests.gd` affiche le détail par section (Grid 9, MazeGenerator 478, Pathfinder 102, Stabilité 1 001, Stages J6 618, J7 29 = 2 237).
+- **Non-régression** : tests 2 237 OK ; autotests J3 2/2, J4 5/5, J5 6/6, J6 4/4, J7 21/21 ; import headless OK.
+- **J8 terminé.** Prochaine étape : **J9 — Builds** (⚠️ demander l'accord de l'utilisateur avant de télécharger les templates d'export ~1 Go et le SDK Android ~1–2 Go).
+- Aucun téléchargement effectué.

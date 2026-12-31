@@ -1,0 +1,108 @@
+# -*- coding: utf-8 -*-
+"""
+BOBO — Export des assets définitifs (sprites PNG) dans assets/ à partir de art.py.
+Tous les visuels ont été validés (designs 01 → 06 + logo A).
+Usage : python tools/gen_assets.py
+"""
+import os
+
+import art
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.abspath(os.path.join(BASE, "..", "assets"))
+TUILE = 64
+
+_compte = {"fichiers": 0}
+
+
+def _sauver(img, *parties):
+    chemin = os.path.join(ASSETS, *parties)
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    img.save(chemin)
+    _compte["fichiers"] += 1
+    return chemin
+
+
+def exporter_bobo():
+    """Bobo : 4 directions × 6 poses = 24 sprites 64 × 64."""
+    for direction in art.DIRECTIONS:
+        for pose in art.POSES:
+            _sauver(art.render_bobo(direction, pose, TUILE), "sprites", "bobo",
+                    f"bobo_{direction}_{pose}.png")
+
+
+def exporter_ennemis():
+    """Ennemis : 3 types × 2 images A/B = 6 sprites 64 × 64."""
+    for kind in art.ENEMY_KINDS:
+        for frame, suffixe in ((0, "a"), (1, "b")):
+            _sauver(art.render_enemy(kind, frame, TUILE), "sprites", "ennemis",
+                    f"{kind}_{suffixe}.png")
+
+
+def exporter_objets():
+    """Objets : cœurs, portail, pointes, laser, bloc, porte, levier (64 × 64)."""
+    o = ("sprites", "objets")
+    _sauver(art.render_core(0, TUILE), *o, "coeur_a.png")
+    _sauver(art.render_core(1, TUILE), *o, "coeur_b.png")
+    _sauver(art.render_exit("locked", 0, TUILE), *o, "portail_verrouille.png")
+    _sauver(art.render_exit("open", 0, TUILE), *o, "portail_ouvert_a.png")
+    _sauver(art.render_exit("open", 1, TUILE), *o, "portail_ouvert_b.png")
+    _sauver(art.render_spikes("repos", 0, TUILE), *o, "pointes_repos.png")
+    _sauver(art.render_spikes("alerte", 0, TUILE), *o, "pointes_alerte_a.png")
+    _sauver(art.render_spikes("alerte", 1, TUILE), *o, "pointes_alerte_b.png")
+    _sauver(art.render_spikes("sorti", 0, TUILE), *o, "pointes_sorti.png")
+    _sauver(art.render_laser(True, 0, TUILE), *o, "laser_allume_a.png")
+    _sauver(art.render_laser(True, 1, TUILE), *o, "laser_allume_b.png")
+    _sauver(art.render_laser(False, 0, TUILE), *o, "laser_eteint.png")
+    _sauver(art.render_block("h", TUILE), *o, "bloc_horizontal.png")
+    _sauver(art.render_block("v", TUILE), *o, "bloc_vertical.png")
+    _sauver(art.render_door(False, TUILE), *o, "porte_fermee.png")
+    _sauver(art.render_door(True, TUILE), *o, "porte_ouverte.png")
+    _sauver(art.render_lever(False, TUILE), *o, "levier_repos.png")
+    _sauver(art.render_lever(True, TUILE), *o, "levier_active.png")
+
+
+def exporter_tuiles():
+    """Décor : 5 sols + 4 murs (64 × 64)."""
+    for i in range(5):
+        _sauver(art.render_floor(i, TUILE), "sprites", "tuiles", f"sol_{i}.png")
+    for i in range(4):
+        _sauver(art.render_wall(i, TUILE), "sprites", "tuiles", f"mur_{i}.png")
+
+
+ICONES = ("vie_pleine", "vie_vide", "flash", "furtif", "coeur", "chrono", "pause", "cadenas",
+          "son", "son_off", "reglages", "langue", "plein_ecran", "retour")
+
+
+def exporter_ui():
+    """Logo (concept A), icône d'application et icônes du HUD."""
+    for nom in ICONES:
+        _sauver(art.render_icon(nom, 64), "ui", "icones", f"{nom}.png")
+    _sauver(art.render_logo_lockup(720, 210, "dark", True), "ui", "logo_sombre.png")
+    _sauver(art.render_logo_lockup(480, 130, "light", False), "ui", "logo_clair.png")
+    _sauver(art.render_logo_lockup(360, 92, "dark", False), "ui", "logo_compact.png")
+    _sauver(art.render_logo_symbol("A", 256, "color"), "ui", "logo_symbole.png")
+    _sauver(art.render_app_icon(512), "ui", "app_icon.png")
+    _sauver(art.render_app_icon(128), "ui", "icon.png")
+
+
+def exporter_fx():
+    """Textures d'effets (lumières radiales pour PointLight2D)."""
+    _sauver(art.render_light_texture(512, 1.15), "sprites", "fx", "lumiere_radiale.png")
+    _sauver(art.render_light_texture(256, 1.55), "sprites", "fx", "lumiere_flash.png")
+    _sauver(art.render_halo_alpha(512, 1.5), "sprites", "fx", "halo_alpha.png")
+    _sauver(art.render_vignette(512, 2.4), "sprites", "fx", "vignette.png")
+
+
+def main():
+    exporter_bobo()
+    exporter_ennemis()
+    exporter_objets()
+    exporter_tuiles()
+    exporter_ui()
+    exporter_fx()
+    print(f"Assets exportes : {_compte['fichiers']} fichiers PNG dans {ASSETS}")
+
+
+if __name__ == "__main__":
+    main()

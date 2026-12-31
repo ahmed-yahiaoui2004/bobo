@@ -1,0 +1,1009 @@
+extends Node2D
+## BOBO — chef d'orchestre : écrans (Titre, Sélection, Intro de monde, Jeu, Pause, Réglages, Résultats, Fin/Crédits),
+## progression et musiques.
+## Variables d'environnement (débogage / captures / autotests) :
+##   BOBO_CAPTURE=chemin.png         capture l'écran puis quitte
+##   BOBO_STAGE=1..15 (+ BOBO_SEED)  lance directement un stage officiel
+##   BOBO_ECRAN=titre|selection|intro|jeu|pause|reglages|reussi|echoue|credits|fin
+##   BOBO_TACTILE=1                  force les contrôles tactiles
+##   BOBO_FENETRE=720x1280           taille de fenêtre au démarrage (ex. « 720x1280 » pour tester le portrait)
+##   BOBO_LANGUE=fr|en               force la langue
+##   BOBO_PERF=1                     mesure des FPS (stage 3-5) + 20 changements de stage (fuites) puis quitte
+##   BOBO_AUTOTEST / _4 / _5 / _6    autotests fenêtre (J3 / J4 / J5 / J6)
+##   BOBO_AUTOTEST7                  autotest parcours des écrans (J7)
+
+const SaveScriptJ7 = preload("res://src/autoload/Save.gd")
+const BASE_PAYSAGE := Vector2i(1280, 720)
+const BASE_PORTRAIT := Vector2i(720, 1280)
+
+var _ecran: Control = null
+var _stage: Stage = null
+var _pause: EcranPause = null
+var _reglages: EcranReglages = null
+var _resultat: EcranResultat = null
+var _couche_overlays: CanvasLayer = null
+var _voile: ColorRect = null
+var _tween_voile: Tween = null
+var _reglages_depuis_pause := false
+var _index_courant := 0
+var _debug: Label = null
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_preparer_fenetre()
+	# Les overlays (pause, réglages, résultat) vivent au-dessus du HUD (CanvasLayer du stage, layer 1).
+	_couche_overlays = CanvasLayer.new()
+	_couche_overlays.name = "Overlays"
+	_couche_overlays.layer = 20
+	add_child(_couche_overlays)
+	# Voile de transition (fondu au noir) au-dessus de tout.
+	var couche_voile := CanvasLayer.new()
+	couche_voile.name = "Transitions"
+	couche_voile.layer = 30
+	add_child(couche_voile)
+	_voile = ColorRect.new()
+	_voile.name = "Voile"
+	_voile.color = Color(0.02, 0.03, 0.08, 1.0)
+	_voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	couche_voile.add_child(_voile)
+	_voile.size = get_viewport_rect().size
+	get_viewport().size_changed.connect(func(): _voile.size = get_viewport_rect().size)
+	if OS.get_environment("BOBO_PERF") != "":
+		_lancer_perf()
+		return
+	if OS.get_environment("BOBO_AUTOTEST7") != "":
+		_autotest_j7()
+		_capture_auto()
+		return
+	if _autotest_demande():
+		_lancer_autotest()
+		_capture_auto()
+		return
+	var ecran_env := OS.get_environment("BOBO_ECRAN")
+	var stage_env := OS.get_environment("BOBO_STAGE")
+	var graine := 0
+	if OS.get_environment("BOBO_SEED") != "":
+		graine = int(OS.get_environment("BOBO_SEED"))
+	if stage_env != "":
+		_demarrer_stage(clampi(int(stage_env) - 1, 0, Worlds.nombre_stages() - 1), graine)
+	elif ecran_env != "":
+		_debug_ecran(ecran_env)
+	else:
+		aller_titre()
+	_capture_auto()
+
+
+func _autotest_demande() -> bool:
+	for cle in ["BOBO_AUTOTEST", "BOBO_AUTOTEST4", "BOBO_AUTOTEST5", "BOBO_AUTOTEST6"]:
+		if OS.get_environment(cle) != "":
+			return true
+	return false
+
+
+# ---------------------------------------------------------------------------
+#  Fenêtre : taille de test + orientation (paysage 1280×720 / portrait 720×1280)
+# ---------------------------------------------------------------------------
+func _preparer_fenetre() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var f := OS.get_environment("BOBO_FENETRE").to_lower()
+	if f.find("x") > 0:
+		var m := f.split("x")
+		if m.size() == 2 and int(m[0]) > 0 and int(m[1]) > 0:
+			get_window().size = Vector2i(int(m[0]), int(m[1]))
+	get_window().size_changed.connect(_adapter_orientation)
+	_adapter_orientation()
+
+
+## Choisit la résolution de base (paysage 1280×720 ou portrait 720×1280) selon la forme de la fenêtre.
+## Le mode d'étirement « canvas_items / expand » étend ensuite le côté le plus long (ex. 720×1560 sur un
+## téléphone 20:9 en portrait) : les écrans se centrent sur la largeur et occupent la hauteur disponible.
+func _adapter_orientation() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var w := get_window()
+	if w == null:
+		return
+	var fen := w.size
+	var portrait := fen.y > fen.x
+	var cible := BASE_PORTRAIT if portrait else BASE_PAYSAGE
+	if w.content_scale_size != cible:
+		w.content_scale_size = cible
+
+
+func est_portrait() -> bool:
+	var r := get_viewport_rect().size
+	return r.y > r.x
+
+
+# ---------------------------------------------------------------------------
+#  Transitions (fondu au noir à chaque changement d'écran / de stage)
+# ---------------------------------------------------------------------------
+func _lancer_fondu() -> void:
+	if _voile == null:
+		return
+	if _tween_voile != null and _tween_voile.is_valid():
+		_tween_voile.kill()
+	_voile.size = get_viewport_rect().size
+	_voile.color = Color(0.02, 0.03, 0.08, 1.0)
+	_tween_voile = create_tween()
+	_tween_voile.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tween_voile.tween_property(_voile, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+# ---------------------------------------------------------------------------
+#  Navigation entre écrans
+# ---------------------------------------------------------------------------
+func _liberer_ecran() -> void:
+	if _ecran != null and is_instance_valid(_ecran):
+		_ecran.queue_free()
+	_ecran = null
+
+
+func _liberer_stage() -> void:
+	if _stage != null and is_instance_valid(_stage):
+		_stage.queue_free()
+	_stage = null
+	if _pause != null and is_instance_valid(_pause):
+		_pause.queue_free()
+	_pause = null
+	if _resultat != null and is_instance_valid(_resultat):
+		_resultat.queue_free()
+	_resultat = null
+	get_tree().paused = false
+
+
+func _montrer_ecran(ecran: Control) -> void:
+	_liberer_ecran()
+	ecran.process_mode = Node.PROCESS_MODE_ALWAYS
+	_ecran = ecran
+	add_child(ecran)
+	_lancer_fondu()
+
+
+func aller_titre() -> void:
+	_liberer_stage()
+	var e := EcranTitre.new()
+	e.jouer.connect(aller_selection)
+	e.reglages.connect(func(): ouvrir_reglages(false))
+	e.credits.connect(func(): afficher_credits(false))
+	e.quitter.connect(func(): get_tree().quit())
+	_montrer_ecran(e)
+	Audio.jouer_musique("musique_menu")
+
+
+func aller_selection() -> void:
+	_liberer_stage()
+	var e := EcranSelection.new()
+	e.stage_choisi.connect(_sur_stage_choisi)
+	e.retour.connect(aller_titre)
+	_montrer_ecran(e)
+	Audio.jouer_musique("musique_menu")
+
+
+func _sur_stage_choisi(index: int) -> void:
+	var st: Dictionary = Worlds.get_stage(index)
+	if int(st["numero"]) == 1:
+		_afficher_intro(int(st["monde"]))
+	else:
+		_demarrer_stage(index, 0)
+
+
+func _afficher_intro(monde_id: int) -> void:
+	var e := EcranIntroMonde.new()
+	e.monde_id = monde_id
+	e.continuer.connect(func(): _demarrer_stage(monde_id * 5, 0))
+	e.retour.connect(aller_selection)
+	_montrer_ecran(e)
+
+
+func _demarrer_stage(index: int, graine: int = 0) -> void:
+	_liberer_ecran()
+	_liberer_stage()
+	_index_courant = index
+	Game.index_stage_courant = index
+	var st: Dictionary = Worlds.get_stage(index)
+	_stage = Stage.new()
+	_stage.name = "Stage"
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_stage.config = Worlds.config_pour(index, graine)
+	_stage.stage_reussi.connect(_sur_reussi)
+	_stage.stage_echoue.connect(_sur_echoue)
+	_stage.pause_demandee.connect(ouvrir_pause)
+	add_child(_stage)
+	Audio.jouer_musique(str(Worlds.monde(int(st["monde"]))["musique"]))
+	_lancer_fondu()
+
+
+func _sur_reussi(temps: float, _coeurs: int) -> void:
+	if _resultat != null and is_instance_valid(_resultat):
+		return
+	var vies_restantes: int = _stage.vies if _stage != null else 0
+	var info: Dictionary = Game.enregistrer_victoire(_index_courant, temps, vies_restantes)
+	var r := EcranResultat.new()
+	r.reussi = true
+	r.infos = info
+	r.index = _index_courant
+	r.dernier = Game.index_suivant(_index_courant) < 0
+	r.vies_max = Stage.VIES_MAX
+	r.suivant.connect(_sur_resultat_suivant)
+	r.rejouer.connect(func(): _demarrer_stage(_index_courant, 0))
+	r.menu.connect(aller_selection)
+	_resultat = r
+	_couche_overlays.add_child(r)
+
+
+func _sur_resultat_suivant() -> void:
+	if Game.index_suivant(_index_courant) < 0:
+		afficher_credits(true)
+	else:
+		_demarrer_stage(_index_courant + 1, 0)
+
+
+func _sur_echoue() -> void:
+	if _resultat != null and is_instance_valid(_resultat):
+		return
+	var r := EcranResultat.new()
+	r.reussi = false
+	r.index = _index_courant
+	r.vies_max = Stage.VIES_MAX
+	r.infos = {"id": str(Worlds.get_stage(_index_courant)["id"]), "temps_ms": 0, "record": false, "record_ms": 0, "vies": 0}
+	r.reessayer.connect(func(): _demarrer_stage(_index_courant, 0))
+	r.menu.connect(aller_selection)
+	_resultat = r
+	_couche_overlays.add_child(r)
+
+
+# --- Pause -----------------------------------------------------------------
+func ouvrir_pause() -> void:
+	if _stage == null or not is_instance_valid(_stage) or _stage.etat != "jeu":
+		return
+	if _pause != null and is_instance_valid(_pause):
+		return
+	if _resultat != null and is_instance_valid(_resultat):
+		return
+	get_tree().paused = true
+	var p := EcranPause.new()
+	p.reprendre.connect(fermer_pause)
+	p.recommencer.connect(func(): fermer_pause(); _demarrer_stage(_index_courant, 0))
+	p.reglages.connect(func(): _reglages_depuis_pause = true; _pause.visible = false; ouvrir_reglages(true))
+	p.menu.connect(func(): fermer_pause(); aller_selection())
+	_pause = p
+	_couche_overlays.add_child(p)
+
+
+func fermer_pause() -> void:
+	if _pause != null and is_instance_valid(_pause):
+		_pause.queue_free()
+	_pause = null
+	get_tree().paused = false
+
+
+# --- Réglages --------------------------------------------------------------
+func ouvrir_reglages(depuis_pause: bool) -> void:
+	if _reglages != null and is_instance_valid(_reglages):
+		return
+	_reglages_depuis_pause = depuis_pause
+	var r := EcranReglages.new()
+	r.fermer.connect(fermer_reglages)
+	r.tout_rafraichir.connect(_rafraichir_ecrans)
+	_reglages = r
+	_couche_overlays.add_child(r)
+	_rafraichir_ecrans()
+
+
+func fermer_reglages() -> void:
+	if _reglages != null and is_instance_valid(_reglages):
+		_reglages.queue_free()
+	_reglages = null
+	if _reglages_depuis_pause and _pause != null and is_instance_valid(_pause):
+		_pause.visible = true
+	_reglages_depuis_pause = false
+	_rafraichir_ecrans()
+
+
+func _rafraichir_ecrans() -> void:
+	if _ecran != null and is_instance_valid(_ecran) and _ecran.has_method("_rafraichir_textes"):
+		_ecran._rafraichir_textes()
+	if _pause != null and is_instance_valid(_pause):
+		_pause._rafraichir_textes()
+	if _resultat != null and is_instance_valid(_resultat):
+		_resultat._rafraichir_textes()
+	if _reglages != null and is_instance_valid(_reglages):
+		_reglages._rafraichir_textes()
+
+
+# --- Fin / crédits ---------------------------------------------------------
+func afficher_credits(final: bool) -> void:
+	_liberer_stage()
+	var c := EcranCredits.new()
+	c.final = final
+	c.fermer.connect(aller_titre)
+	_montrer_ecran(c)
+	if final:
+		Audio.jouer_musique("musique_menu")
+
+
+# ---------------------------------------------------------------------------
+#  Débogage / captures / autotests
+# ---------------------------------------------------------------------------
+func _debug_ecran(nom: String) -> void:
+	await get_tree().process_frame
+	# Les captures de débogage travaillent sur une sauvegarde jetable (ne touchent pas user://save.json).
+	Save.chemin_fichier = "user://save_debug.json"
+	Save.donnees = Progression.donnees_par_defaut()
+	match nom:
+		"titre":
+			aller_titre()
+		"selection":
+			Save.donnees["stages_termines"] = ["1-1", "1-2", "1-3"]
+			Save.donnees["records"] = {"1-1": 18234, "1-2": 24110, "1-3": 31502}
+			aller_selection()
+		"intro":
+			_afficher_intro(1)
+		"jeu":
+			_demarrer_stage(4, 8)
+		"pause":
+			_demarrer_stage(4, 8)
+			await get_tree().create_timer(0.6).timeout
+			ouvrir_pause()
+		"reglages":
+			aller_titre()
+			await get_tree().process_frame
+			ouvrir_reglages(false)
+		"reussi":
+			Save.donnees["stages_termines"] = ["1-1", "1-2", "1-3", "1-4"]
+			Save.donnees["records"] = {"1-1": 18234, "1-2": 24110, "1-3": 31502, "1-4": 40120}
+			_demarrer_stage(4, 8)
+			await get_tree().create_timer(0.6).timeout
+			_sur_reussi(86.4, 4)
+		"echoue":
+			_demarrer_stage(4, 8)
+			await get_tree().create_timer(0.6).timeout
+			_sur_echoue()
+		"credits":
+			afficher_credits(false)
+		"fin":
+			Save.donnees["stages_termines"] = ["1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2",
+				"2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5"]
+			afficher_credits(true)
+
+
+func _capture_auto() -> void:
+	var chemin := OS.get_environment("BOBO_CAPTURE")
+	if chemin == "":
+		return
+	for i in 8:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(chemin)
+	print("Capture enregistree : ", chemin)
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------------------
+#  Test de performance (BOBO_PERF=1) : FPS sur le stage le plus lourd + fuites
+# ---------------------------------------------------------------------------
+func _lancer_perf() -> void:
+	Save.chemin_fichier = "user://save_perf.json"
+	Save.donnees = Progression.donnees_par_defaut()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# 1) FPS sur le stage le plus lourd : 3-5 (45×33, 6 cœurs, ennemis + renforts + tous les obstacles)
+	_demarrer_stage(14, 1234)
+	await get_tree().create_timer(1.2).timeout
+	var frames := 0
+	var dt_max := 0.0
+	var t0 := Time.get_ticks_usec()
+	var duree_us := 6_000_000
+	while Time.get_ticks_usec() - t0 < duree_us:
+		await get_tree().process_frame
+		frames += 1
+		dt_max = maxf(dt_max, get_process_delta_time())
+	var total := float(Time.get_ticks_usec() - t0) / 1_000_000.0
+	var fps := float(frames) / total
+	print("PERF stage 3-5 : %.1f FPS moyen · %.1f ms/frame · %d frames en %.2f s · pire frame %.1f ms" % [
+		fps, 1000.0 / maxf(fps, 0.001), frames, total, dt_max * 1000.0])
+	print("PERF stage 3-5 : ennemis=%d coeurs=%d taille=%s" % [_stage._ennemis.size(), _stage.coeurs_total, str(_stage.grille.largeur) + "x" + str(_stage.grille.hauteur)])
+
+	# 2) 20 changements de stage (les 15 stages + 5 rejoués) : nœuds, orphelins, mémoire
+	var n0: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var o0: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var m0: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	for i in 20:
+		_demarrer_stage(i % 15, 100 + i)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var n1: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	var o1: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var m1: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	print("PERF 20 changements de stage : noeuds %d -> %d · orphelins %d -> %d · memoire statique %.1f -> %.1f Mo (delta %.2f Mo)" % [
+		n0, n1, o0, o1, m0 / 1048576.0, m1 / 1048576.0, (m1 - m0) / 1048576.0])
+	# Encore 20 changements pour voir si la mémoire dérive linéairement
+	for i in 20:
+		_demarrer_stage(i % 15, 200 + i)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var m2: int = int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	var o2: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	print("PERF apres 40 changements de stage : orphelins %d · memoire statique %.1f Mo (delta %.2f Mo depuis 20)" % [
+		o2, m2 / 1048576.0, (m2 - m1) / 1048576.0])
+	DirAccess.remove_absolute("user://save_perf.json")
+	get_tree().quit(0)
+
+
+# ===========================================================================
+#  AUTOTESTS (fenêtre Godot) — J3, J4, J5, J6
+# ===========================================================================
+func _lancer_autotest() -> void:
+	_stage = Stage.new()
+	_stage.name = "Stage"
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_stage.config = _config_depuis_env()
+	add_child(_stage)
+	_ajouter_aide()
+	if OS.get_environment("BOBO_AUTOTEST6") != "":
+		_autotest_j6()
+	elif OS.get_environment("BOBO_AUTOTEST5") != "":
+		_autotest_j5()
+	elif OS.get_environment("BOBO_AUTOTEST4") != "":
+		_autotest_j4()
+	else:
+		_autotest()
+
+
+func _config_depuis_env() -> Dictionary:
+	var cfg := {"taille": Vector2i(21, 15), "coeurs": 3, "boucles": 0.04, "seed": 0,
+		"ennemis": {"patrouilleur": 2, "chasseur": 1, "gardien": 1},
+		"renforts": ["patrouilleur", "chasseur"],
+		"obstacles": {"pointes": 2, "lasers": 1, "blocs": 1, "portes": 1},
+		"coef_vitesse": 1.0}
+	var graine := OS.get_environment("BOBO_SEED")
+	if graine != "":
+		cfg["seed"] = int(graine)
+	var taille := OS.get_environment("BOBO_TAILLE")
+	if taille.find("x") > 0:
+		var morceaux := taille.split("x")
+		cfg["taille"] = Vector2i(int(morceaux[0]), int(morceaux[1]))
+	if OS.get_environment("BOBO_AUTOTEST") != "" or OS.get_environment("BOBO_AUTOTEST4") != "" \
+			or OS.get_environment("BOBO_AUTOTEST5") != "":
+		cfg["ennemis"] = {}
+		cfg["renforts"] = []
+		cfg["obstacles"] = {"pointes": 0, "lasers": 0, "blocs": 0, "portes": 0}
+	if OS.get_environment("BOBO_AUTOTEST5") != "":
+		cfg["taille"] = Vector2i(15, 11)
+		if graine == "":
+			cfg["seed"] = 8
+		cfg["ennemis"] = {"patrouilleur": 1, "chasseur": 1, "gardien": 1}
+		cfg["renforts"] = ["patrouilleur"]
+	if OS.get_environment("BOBO_AUTOTEST6") != "":
+		cfg["taille"] = Vector2i(25, 17)
+		if graine == "":
+			cfg["seed"] = 8
+		cfg["coeurs"] = 3
+		cfg["ennemis"] = {}
+		cfg["renforts"] = []
+		cfg["obstacles"] = {"pointes": 3, "lasers": 3, "blocs": 2, "portes": 2}
+	return cfg
+
+
+func _ajouter_aide() -> void:
+	var couche := CanvasLayer.new()
+	couche.name = "AideDebug"
+	add_child(couche)
+	_debug = Label.new()
+	_debug.position = Vector2(24, 104)
+	_debug.text = "AUTOTEST"
+	_debug.add_theme_color_override("font_color", Color(0.62, 0.72, 0.9))
+	_debug.add_theme_font_size_override("font_size", 14)
+	couche.add_child(_debug)
+
+
+# --- Autotest J3 : déplacement (tap-to-move A* + clavier) -------------------
+func _autotest() -> void:
+	await get_tree().process_frame
+	var bobo: Robot = _stage._bobo
+	var ok1 := false
+	var longueur := 0
+	var duree := 0.0
+	if bobo != null:
+		var chemin: Array[Vector2i] = Pathfinder.astar(_stage.grille, bobo.cellule, _stage.sortie)
+		longueur = chemin.size() - 1
+		bobo.suivre_chemin(chemin)
+		while bobo.cellule != _stage.sortie and duree < 90.0:
+			await get_tree().process_frame
+			duree += get_process_delta_time()
+		ok1 = bobo.cellule == _stage.sortie and longueur > 0
+	print("AUTOTEST 1 tap-to-move : %s (%d pas, %.2f s)" % ["OK" if ok1 else "ECHEC", longueur, duree])
+
+	var ok2 := false
+	if bobo != null:
+		var voisins: Array[Vector2i] = _stage.grille.voisins_ouverts(bobo.cellule)
+		if not voisins.is_empty():
+			var d: Vector2i = voisins[0] - bobo.cellule
+			var action := "move_right" if d.x > 0 else ("move_left" if d.x < 0 else ("move_down" if d.y > 0 else "move_up"))
+			var avant := bobo.cellule
+			Input.action_press(action)
+			var t := 0.0
+			while bobo.cellule == avant and t < 1.0:
+				await get_tree().process_frame
+				t += get_process_delta_time()
+			Input.action_release(action)
+			while bobo.en_mouvement:
+				await get_tree().process_frame
+			ok2 = bobo.cellule != avant and _stage.grille.est_ouvert(bobo.cellule)
+	print("AUTOTEST 2 clavier : %s (case %s)" % ["OK" if ok2 else "ECHEC", str(bobo.cellule) if bobo != null else "?"])
+	print("AUTOTEST RESULTAT : %s" % ("OK" if ok1 and ok2 else "ECHEC"))
+	get_tree().quit(0 if ok1 and ok2 else 1)
+
+
+# --- Autotest J4 : furtif, flash (recharge), cœurs, portail, sortie, vies/échec
+func _autotest_j4() -> void:
+	await get_tree().process_frame
+	var stage: Stage = _stage
+	var bobo: Robot = stage._bobo
+	var ok := true
+
+	var v0: float = bobo.vitesse_mult
+	stage._basculer_furtif()
+	var f1: bool = stage.furtif_actif and is_equal_approx(bobo.vitesse_mult, Stage.FURTIF_VITESSE)
+	stage._basculer_furtif()
+	var f2: bool = (not stage.furtif_actif) and is_equal_approx(bobo.vitesse_mult, v0)
+	print("AUTOTEST J4 furtif : %s" % ("OK" if f1 and f2 else "ECHEC"))
+	ok = ok and f1 and f2
+
+	stage._declencher_flash()
+	var fl1: bool = stage.flash_dispo == 0.0
+	await get_tree().create_timer(Stage.FLASH_RECHARGE + 0.4).timeout
+	var fl2: bool = stage.flash_dispo >= 1.0
+	print("AUTOTEST J4 flash : %s" % ("OK" if fl1 and fl2 else "ECHEC"))
+	ok = ok and fl1 and fl2
+
+	var garde := 0
+	while not stage.coeurs.is_empty() and garde < 8:
+		garde += 1
+		var cible: Vector2i = stage.coeurs[0]
+		var chemin: Array[Vector2i] = Pathfinder.astar(stage.grille, bobo.cellule, cible)
+		bobo.suivre_chemin(chemin)
+		var t := 0.0
+		while (bobo.cellule != cible or bobo.en_mouvement) and t < 40.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		await get_tree().process_frame
+	var collectes: int = stage.coeurs_total - stage.coeurs_restants
+	var portail_ouvert: bool = stage._portail.ouvert and stage.coeurs_restants == 0
+	print("AUTOTEST J4 coeurs : %s (%d/%d, portail ouvert=%s)" % ["OK" if portail_ouvert and collectes == stage.coeurs_total else "ECHEC",
+			collectes, stage.coeurs_total, str(portail_ouvert)])
+	ok = ok and portail_ouvert and collectes == stage.coeurs_total
+
+	var chemin2: Array[Vector2i] = Pathfinder.astar(stage.grille, bobo.cellule, stage.sortie)
+	bobo.suivre_chemin(chemin2)
+	var t2 := 0.0
+	while stage.etat == "jeu" and t2 < 60.0:
+		await get_tree().process_frame
+		t2 += get_process_delta_time()
+	var reussi: bool = stage.etat == "reussi"
+	print("AUTOTEST J4 sortie : %s (etat=%s, temps=%.2f s)" % ["OK" if reussi else "ECHEC", stage.etat, stage.temps])
+	ok = ok and reussi
+
+	stage.regenerer(77)
+	await get_tree().process_frame
+	for i in 3:
+		stage.invulnerable = 0.0
+		stage.blesser(Vector2i.ZERO)
+		await get_tree().process_frame
+	var echoue: bool = stage.vies == 0 and stage.etat == "echoue"
+	print("AUTOTEST J4 vies/echec : %s (vies=%d, etat=%s)" % ["OK" if echoue else "ECHEC", stage.vies, stage.etat])
+	ok = ok and echoue
+
+	print("AUTOTEST J4 RESULTAT : %s" % ("OK" if ok else "ECHEC"))
+	get_tree().quit(0 if ok else 1)
+
+
+# --- Autotest J5 : Patrouilleur, Chasseur, Gardien, Flash, escalade, contact
+func _autotest_j5() -> void:
+	await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	var stage: Stage = _stage
+	var bobo: Robot = stage._bobo
+	var ok := true
+
+	var pat: Sentinel = null
+	var chas: Chasseur = null
+	var gard: Gardien = null
+	for e in stage._ennemis:
+		if e is Patrouilleur and pat == null:
+			pat = e
+		elif e is Chasseur and chas == null:
+			chas = e
+		elif e is Gardien and gard == null:
+			gard = e
+
+	var g_ok: bool = gard != null and stage.grille.est_ouvert(gard.coeur_cellule) \
+			and Pathfinder.distance_manhattan(gard.cellule, gard.coeur_cellule) <= 4
+	print("AUTOTEST J5 gardien (presence + garde) : %s" % ("OK" if g_ok else "ECHEC"))
+	ok = ok and g_ok
+
+	var p_ok := pat != null
+	if pat != null:
+		var avant: Vector2i = pat.cellule
+		var t := 0.0
+		while pat.cellule == avant and t < 3.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		p_ok = pat.cellule != avant and stage.grille.est_ouvert(pat.cellule)
+	print("AUTOTEST J5 patrouilleur : %s" % ("OK" if p_ok else "ECHEC"))
+	ok = ok and p_ok
+
+	stage.invulnerable = 500.0
+	var c_ok := chas != null
+	if chas != null:
+		var cible: Vector2i = _case_proche_couloir(stage, chas.cellule, 2, 3)
+		_teleporter_bobo(bobo, cible)
+		var t := 0.0
+		while chas.etat != "poursuite" and t < 3.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		var detecte: bool = chas.etat == "poursuite"
+		stage._basculer_furtif()
+		var loin: Vector2i = _case_eloignee_de(stage, chas.cellule, 7)
+		_teleporter_bobo(bobo, loin)
+		var t2 := 0.0
+		while chas.etat == "poursuite" and t2 < 7.0:
+			await get_tree().process_frame
+			t2 += get_process_delta_time()
+		var abandon: bool = chas.etat == "patrouille"
+		stage._basculer_furtif()
+		c_ok = detecte and abandon
+		print("AUTOTEST J5 chasseur : %s (detecte=%s, abandon=%s en %.1f s)" % ["OK" if c_ok else "ECHEC", str(detecte), str(abandon), t2])
+	ok = ok and c_ok
+
+	var f_ok := false
+	if pat != null:
+		var couloir: Array[Vector2i] = _couloir_droit(stage, bobo.cellule, 3)
+		if couloir.size() >= 3:
+			pat.etourdi = 0.0
+			pat.en_mouvement = false
+			pat.precedente = Vector2i(-1, -1)
+			pat.cellule = couloir[1]
+			pat.position = Sentinel.centre_px(couloir[1])
+			stage.flash_dispo = 1.0
+			stage._declencher_flash()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			f_ok = pat.etourdi > 0.0 and pat.cellule == couloir[2]
+		print("AUTOTEST J5 flash : %s (etourdi=%.1f s, cellule=%s)" % ["OK" if f_ok else "ECHEC", pat.etourdi, str(pat.cellule)])
+	ok = ok and f_ok
+
+	var e_ok := false
+	if not stage.coeurs.is_empty():
+		var n_avant: int = stage._ennemis.size()
+		var v_avant: float = stage.vitesse_ennemis
+		var cible_coeur: Vector2i = stage.coeurs[0]
+		_teleporter_bobo(bobo, cible_coeur)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var n_apres: int = stage._ennemis.size()
+		if n_apres == n_avant + 1 and stage.vitesse_ennemis > v_avant:
+			var renfort: Sentinel = stage._ennemis[n_apres - 1]
+			var dist_bobo: Dictionary = Pathfinder.bfs_distances(stage.grille, bobo.cellule)
+			e_ok = dist_bobo.get(renfort.cellule, 0) >= 5
+		print("AUTOTEST J5 escalade : %s (ennemis %d -> %d, vitesse x%.2f)" % ["OK" if e_ok else "ECHEC", n_avant, n_apres, stage.vitesse_ennemis])
+	ok = ok and e_ok
+
+	stage.regenerer(77)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	bobo = stage._bobo
+	stage.invulnerable = 0.0
+	var proie: Sentinel = stage._ennemis[0]
+	bobo.arreter()
+	bobo.en_mouvement = false
+	bobo.cellule = proie.cellule
+	bobo.position = proie.position
+	var vies_avant: int = stage.vies
+	var t3 := 0.0
+	while stage.vies == vies_avant and t3 < 1.0:
+		await get_tree().process_frame
+		t3 += get_process_delta_time()
+	var contact_ok: bool = stage.vies == vies_avant - 1
+	print("AUTOTEST J5 contact : %s (vies %d -> %d)" % ["OK" if contact_ok else "ECHEC", vies_avant, stage.vies])
+	ok = ok and contact_ok
+
+	print("AUTOTEST J5 RESULTAT : %s" % ("OK" if ok else "ECHEC"))
+	get_tree().quit(0 if ok else 1)
+
+
+# --- Autotest J6 : pointes, laser, bloc mobile, porte + levier ---------------
+func _autotest_j6() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var stage: Stage = _stage
+	var ok := true
+	var essais := 0
+	while essais < 15 and (stage._pointes.is_empty() or stage._lasers.is_empty() or stage._blocs.is_empty() or stage._portes.is_empty()):
+		essais += 1
+		stage.regenerer(100 + essais)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var bobo: Robot = stage._bobo
+	stage.invulnerable = 400.0
+	print("AUTOTEST J6 obstacles places : pointes=%d lasers=%d blocs=%d portes=%d leviers=%d" % [
+		stage._pointes.size(), stage._lasers.size(), stage._blocs.size(), stage._portes.size(), stage._leviers.size()])
+
+	var s_ok := false
+	if not stage._pointes.is_empty():
+		var sp: Spikes = stage._pointes[0]
+		stage.invulnerable = 0.0
+		var garde := 0
+		while sp.etat != "sorti" and garde < 300:
+			await get_tree().process_frame
+			garde += 1
+		_teleporter_bobo(bobo, sp.cellule)
+		var v0: int = stage.vies
+		await get_tree().process_frame
+		await get_tree().process_frame
+		s_ok = stage.vies == v0 - 1
+		print("AUTOTEST J6 pointes : %s (etat=%s, vies %d -> %d)" % ["OK" if s_ok else "ECHEC", sp.etat, v0, stage.vies])
+	ok = ok and s_ok
+
+	var l_ok := false
+	if not stage._lasers.is_empty():
+		var la: Laser = stage._lasers[0]
+		stage.invulnerable = 0.0
+		var garde2 := 0
+		while not la.allume and garde2 < 300:
+			await get_tree().process_frame
+			garde2 += 1
+		_teleporter_bobo(bobo, la.cellule)
+		var v0: int = stage.vies
+		await get_tree().process_frame
+		await get_tree().process_frame
+		l_ok = stage.vies == v0 - 1
+		print("AUTOTEST J6 laser : %s (allume=%s, vies %d -> %d)" % ["OK" if l_ok else "ECHEC", str(la.allume), v0, stage.vies])
+	ok = ok and l_ok
+
+	var b_ok := false
+	if not stage._blocs.is_empty():
+		var mb: MovingBlock = stage._blocs[0]
+		var occ: Array[Vector2i] = mb.cases_occupees()
+		var bloque_ok := true
+		for c in occ:
+			if not stage.est_bloquee(c):
+				bloque_ok = false
+		var chemin_ok := true
+		var cellules: Array[Vector2i] = stage.grille.cellules_ouvertes()
+		var dep: Vector2i = cellules[0]
+		var arr: Vector2i = cellules[cellules.size() / 2]
+		var ch: Array[Vector2i] = Pathfinder.astar(stage.grille, dep, arr, stage.cases_bloquees())
+		for c in ch:
+			if stage.cases_bloquees().has(c):
+				chemin_ok = false
+		b_ok = bloque_ok and chemin_ok
+		print("AUTOTEST J6 bloc mobile : %s (cases bloquees=%s, A* evite=%s)" % ["OK" if b_ok else "ECHEC", str(bloque_ok), str(chemin_ok)])
+	ok = ok and b_ok
+
+	var p_ok := false
+	if not stage._portes.is_empty() and not stage._leviers.is_empty():
+		var porte: Door = stage._portes[0]
+		var lev: Lever = stage._leviers[0]
+		var fermee_bloquee: bool = not porte.ouverte and stage.est_bloquee(porte.cellule)
+		stage.invulnerable = 400.0
+		_teleporter_bobo(bobo, lev.cellule)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var ouverte: bool = porte.ouverte and not stage.est_bloquee(porte.cellule) and lev.actif
+		p_ok = fermee_bloquee and ouverte
+		print("AUTOTEST J6 porte + levier : %s (fermee bloquante=%s, levier ouvre=%s)" % ["OK" if p_ok else "ECHEC", str(fermee_bloquee), str(ouverte)])
+	ok = ok and p_ok
+
+	print("AUTOTEST J6 RESULTAT : %s" % ("OK" if ok else "ECHEC"))
+	get_tree().quit(0 if ok else 1)
+
+
+# --- Autotest J7 : parcours complet des écrans (titre → sélection → intro → jeu →
+#     pause → réglages → victoire → défaite → sélection → fin), langue, sauvegarde ---
+func _etat_ok(b: bool) -> String:
+	return "OK" if b else "ECHEC"
+
+
+func _autotest_j7() -> void:
+	await get_tree().process_frame
+	Save.chemin_fichier = "user://test_autotest7.json"
+	Save.donnees = Progression.donnees_par_defaut()
+	Game.charger_reglages()
+	var ok := true
+	var r := false
+
+	aller_titre()
+	await get_tree().process_frame
+	r = _ecran is EcranTitre and Audio.musique_en_cours() == "musique_menu"
+	print("AUTOTEST J7 titre : %s" % _etat_ok(r)); ok = ok and r
+
+	aller_selection()
+	await get_tree().process_frame
+	r = _ecran is EcranSelection and Game.stage_est_debloque(0) and not Game.stage_est_debloque(1) \
+		and not Game.stage_est_debloque(5) and not Game.stage_est_debloque(10)
+	print("AUTOTEST J7 selection (verrous initiaux) : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_stage_choisi(0)
+	await get_tree().process_frame
+	r = _ecran is EcranIntroMonde and (_ecran as EcranIntroMonde).monde_id == 0
+	print("AUTOTEST J7 intro monde 1 : %s" % _etat_ok(r)); ok = ok and r
+
+	_demarrer_stage(0, 8)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _stage != null and _stage.etat == "jeu" and int(_stage.config["seed"]) == 8 \
+		and Audio.musique_en_cours() == "musique_monde1"
+	print("AUTOTEST J7 lancement stage 1-1 : %s" % _etat_ok(r)); ok = ok and r
+
+	ouvrir_pause()
+	await get_tree().process_frame
+	r = get_tree().paused and _pause != null and _pause.visible and not _stage.can_process() and _pause.can_process()
+	print("AUTOTEST J7 pause (jeu fige) : %s" % _etat_ok(r)); ok = ok and r
+
+	_pause.reglages.emit()
+	await get_tree().process_frame
+	r = _reglages != null and not _pause.visible and get_tree().paused
+	print("AUTOTEST J7 reglages depuis pause : %s" % _etat_ok(r)); ok = ok and r
+
+	Game.definir_langue("en")
+	await get_tree().process_frame
+	var txt_en: bool = Loc.t("TITRE_JOUER") == "PLAY" and _reglages.visible
+	_rafraichir_ecrans()
+	Game.definir_langue("fr")
+	await get_tree().process_frame
+	r = txt_en and Loc.t("TITRE_JOUER") == "JOUER"
+	print("AUTOTEST J7 langue FR / EN : %s" % _etat_ok(r)); ok = ok and r
+
+	fermer_reglages()
+	await get_tree().process_frame
+	r = _reglages == null and _pause != null and _pause.visible and get_tree().paused
+	print("AUTOTEST J7 retour reglages -> pause : %s" % _etat_ok(r)); ok = ok and r
+
+	fermer_pause()
+	await get_tree().process_frame
+	r = _pause == null and not get_tree().paused and _stage.is_processing()
+	print("AUTOTEST J7 reprise du jeu : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_reussi(42.5, 3)
+	await get_tree().process_frame
+	r = _resultat != null and _resultat.reussi and _resultat.visible \
+		and Save.est_termine("1-1") and Save.record_ms("1-1") == 42500 and Game.stage_est_debloque(1) \
+		and bool(Game.dernier_resultat.get("record", false))
+	print("AUTOTEST J7 victoire 1-1 (record + deblocage 1-2) : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_resultat_suivant()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _stage != null and _index_courant == 1 and _resultat == null and _stage.etat == "jeu" \
+		and Audio.musique_en_cours() == "musique_monde1"
+	print("AUTOTEST J7 enchainement vers 1-2 : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_echoue()
+	await get_tree().process_frame
+	r = _resultat != null and not _resultat.reussi and _resultat.visible
+	print("AUTOTEST J7 ecran echec : %s" % _etat_ok(r)); ok = ok and r
+
+	_resultat.reessayer.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _resultat == null and _stage != null and _index_courant == 1 and _stage.etat == "jeu"
+	print("AUTOTEST J7 reessayer : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_echoue()
+	await get_tree().process_frame
+	_resultat.menu.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _ecran is EcranSelection and _stage == null and _resultat == null
+	print("AUTOTEST J7 retour selection : %s" % _etat_ok(r)); ok = ok and r
+
+	# 3 stages du monde 1 terminés → 2-1 doit s'ouvrir, pas 2-2
+	Save.enregistrer_resultat("1-2", 30.0)
+	Save.enregistrer_resultat("1-4", 30.0)
+	r = Game.stage_est_debloque(5) and not Game.stage_est_debloque(6) and not Game.stage_est_debloque(10)
+	print("AUTOTEST J7 3/5 ouvre le monde 2 (2-1 oui, 2-2 non) : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_stage_choisi(5)
+	await get_tree().process_frame
+	r = _ecran is EcranIntroMonde and (_ecran as EcranIntroMonde).monde_id == 1
+	print("AUTOTEST J7 intro monde 2 : %s" % _etat_ok(r)); ok = ok and r
+	(_ecran as EcranIntroMonde).continuer.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _stage != null and _index_courant == 5 and Audio.musique_en_cours() == "musique_monde2"
+	print("AUTOTEST J7 monde 2 (musique + stage 2-1) : %s" % _etat_ok(r)); ok = ok and r
+
+	_demarrer_stage(14, 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_sur_reussi(120.0, 2)
+	await get_tree().process_frame
+	r = _resultat != null and _resultat.dernier and _index_courant == 14
+	print("AUTOTEST J7 dernier stage 3-5 (bouton TERMINER) : %s" % _etat_ok(r)); ok = ok and r
+
+	_sur_resultat_suivant()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = _ecran is EcranCredits and (_ecran as EcranCredits).final and _stage == null
+	print("AUTOTEST J7 fin / credits : %s" % _etat_ok(r)); ok = ok and r
+
+	(_ecran as EcranCredits).fermer.emit()
+	await get_tree().process_frame
+	r = _ecran is EcranTitre
+	print("AUTOTEST J7 retour titre depuis credits : %s" % _etat_ok(r)); ok = ok and r
+
+	# sauvegarde relue depuis le disque
+	var save_relu = SaveScriptJ7.new()
+	save_relu.chemin_fichier = "user://test_autotest7.json"
+	save_relu.charger()
+	r = save_relu.est_termine("3-5") and save_relu.record_ms("1-1") == 42500 and save_relu.nb_termines() == 4
+	save_relu.free()
+	print("AUTOTEST J7 sauvegarde sur disque : %s" % _etat_ok(r)); ok = ok and r
+
+	DirAccess.remove_absolute("user://test_autotest7.json")
+	DirAccess.remove_absolute("user://test_autotest7.json.tmp")
+	print("AUTOTEST J7 RESULTAT : %s" % _etat_ok(ok))
+	get_tree().quit(0 if ok else 1)
+
+
+# --- Aides des autotests ----------------------------------------------------
+func _teleporter_bobo(bobo: Robot, c: Vector2i) -> void:
+	bobo.arreter()
+	bobo.en_mouvement = false
+	bobo.cellule = c
+	bobo.position = Robot.centre_px(c)
+
+
+func _couloir_droit(stage: Stage, depart: Vector2i, longueur: int) -> Array[Vector2i]:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var cells: Array[Vector2i] = []
+		var okk := true
+		for k in range(1, longueur + 1):
+			var c: Vector2i = depart + d * k
+			if not stage.grille.est_ouvert(c):
+				okk = false
+				break
+			cells.append(c)
+		if okk:
+			return cells
+	return []
+
+
+func _case_proche_couloir(stage: Stage, source: Vector2i, dmin: int, dmax: int) -> Vector2i:
+	var dist: Dictionary = Pathfinder.bfs_distances(stage.grille, source)
+	var cands: Array[Vector2i] = []
+	for c in dist.keys():
+		if dist[c] >= dmin and dist[c] <= dmax:
+			var man: int = Pathfinder.distance_manhattan(c, source)
+			if man <= 2 or Chasseur.ligne_de_vue(stage.grille, c, source):
+				cands.append(c)
+	if cands.is_empty():
+		for c in dist.keys():
+			if dist[c] >= dmin and dist[c] <= dmax:
+				cands.append(c)
+	return cands[0] if not cands.is_empty() else source
+
+
+func _case_eloignee_de(stage: Stage, source: Vector2i, dist_min: int) -> Vector2i:
+	var dist: Dictionary = Pathfinder.bfs_distances(stage.grille, source)
+	var meilleure := source
+	var dmax := -1
+	for c in dist.keys():
+		if dist[c] >= dist_min and dist[c] > dmax and not stage.coeurs.has(c) and c != stage.sortie:
+			dmax = dist[c]
+			meilleure = c
+	return meilleure
