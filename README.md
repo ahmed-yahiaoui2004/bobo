@@ -9,6 +9,19 @@
   15 labyrinthes générés aléatoirement · 3 mondes · 3 vies · Flash &amp; mode furtif
 </p>
 
+<p align="center">
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
+    <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-BOBO.exe%20%C2%B7%20Windows%2010%2F11%2064%20bits%20%C2%B7%20111%20Mo-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Télécharger BOBO.exe pour Windows">
+  </a>
+  &nbsp;
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
+    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20bient%C3%B4t-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk pour Android (bientôt)">
+  </a>
+</p>
+<p align="center">
+  <sub>Windows : clique sur le bouton pour télécharger l'exécutable autonome (release GitHub). Android : en préparation.</sub>
+</p>
+
 > 🇫🇷 **Français** ci-dessous · 🇬🇧 [English version](#-english) below.
 
 ---
@@ -77,9 +90,19 @@ Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / re
 
 ### Lancer le jeu
 
+<p>
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
+    <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-BOBO.exe%20%C2%B7%20Windows%20%C2%B7%20111%20Mo-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Télécharger BOBO.exe pour Windows">
+  </a>
+  &nbsp;
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
+    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20bient%C3%B4t-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk pour Android (bientôt)">
+  </a>
+</p>
+
 **Avec l'exécutable (aucune installation)**
-- **Windows** : [**BOBO.exe** — release v1.0](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) (64 bits, ~111 Mo, données du jeu embarquées dans l'exécutable). Le binaire est joint à la release GitHub car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git).
-- **Android** : `BOBO.apk` non construit à ce jour (nécessite le SDK Android ; best effort).
+- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
+- **Android** : `BOBO.apk` en préparation (nécessite le SDK Android ; best effort) — le bouton ci-dessus pointera vers l'APK dès sa publication.
 
 **Depuis les sources** (Godot **4.7.2** standard, sans C#) :
 
@@ -204,8 +227,18 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 
 ### Run it
 
-- **Windows**: [**BOBO.exe** — v1.0 release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) (standalone 64-bit build, ~111 MB, game data embedded). It is attached to the GitHub release because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored).
-- **Android**: `BOBO.apk` not built yet (requires the Android SDK; best effort).
+<p>
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
+    <img src="https://img.shields.io/badge/Download-BOBO.exe%20%C2%B7%20Windows%20%C2%B7%20111%20MB-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Download BOBO.exe for Windows">
+  </a>
+  &nbsp;
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
+    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20coming%20soon-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk for Android (coming soon)">
+  </a>
+</p>
+
+- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
+- **Android**: `BOBO.apk` in preparation (requires the Android SDK; best effort) — the button above will point to the APK once published.
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
 
