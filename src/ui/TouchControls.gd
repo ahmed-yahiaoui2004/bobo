@@ -1,6 +1,7 @@
 class_name TouchControls
 extends Control
-## Contrôles tactiles : joystick virtuel (moitié gauche) + bouton Flash (droite) + bouton Pause.
+## Contrôles tactiles : joystick virtuel à DROITE (déplacement uniquement, pas de tap-to-move)
+## + bouton Flash à GAUCHE + bouton Pause en haut à droite.
 ## Visible sur écran tactile (ou si la variable d'environnement BOBO_TACTILE est définie).
 
 signal flash_presse
@@ -28,10 +29,10 @@ func _ready() -> void:
 
 func _adapter() -> void:
 	size = get_viewport_rect().size
-	_origine = Vector2(140.0, size.y - 120.0)
+	_origine = Vector2(size.x - 140.0, size.y - 120.0)  # joystick à droite
 	if not _actif:
 		_knob = _origine
-	_flash = Vector2(size.x - 148.0, size.y - 122.0)
+	_flash = Vector2(148.0, size.y - 122.0)  # bouton Flash à gauche
 	_pause_pos = Vector2(size.x - 56.0, 36.0)
 	queue_redraw()
 
@@ -74,7 +75,8 @@ func _input(event: InputEvent) -> void:
 				flash_presse.emit()
 				get_viewport().set_input_as_handled()
 				return
-			if pos.x < size.x * 0.5 and pos.y > size.y * 0.35:
+			# zone du joystick : moitié DROITE de l'écran, sous le HUD
+			if pos.x > size.x * 0.5 and pos.y > size.y * 0.35:
 				_actif = true
 				_origine = pos
 				_knob = pos

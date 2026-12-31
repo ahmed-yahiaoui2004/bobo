@@ -831,6 +831,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if etat != "jeu":
 			return
+		# Sur mobile (contrôles tactiles visibles) : pas de tap-to-move, on se déplace uniquement au joystick.
+		if _tactile != null and _tactile.visible:
+			get_viewport().set_input_as_handled()
+			return
 		var monde: Vector2 = get_global_mouse_position()
 		var c := Vector2i(int(floor(monde.x / TAILLE_CASE)), int(floor(monde.y / TAILLE_CASE)))
 		if grille.est_ouvert(c) and not est_bloquee(c):

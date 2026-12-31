@@ -80,6 +80,8 @@ Les captures et tests de débogage utilisent une sauvegarde jetable (`user://sav
 
 Régressions : les 5 autotests ont été **tous rejoués après** l'ajout du polish (poussières, vignette, fondu, mode portrait), puis après le **retrait du mode furtif** (Session 23 : l'étape « furtif » de J4 est supprimée → J4 passe à 4/4 ; le test chasseur de J5 vérifie l'abandon sans furtif) → 100 % OK.
 
+**Version téléphone — Session 24 (demande utilisateur)** : en mode tactile, **plus de tap-to-move** (déplacement uniquement au **joystick virtuel**, désormais placé **à droite**), **bouton Flash à gauche** (`TouchControls.gd`), **HUD portrait** ramené à une barre compacte de 52 px avec vies, Flash, cœurs, chrono et pause (`Hud._dessiner_barre_portrait`) ; capture `docs/captures/j8_jeu_portrait.png` refaite depuis l'exe exporté.
+
 **Retrait du mode furtif (Session 23)** : à la demande de l'utilisateur, le mode furtif a été entièrement retiré du jeu (mécanique, touche Maj/F, bouton tactile, pose `stealth`, HUD « FURTIF », sons `furtif_on`/`furtif_off`, icône, sprites, clés de traduction, textes). Les captures et planches antérieures (J3–J8, designs, PDF du cahier de projet) restent des documents historiques et montrent encore l'ancien HUD.
 
 ## 5. Performance et fuites (`BOBO_PERF=1`)
@@ -104,7 +106,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 6. Écrans vérifiés (captures)
 
 - **Paysage 1280×720** : `j8_titre.png`, `j8_selection.png`, `j8_intro.png`, `j8_jeu.png`, `j8_pause.png`, `j8_reglages.png`, `j8_reussi.png`, `j8_echoue.png`, `j8_credits.png`, `j8_fin.png`
-- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD en 2 rangées (96 px de haut), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles (joystick, Flash, Pause)
+- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD portrait sur **une seule barre compacte de 52 px** comme en paysage (vies, jauge Flash, cœurs, chrono, pause — Session 24), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles : **bouton Flash à gauche, joystick à droite** (le tap-to-move est désactivé quand les contrôles tactiles sont affichés)
 - **Anglais** : `j7_titre_en.png`, `j7_selection_en.png`, `j7_reglages_en.png`
 - **Historique** : `j3_rendu.png`, `j4_rendu.png`, `j5_rendu.png`, `j6_stage_1-5.png`, `j6_stage_3-1.png`, `j7_*.png`
 
@@ -132,8 +134,8 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 |---|---|
 | Templates d'export officiels | `Godot_v4.7.2-stable_export_templates.tpz` (release GitHub `godotengine/godot-builds`, tag `4.7.2-stable`), **1 281 349 702 octets** ; SHA-512 calculé = `ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079` = **SHA-512 publié** (`SHA512-SUMS.txt`) ✔ |
 | Installation | `%APPDATA%\Godot\export_templates\4.7.2.stable\` : `version.txt`, `windows_release_x86_64.exe` (104,2 Mo), `windows_debug_x86_64.exe` (98,4 Mo) + consoles |
-| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,39 Mo** (116 798 424 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
-| Empreinte du build | SHA-256 `07da5ed8267c3080de863199826c63342e215bba4ca630bdaa13701db26390ed` |
+| Export | `--headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` → exit 0, `savepack` OK ; **111,39 Mo** (116 795 848 octets, rebuild du 31/12 après le correctif « clic sur le bouton Pause du HUD »), PCK embarqué (fichier unique), `locales/*.lang` inclus |
+| Empreinte du build | SHA-256 `2370a9779a60cad5bd80355580dccd8f0af3f376a30531129f0d29724c94454b` |
 | Lancement réel n°1 (titre, FR) | exit 0, capture `docs/captures/j9_exe_titre.png` ✔ |
 | Lancement réel n°2 (titre, EN) | exit 0, capture `docs/captures/j9_exe_titre_en.png` — « PLAY / SETTINGS / CREDITS / QUIT » : traductions embarquées ✔ |
 | Lancement réel n°3 (stage 1-1, graine 8) | exit 0, capture `docs/captures/j9_exe_jeu.png` — HUD, lanterne, 0/3 cœurs ✔ |
@@ -157,7 +159,7 @@ Remarques :
 | Templates Android | `android_debug.apk` (121,4 Mo) + `android_release.apk` (99,9 Mo) du pack officiel 4.7.2 |
 | Keystore de debug | `%APPDATA%\Godot\keystores\debug.keystore` (keytool, RSA 2048, alias `androiddebugkey`, mot de passe standard `android`), hors dépôt |
 | Réglages | `export/android/java_sdk_path` dans `editor_settings-4.7.tres` ; `textures/vram_compression/import_etc2_astc=true` dans `project.godot` (exigé par l'export Android) ; préset « Android » dans `export_presets.cfg` |
-| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,05 Mo** (65 068 388 octets, rebuild du 31/12 après correctif pause), SHA-256 `04ef391e50b668215eca12bc018cdfca4933d505fbcb89d114f665977b53f81e` |
+| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **62,05 Mo** (65 064 292 octets, rebuild du 31/12 après correctif pause), SHA-256 `a359198ca0bfccef355a3f7d050d790bd6202487df846480d33015091dfe14fb` |
 | Manifeste (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, versionName `1.0.0`, versionCode 1, targetSdk **36**, label `BOBO`, `native-code: arm64-v8a, armeabi-v7a`, écrans small → xlarge |
 | Signature (`apksigner verify`) | **v2 : oui, v3 : oui** ; certificat `CN=Android Debug, O=Android, C=US`, empreinte SHA-256 `826a213e16dae13deb89458ba6a2dc009a8870686f3f98fdacaea5224305083b` |
 | Contenu | `assets/locales/fr.lang` + `assets/locales/en.lang` présents, `assets/project.binary`, `assets/assets.sparsepck`, `lib/{arm64-v8a,armeabi-v7a}/libgodot_android.so` |
