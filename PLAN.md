@@ -7,9 +7,10 @@
 
 - **Dernière étape terminée** : **J9 — Windows + Android ✅ (best effort) + correctif Session 20** — templates officiels Godot 4.7.2 vérifiés SHA-512, **`builds/windows/BOBO.exe`** (111,42 Mo, autonome) testé en réel + autotest J7 complet dans l'exe (dont clic sur le bouton Pause) ; **`builds/android/BOBO.apk`** (62,09 Mo, arm64-v8a + armeabi-v7a, signé debug v2+v3, package `com.bobo.labyrinthe`, targetSdk 36) validé par `aapt2` + `apksigner` mais **pas testé sur appareil** ; les deux binaires (rebuilds après correctif pause) sont **assets de la release `v1.0`** (hors git)
 - **Étape en cours** : **J10 — Publication** : dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` (`main` + `dev`), `README.md` FR/EN avec **boutons de téléchargement générés** (pilule dégradée violet → magenta → orange, `assets/ui/boutons/`), release `v1.0` (BOBO.exe + BOBO.apk), `ghanouyns` a accepté l'invitation → collaborateur du dépôt (vérifié via l'API : collaborateurs = ahmed-yahiaoui2004, ghanouyns ; plus aucune invitation sans demande explicite — règle T10)
-- **Dernière mise à jour** : 31/12/2026 — Session 21
+- **Dernière mise à jour** : 31/12/2026 — Session 22
 - **État** : tous les jalons J0 → J10 sont terminés ; `ghanouyns` est collaborateur du dépôt (invitation acceptée)
-- **Session 21** : **curseur masqué pendant le jeu** (`MOUSE_MODE_HIDDEN`), il réapparaît dans la pause / réglages / résultats / écrans et disparaît de nouveau à la reprise ; **Échap (ou P)** ouvre le menu Pause ; autotest J7 → **24 étapes + résultat OK** ; les 2 binaires de la release `v1.0` ont été reconstruits et remplacés
+- **Session 21** : **curseur masqué pendant le jeu** (`MOUSE_MODE_HIDDEN`), il réapparaît dans la pause / réglages / résultats / écrans et disparaît de nouveau à la reprise ; autotest J7 → **23 étapes + résultat OK** ; les 2 binaires de la release `v1.0` reconstruits
+- **Session 22** : **le menu Pause s'ouvre avec la touche A du clavier** (demande utilisateur ; remplace Échap, qui n'ouvre plus la pause en jeu) — action `pause` = `[KEY_A, KEY_P]` + Start ; A ou Échap = retour/fermer dans les menus ; autotest J7 → **24 étapes + résultat OK** ; README/rapport/PLAN à jour ; rebuilds exe + apk republiés sur la release `v1.0`
 - **Reste à faire** : (option) tester l'APK sur un vrai téléphone ; (option) build Android « release » signé avec un keystore dédié au lieu du debug
 
 ---
