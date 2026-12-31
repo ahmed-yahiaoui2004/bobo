@@ -23,7 +23,7 @@
 - **T2 — Respecter le plan et le périmètre validés** : 15 stages (3 mondes × 5), 3 à 6 cœurs, 3 vies, Flash + mode furtif, pointes, lasers, blocs mobiles, portes + leviers, FR/EN, PC + Android, **pas de mode Laboratoire**, **pas d'étoiles**.
 - **T3 — Assets 100 % générés par scripts** (graphismes, logo, sons, musiques) : aucun fichier externe.
 - **T4 — Tester avant de dire « terminé »** : tests automatiques headless, captures d'écran, lancement réel des builds.
-- **T5 — Commits clairs et réguliers** sur le dépôt `bobo` à chaque jalon, avec un `README.md` à jour.
+- **T5 — Commits locaux clairs et réguliers** sur le dépôt `bobo` (un `README.md` à jour), **mais PUSH UNIQUEMENT avec l'acceptation explicite de l'utilisateur, après que TOUTES les modifications en cours sont terminées, en UN SEUL push groupé** (règle ajoutée le 31/12/2026, Session 25 : l'utilisateur a demandé « la prochaine fois push pas avant mon acceptation, pas avant qu'on termine toutes les modifications, pour que tu pushes tout en une seule fois »). En attendant : travail et commits en local uniquement ; ne jamais pousser de modifications intermédiaires non validées. De même pour les assets d'une release GitHub : ne les remplacer qu'avec l'accord de l'utilisateur.
 - **T6 — Demander l'autorisation** de l'utilisateur avant tout téléchargement lourd (templates d'export ~1 Go, SDK Android ~1-2 Go).
 - **T7 — Travailler uniquement dans le nouveau projet `bobo`** (dossier local ci-dessus, dépôt `ahmed-yahiaoui2004/bobo`).
 - **T8 — Code propre, commenté (en français) et extensible** : stages décrits par données, entités isolées dans des scripts séparés.
