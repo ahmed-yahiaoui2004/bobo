@@ -876,6 +876,16 @@ func _autotest_j7() -> void:
 	r = _curseur_attendu_ok(false)
 	print("AUTOTEST J7 curseur masque en jeu : %s" % _etat_ok(r)); ok = ok and r
 
+	# touche du menu : A (= action « pause ») ; Échap ne déclenche plus « pause »
+	var ev_a := InputEventKey.new()
+	ev_a.keycode = KEY_A
+	ev_a.pressed = true
+	var ev_esc := InputEventKey.new()
+	ev_esc.keycode = KEY_ESCAPE
+	ev_esc.pressed = true
+	r = InputMap.event_is_action(ev_a, "pause") and not InputMap.event_is_action(ev_esc, "pause")
+	print("AUTOTEST J7 touche A = pause (Echap retire) : %s" % _etat_ok(r)); ok = ok and r
+
 	# pause par clic sur la pastille ronde du HUD (haut droite).
 	# En headless les clics injectés ne sont pas distribués par le serveur d'affichage : on vérifie alors
 	# seulement la zone cliquable (_dans_bouton_pause) ; le clic complet est testé en fenêtré.

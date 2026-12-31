@@ -84,17 +84,17 @@ P = Patrouilleur · C = Chasseur · G = Gardien — paramètres dans `levels/wor
 | Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | Tap sur une case + joystick virtuel | Stick ou croix |
 | Flash | Espace ou E | Bouton Flash | A |
 | Mode furtif | Maj ou F | Bouton Furtif | X |
-| Pause | Échap ou P | Bouton Pause (en haut à droite) | Start |
+| Pause (menu) | **A** (ou P) | Bouton Pause (en haut à droite) | Start |
 
-Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / reprendre, **R** rejouer (écran de résultat).
+Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) retour / fermer dans les menus (sélection, intro, réglages, résultat, crédits), **R** rejouer (écran de résultat). En jeu, **Échap n'ouvre plus le menu** : c'est la touche **A** qui ouvre et referme la pause.
 
-**Pendant un stage, le curseur de la souris est masqué** : appuie sur **Échap** (ou P) pour ouvrir le menu Pause — le curseur réapparaît dans le menu pour cliquer (REPRENDRE, RECOMMENCER, RÉGLAGES, MENU PRINCIPAL) — puis il disparaît de nouveau quand tu reprends le jeu. Le rond ⏸ en haut à droite reste cliquable (tactile / souris).
+**Pendant un stage, le curseur de la souris est masqué** : appuie sur **A** (ou P) pour ouvrir le menu Pause — le curseur réapparaît dans le menu pour cliquer (REPRENDRE, RECOMMENCER, RÉGLAGES, MENU PRINCIPAL) — puis il disparaît de nouveau quand tu reprends le jeu. Le rond ⏸ en haut à droite reste cliquable (tactile / souris). *Clavier QWERTY : la touche A sert aussi à aller à gauche (WASD) — utilise P dans ce cas.*
 
 ### Lancer le jeu
 
 **Avec l'exécutable (aucune installation)** — boutons de téléchargement en haut de cette page.
-- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `160a65b798c6ea2f2c0a8617f5e8c46e5b6306c7e3646ba176c2256e99a73d77`.
-- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `757e744e0d0e8031768b513c9bd87cc1f8917961a8a7d3ba0acb2b0f5cf29f1e`.
+- **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `a4108456726439c9640e4740d36fbfe4ba166fb5817ed6d92389947e0ebb7e63`.
+- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `008644c05433fcb8ded11a4058eb70a183a3877cded1b8e22aebcadaa571832d`.
 - En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
 
 **Reconstruire le build Android** (templates Android 4.7.2 + SDK Android + JDK 17 installés, chemins renseignés dans les réglages de l'éditeur Godot, keystore de debug généré) :
@@ -222,16 +222,18 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 | Move | Click a tile (A\* path) · WASD / arrows | Tap a tile + virtual joystick | Stick / D-pad |
 | Flash | Space or E | Flash button | A |
 | Stealth | Shift or F | Stealth button | X |
-| Pause | Esc or P | Pause button (top right) | Start |
+| Pause (menu) | **A** (or P) | Pause button (top right) | Start |
+
+Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in menus (stage select, intro, settings, result, credits), **R** replay (result screen). In game, **Esc no longer opens the menu**: press **A** to open and close the pause. *QWERTY note: A is also move-left (WASD) — use P in that case.*
 
 ### Run it
 
-**While playing, the mouse cursor is hidden**: press **Esc** (or P) to open the Pause menu — the cursor comes back in the menu so you can click (RESUME, RESTART, SETTINGS, MAIN MENU) — and hides again when you resume. The ⏸ round button at the top right stays clickable (touch / mouse).
+**While playing, the mouse cursor is hidden**: press **A** (or P) to open the Pause menu — the cursor comes back in the menu so you can click (RESUME, RESTART, SETTINGS, MAIN MENU) — and hides again when you resume. The ⏸ round button at the top right stays clickable (touch / mouse).
 
 **Standalone downloads** — use the buttons at the top of this page.
 
-- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `160a65b798c6ea2f2c0a8617f5e8c46e5b6306c7e3646ba176c2256e99a73d77`.
-- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `757e744e0d0e8031768b513c9bd87cc1f8917961a8a7d3ba0acb2b0f5cf29f1e`.
+- **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `a4108456726439c9640e4740d36fbfe4ba166fb5817ed6d92389947e0ebb7e63`.
+- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `008644c05433fcb8ded11a4058eb70a183a3877cded1b8e22aebcadaa571832d`.
 - Rebuild the Android package (Android 4.7.2 templates + Android SDK + JDK 17 installed, paths set in Godot editor settings, debug keystore generated): `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" builds/android/BOBO.apk`.
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).

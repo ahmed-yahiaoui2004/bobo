@@ -78,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				reessayer.emit()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE:
+		elif event.keycode == KEY_A or event.keycode == KEY_ESCAPE:
 			Audio.jouer("retour")
 			menu.emit()
 			get_viewport().set_input_as_handled()
@@ -111,10 +111,10 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_CENTER, w, 17, Color(0.62, 0.70, 0.85))
 		draw_string(f, Vector2(0, py + 192), Loc.t("RES_VIES", [int(infos.get("vies", 0)), vies_max]),
 				HORIZONTAL_ALIGNMENT_CENTER, w, 17, Color(0.78, 0.84, 0.94))
-		draw_string(f, Vector2(0, py + 240), "Entrée : continuer  ·  R : rejouer  ·  Échap : menu" if Loc.langue == "fr" else "Enter: continue  ·  R: replay  ·  Esc: menu",
+		draw_string(f, Vector2(0, py + 240), "Entrée : continuer  ·  R : rejouer  ·  A : menu" if Loc.langue == "fr" else "Enter: continue  ·  R: replay  ·  A: menu",
 				HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.44, 0.52, 0.68))
 	else:
 		draw_string(f, Vector2(0, py + 80), Loc.t("RES_ECHEC_TITRE"), HORIZONTAL_ALIGNMENT_CENTER, w, 38, col)
 		draw_string(f, Vector2(0, py + 124), Loc.t("RES_ECHEC_SOUS"), HORIZONTAL_ALIGNMENT_CENTER, w, 19, Color(0.78, 0.84, 0.94))
-		draw_string(f, Vector2(0, py + 164), "Entrée : réessayer  ·  Échap : menu" if Loc.langue == "fr" else "Enter: retry  ·  Esc: menu",
+		draw_string(f, Vector2(0, py + 164), "Entrée : réessayer  ·  A : menu" if Loc.langue == "fr" else "Enter: retry  ·  A: menu",
 				HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.44, 0.52, 0.68))

@@ -39,7 +39,7 @@ func _adapter() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \
-			and (event.keycode == KEY_ESCAPE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+			and (event.keycode == KEY_A or event.keycode == KEY_ESCAPE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
 		Audio.jouer("retour")
 		fermer.emit()
 		get_viewport().set_input_as_handled()

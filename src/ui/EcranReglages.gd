@@ -97,7 +97,8 @@ func _action(id: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and (event.keycode == KEY_A or event.keycode == KEY_ESCAPE):
 		Audio.jouer("retour")
 		fermer.emit()
 		get_viewport().set_input_as_handled()
@@ -146,7 +147,7 @@ func _draw() -> void:
 		if i < LIGNES - 1:
 			draw_line(Vector2(x, yy + 30), Vector2(x + iw, yy + 30), Color(0.11, 0.2, 0.38), 1.0)
 
-	draw_string(f, Vector2(0, h - 14), "Échap : fermer" if Loc.langue == "fr" else "Esc: close", HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(0.38, 0.46, 0.62))
+	draw_string(f, Vector2(0, h - 14), "A ou Échap : fermer" if Loc.langue == "fr" else "A or Esc: close", HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color(0.38, 0.46, 0.62))
 
 
 func _pill(x: float, y: float, w: float, h: float, texte: String, survol: bool) -> void:
