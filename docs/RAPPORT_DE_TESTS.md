@@ -108,7 +108,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 6. Écrans vérifiés (captures)
 
 - **Paysage 1280×720** : `j8_titre.png`, `j8_selection.png`, `j8_intro.png`, `j8_jeu.png`, `j8_pause.png`, `j8_reglages.png`, `j8_reussi.png`, `j8_echoue.png`, `j8_credits.png`, `j8_fin.png`
-- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD portrait sur **une seule barre compacte de 52 px** comme en paysage (vies, jauge Flash, cœurs, chrono, pause — Session 24), sélection en 3 blocs de 5 cartes (largeur 720), commandes tactiles visibles : **bouton Flash à gauche, joystick à droite** (le tap-to-move est désactivé quand les contrôles tactiles sont affichés)
+- **Portrait 720×1280** : `j8_*_portrait.png` (les 10 mêmes écrans) — HUD portrait sur **une seule barre compacte de 52 px** comme en paysage (vies, jauge Flash, cœurs, chrono, pause — Session 24), **sélection des stages en 3 panneaux « monde »** empilés qui remplissent l'écran (en-tête couleur monde + description + 5 cartes hautes avec numéro, cœurs requis et état — Session 27), commandes tactiles : **joystick libre** (apparaît au toucher, double-tap = Flash)
 - **Anglais** : `j7_titre_en.png`, `j7_selection_en.png`, `j7_reglages_en.png`
 - **Historique** : `j3_rendu.png`, `j4_rendu.png`, `j5_rendu.png`, `j6_stage_1-5.png`, `j6_stage_3-1.png`, `j7_*.png`
 
