@@ -7,6 +7,7 @@ Usage : python tools/gen_assets.py
 import os
 
 import art
+import art_themes as at
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.abspath(os.path.join(BASE, "..", "assets"))
@@ -105,6 +106,30 @@ def exporter_fx():
     _sauver(art.render_vignette(512, 2.4), "sprites", "fx", "vignette.png")
 
 
+def exporter_themes():
+    """Ennemis & obstacles déclinés par monde (forêt / désert / volcan) — Sprites 64 × 64.
+    ennemis/<theme>/<kind>_{a,b}.png (3 × 3 × 2 = 18) + objets/<theme>/… (3 × 13 = 39)."""
+    for theme in at.THEMES_ORDER:
+        for kind in ("patrouilleur", "chasseur", "gardien"):
+            for frame, suffixe in ((0, "a"), (1, "b")):
+                _sauver(at.render_ennemi_theme(theme, kind, frame, TUILE), "sprites", "ennemis", theme,
+                        f"{kind}_{suffixe}.png")
+        o = ("sprites", "objets", theme)
+        _sauver(at.render_pointes_theme(theme, "repos", 0, TUILE), *o, "pointes_repos.png")
+        _sauver(at.render_pointes_theme(theme, "alerte", 0, TUILE), *o, "pointes_alerte_a.png")
+        _sauver(at.render_pointes_theme(theme, "alerte", 1, TUILE), *o, "pointes_alerte_b.png")
+        _sauver(at.render_pointes_theme(theme, "sorti", 0, TUILE), *o, "pointes_sorti.png")
+        _sauver(at.render_laser_theme(theme, True, 0, TUILE), *o, "laser_allume_a.png")
+        _sauver(at.render_laser_theme(theme, True, 1, TUILE), *o, "laser_allume_b.png")
+        _sauver(at.render_laser_theme(theme, False, 0, TUILE), *o, "laser_eteint.png")
+        _sauver(at.render_bloc_theme(theme, True, TUILE), *o, "bloc_horizontal.png")
+        _sauver(at.render_bloc_theme(theme, False, TUILE), *o, "bloc_vertical.png")
+        _sauver(at.render_porte_theme(theme, False, TUILE), *o, "porte_fermee.png")
+        _sauver(at.render_porte_theme(theme, True, TUILE), *o, "porte_ouverte.png")
+        _sauver(at.render_levier_theme(theme, False, TUILE), *o, "levier_repos.png")
+        _sauver(at.render_levier_theme(theme, True, TUILE), *o, "levier_active.png")
+
+
 def main():
     exporter_bobo()
     exporter_ennemis()
@@ -112,6 +137,7 @@ def main():
     exporter_tuiles()
     exporter_ui()
     exporter_fx()
+    exporter_themes()
     print(f"Assets exportes : {_compte['fichiers']} fichiers PNG dans {ASSETS}")
 
 

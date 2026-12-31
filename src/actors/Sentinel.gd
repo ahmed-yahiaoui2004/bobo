@@ -57,6 +57,12 @@ func _ready() -> void:
 func initialiser(p_stage: Stage, p_cellule: Vector2i, graine: int, avec_apparition: bool = false) -> void:
 	stage = p_stage
 	grille = p_stage.grille
+	# apparence adaptée au monde (forêt / désert / volcan) : sprites + couleur du halo
+	if _sprite != null:
+		_textures = [p_stage.texture_ennemi(type_ennemi + "_a"), p_stage.texture_ennemi(type_ennemi + "_b")]
+		_sprite.texture = _textures[0]
+	if _lumiere != null:
+		_lumiere.color = Stage.THEME_LUEURS.get(p_stage._theme, Color(1.0, 0.36, 0.76))
 	cellule = p_cellule
 	position = centre_px(cellule)
 	precedente = Vector2i(-1, -1)

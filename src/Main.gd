@@ -683,9 +683,45 @@ func _autotest_j5() -> void:
 		print("AUTOTEST J5 chasseur : %s (detecte=%s, abandon=%s en %.1f s)" % ["OK" if c_ok else "ECHEC", str(detecte), str(abandon), t2])
 	ok = ok and c_ok
 
+	# Chasseur : poursuit un bon moment (POURSUITE_MAX) puis lâche prise et se repose (REPOS) —
+	# « il suit mais pas toujours ». Pendant le repos, aucune détection même au contact.
+	var r_ok := false
+	if chas != null:
+		stage.invulnerable = 500.0
+		chas._repos = 0.0
+		var cible2: Vector2i = _case_proche_couloir(stage, chas.cellule, 2, 3)
+		_teleporter_bobo(bobo, cible2)
+		var t3 := 0.0
+		while chas.etat != "poursuite" and t3 < 3.0:
+			await get_tree().process_frame
+			t3 += get_process_delta_time()
+		var poursuit: bool = chas.etat == "poursuite"
+		chas._temps_poursuite = Chasseur.POURSUITE_MAX - 0.3
+		var t4 := 0.0
+		while chas.etat == "poursuite" and t4 < 2.0:
+			await get_tree().process_frame
+			t4 += get_process_delta_time()
+		var lache: bool = chas.etat == "patrouille" and chas.est_en_repos()
+		_teleporter_bobo(bobo, chas.cellule)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var aveugle: bool = (not chas.detecte_bobo()) and chas.etat == "patrouille"
+		chas._repos = 0.0
+		r_ok = poursuit and lache and aveugle
+		print("AUTOTEST J5 chasseur (poursuite max %.0f s puis repos %.0f s, aveugle au repos) : %s (poursuit=%s lache=%s aveugle=%s)" % [
+			Chasseur.POURSUITE_MAX, Chasseur.REPOS, "OK" if r_ok else "ECHEC", str(poursuit), str(lache), str(aveugle)])
+	ok = ok and r_ok
+
 	var f_ok := false
 	if pat != null:
 		var couloir: Array[Vector2i] = _couloir_droit(stage, bobo.cellule, 3)
+		if couloir.size() < 3:
+			# la position actuelle de Bobo n'a pas de couloir droit de 3 cases : on en cherche une
+			for cel in stage.grille.cellules_ouvertes():
+				if _couloir_droit(stage, cel, 3).size() >= 3:
+					_teleporter_bobo(bobo, cel)
+					couloir = _couloir_droit(stage, cel, 3)
+					break
 		if couloir.size() >= 3:
 			pat.etourdi = 0.0
 			pat.en_mouvement = false

@@ -42,6 +42,10 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, p_orientation: String, pha
 	cellule = p_cellule
 	orientation = p_orientation
 	position = Vector2(cellule.x * TAILLE_CASE + TAILLE_CASE * 0.5, cellule.y * TAILLE_CASE + TAILLE_CASE * 0.5)
+	if _sprite != null:
+		# apparence adaptée au monde (forêt / désert / volcan)
+		for nom in ["allume_a", "allume_b", "eteint"]:
+			_tex[nom] = p_stage.texture_objet("laser_" + nom)
 	if orientation == "v":
 		_sprite.rotation_degrees = 90.0
 	_t = fposmod(phase, duree_allume + duree_eteint)

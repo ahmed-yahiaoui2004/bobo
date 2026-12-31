@@ -32,6 +32,9 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, p_id: int, p_orientation: 
 	position = Vector2(cellule.x * TAILLE_CASE + TAILLE_CASE * 0.5, cellule.y * TAILLE_CASE + TAILLE_CASE * 0.5)
 	if orientation == "h":
 		_sprite.rotation_degrees = 90.0
+	# apparence adaptée au monde (forêt / désert / volcan)
+	_tex["fermee"] = p_stage.texture_objet("porte_fermee")
+	_tex["ouverte"] = p_stage.texture_objet("porte_ouverte")
 	ouverte = false
 	_sprite.texture = _tex["fermee"]
 

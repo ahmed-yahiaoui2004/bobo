@@ -27,6 +27,9 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, p_id: int) -> void:
 	cellule = p_cellule
 	identifiant = p_id
 	position = Vector2(cellule.x * TAILLE_CASE + TAILLE_CASE * 0.5, cellule.y * TAILLE_CASE + TAILLE_CASE * 0.5)
+	# apparence adaptée au monde (forêt / désert / volcan)
+	_tex["repos"] = p_stage.texture_objet("levier_repos")
+	_tex["active"] = p_stage.texture_objet("levier_active")
 	actif = false
 	_sprite.texture = _tex["repos"]
 

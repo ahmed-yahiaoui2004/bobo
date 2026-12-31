@@ -74,7 +74,7 @@ Les captures et tests de débogage utilisent une sauvegarde jetable (`user://sav
 |---|---|---|
 | **J3** (2/2) | tap-to-move, clavier | chemin A\* suivi jusqu'à la sortie (38 pas) ; déplacement clavier d'une case vers un voisin ouvert |
 | **J4** (4/4) | flash, cœurs, portail, sortie, vies/échec | flash : recharge complète après 4 s ; 3/3 cœurs → portail ouvert ; sortie → `etat = reussi` ; 3 blessures → 0 vie, `etat = echoue` |
-| **J5** (6/6) | gardien, patrouilleur, chasseur, flash, escalade, contact | gardien présent et à ≤ 4 cases de son cœur ; patrouilleur se déplace sur des cases ouvertes ; chasseur détecte puis **abandonne en 3,1 s** une fois Bobo éloigné hors de vue (BFS ≥ 7) ; flash étourdit 3,0 s et repousse d'une case ; escalade : 3 → 4 ennemis, vitesse ×1,08, renfort à ≥ 5 cases ; contact : 3 → 2 vies |
+| **J5** (7/7) | gardien, patrouilleur, chasseur (poursuite 7 s max + repos 5 s), flash, escalade, contact | gardien présent et à ≤ 4 cases de son cœur ; patrouilleur se déplace sur des cases ouvertes ; chasseur détecte puis **abandonne en 3,0 s** une fois Bobo éloigné hors de vue (BFS ≥ 7) ; **poursuite limitée à 7 s** puis abandon et **repos de 5 s** (aucune détection pendant le repos) ; flash étourdit 3,0 s et repousse d'une case ; escalade : 3 → 4 ennemis, vitesse ×1,08, renfort à ≥ 5 cases ; contact : 3 → 2 vies |
 | **J6** (4/4) | pointes, laser, bloc mobile, porte + levier | 3 pointes, 3 lasers, 2 blocs, 2 portes, 2 leviers placés ; pointes sorties → −1 vie ; laser allumé → −1 vie ; bloc : cases bloquées et A\* qui les évite ; porte fermée bloquante → levier → porte ouverte et franchissable |
 | **J7** (24/24) | écrans, pause (clic HUD + touche), curseur, langue, victoire, échec, 3/5, fin, sauvegarde | titre (musique menu) → sélection (1-1 ouvert, 1-2 / 2-1 / 3-1 verrouillés) → intro monde 1 → stage 1-1 (seed 8, musique monde 1) → pause (jeu figé, overlay actif) → réglages depuis la pause → bascule FR/EN → retour pause → reprise → victoire 42,5 s (record 42 500 ms, 1-2 débloqué, « nouveau record ») → enchaînement 1-2 → écran échec → réessayer → échec → menu → sélection → 3/5 : 2-1 ouvert, 2-2 et 3-1 verrouillés → intro monde 2 → 2-1 (musique monde 2) → 3-5 (dernier stage, bouton TERMINER) → écran fin/crédits → retour titre → sauvegarde relue sur disque (4 stages terminés, record conservé) |
 
@@ -128,7 +128,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 8. Chiffres du projet (au 31/12/2026)
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
-- 107 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/` et **27 tuiles d'environnement** : forêt / désert / volcan × 9), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`)
+- 164 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons, **27 tuiles d'environnement** et **57 sprites d'ennemis/obstacles thématisés par monde** : 18 ennemis + 39 obstacles), 26 WAV (22 SFX + 4 musiques, `tools/gen_audio.py`)
 - 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
 

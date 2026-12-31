@@ -34,7 +34,8 @@ func initialiser(p_stage: Stage, p_cases: Array, phase: float = 0.0) -> void:
 	if cases.size() < 2:
 		return
 	var horizontal: bool = cases[0].y == cases[1].y
-	_sprite.texture = load("res://assets/sprites/objets/bloc_%s.png" % ("horizontal" if horizontal else "vertical"))
+	# apparence adaptée au monde (forêt / désert / volcan)
+	_sprite.texture = p_stage.texture_objet("bloc_%s" % ("horizontal" if horizontal else "vertical"))
 	_index = 0
 	_sens = 1
 	_cible = 1

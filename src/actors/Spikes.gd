@@ -30,6 +30,10 @@ func initialiser(p_stage: Stage, p_cellule: Vector2i, phase: float) -> void:
 	stage = p_stage
 	cellule = p_cellule
 	position = Vector2(cellule.x * TAILLE_CASE + TAILLE_CASE * 0.5, cellule.y * TAILLE_CASE + TAILLE_CASE * 0.5)
+	if _sprite != null:
+		# apparence adaptée au monde (forêt / désert / volcan)
+		for nom in ["repos", "alerte_a", "alerte_b", "sorti"]:
+			_tex[nom] = p_stage.texture_objet("pointes_" + nom)
 	_t = fposmod(phase, _cycle())
 	_appliquer()
 

@@ -82,6 +82,12 @@ const AMBIANCES_MONDES := {
 	"desert": Color(0.17, 0.11, 0.22),  # nuit prune (désert)
 	"volcan": Color(0.20, 0.10, 0.11),  # nuit rouge-sombre (volcan)
 }
+# halo des ennemis (couleur du liseré de leur monde)
+const THEME_LUEURS := {
+	"foret": Color(0.34, 0.84, 0.54),
+	"desert": Color(1.0, 0.43, 0.67),
+	"volcan": Color(1.0, 0.52, 0.24),
+}
 var _theme := "foret"
 var _tex_sol: Array[Texture2D] = []
 var _tex_mur: Array[Texture2D] = []
@@ -136,6 +142,22 @@ func _charger_textures(p_theme: String) -> void:
 	_tex_mur.clear()
 	for t2 in _cache_tuiles[p_theme]["mur"]:
 		_tex_mur.append(t2)
+
+
+## Texture d'objet du monde courant (assets/sprites/objets/<theme>/<nom>.png), repli sur la version de base.
+func texture_objet(nom: String) -> Texture2D:
+	var chemin := "res://assets/sprites/objets/%s/%s.png" % [_theme, nom]
+	if ResourceLoader.exists(chemin):
+		return load(chemin)
+	return load("res://assets/sprites/objets/%s.png" % nom)
+
+
+## Texture d'ennemi du monde courant (assets/sprites/ennemis/<theme>/<fichier>.png), repli sur la version de base.
+func texture_ennemi(fichier: String) -> Texture2D:
+	var chemin := "res://assets/sprites/ennemis/%s/%s.png" % [_theme, fichier]
+	if ResourceLoader.exists(chemin):
+		return load(chemin)
+	return load("res://assets/sprites/ennemis/%s.png" % fichier)
 
 
 ## Construit (ou reconstruit) le labyrinthe du stage. config : taille, coeurs, boucles, seed, monde.
