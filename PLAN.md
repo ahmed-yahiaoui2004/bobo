@@ -5,11 +5,11 @@
 
 ## Où j'en suis
 
-- **Dernière étape terminée** : **J9 — Windows ✅** — templates officiels Godot 4.7.2 téléchargés (1 281 349 702 octets, **SHA-512 vérifié**) et installés, `export_presets.cfg`, **`builds/windows/BOBO.exe` (111,01 Mo, autonome, PCK embarqué)** testé en réel (FR, EN, jeu : exit 0) et **autotest J7 22/22 OK dans l'exécutable exporté** ; exe publié en **asset de la release GitHub `v1.0`** (111 Mo > limite git de 100 Mo/fichier, donc hors git) ; J8 terminé (portrait, polish, perf 60 FPS, 20 captures, rapport)
-- **Étape en cours** : **J10 — Publication** (dépôt `https://github.com/ahmed-yahiaoui2004/bobo` public créé, `main` + `dev` poussés, `README.md` FR/EN, release `v1.0` avec `BOBO.exe`) ; **J9 Android non commencé** : SDK Android (~1–2 Go) **non autorisé** à ce stade
-- **Reste à faire** : demander l'accord pour le SDK Android (facultatif, best effort) → `BOBO.apk` · récapitulatif final
-- **Dernière mise à jour** : 31/12/2026 — Session 18
-- **Prochaine action** : publier la release `v1.0` avec `BOBO.exe`, pousser les mises à jour (`README`, `PLAN`, `RAPPORT_DE_TESTS`), puis demander à l'utilisateur s'il veut tenter le build Android (SDK ~1–2 Go)
+- **Dernière étape terminée** : **J9 — Windows + Android ✅ (best effort)** — templates officiels Godot 4.7.2 vérifiés SHA-512, **`builds/windows/BOBO.exe`** (111,01 Mo, autonome) testé en réel + autotest J7 22/22 dans l'exe ; **`builds/android/BOBO.apk`** (61,98 Mo, arm64-v8a + armeabi-v7a, signé debug v2+v3, package `com.bobo.labyrinthe`, targetSdk 36) validé par `aapt2` + `apksigner` mais **pas testé sur appareil** ; les deux binaires sont **assets de la release `v1.0`** (hors git)
+- **Étape en cours** : **J10 — Publication** : dépôt public `https://github.com/ahmed-yahiaoui2004/bobo` (`main` + `dev`), `README.md` FR/EN avec **boutons de téléchargement générés** (pilule dégradée violet → magenta → orange, `assets/ui/boutons/`), release `v1.0` (BOBO.exe + BOBO.apk), invitation `ghanouyns` en attente (laissée à la demande de l'utilisateur, plus aucune invitation sans demande explicite — règle T10)
+- **Reste à faire** : récapitulatif final · (option) test de l'APK sur un vrai téléphone
+- **Dernière mise à jour** : 31/12/2026 — Session 19
+- **Prochaine action** : pousser les mises à jour (README boutons, APK, docs), publier `BOBO.apk` dans la release `v1.0`, vérifier la release, puis récapitulatif final
 
 ---
 
@@ -212,9 +212,9 @@
 - [x] Télécharger les templates officiels Godot 4.7.2 dans `.downloads/` + vérifier le hash — `Godot_v4.7.2-stable_export_templates.tpz`, 1 281 349 702 octets, **SHA-512 vérifié** = `ca4d71c4…ccb84079` (celui publié dans `SHA512-SUMS.txt` de la release officielle `godotengine/godot-builds` 4.7.2-stable) ; téléchargement en 3 morceaux (2 coupures réseau, reprise `curl -C -`) ; templates x86_64 Windows installés dans `%APPDATA%\Godot\export_templates\4.7.2.stable\`
 - [x] Rédiger `export_presets.cfg` — préset « Windows Desktop » x86_64, PCK embarqué, `include_filter="locales/*.lang"`, `modify_resources=false` (préset Android à ajouter si le SDK est autorisé)
 - [x] Build `builds/windows/BOBO.exe` + test de lancement réel — **111,01 Mo** (116 402 080 octets), SHA-256 `b6a30ec5…ce5c4` ; 3 lancements réels (titre FR, titre EN → traductions embarquées OK, stage 1-1) : exit 0, captures `docs/captures/j9_exe_*.png` ; **autotest J7 dans l'exe exporté (`BOBO.exe --headless`) : 22/22 OK**, exit 0 ; publié en **asset de la release GitHub `v1.0`** (hors git : 111 Mo > 100 Mo)
-- [ ] Demander l'autorisation pour le SDK Android (~1-2 Go) — **pas encore demandée / pas autorisée**
-- [ ] Installer SDK Android + JDK dans un dossier dédié (hors dépôt), keystore dans `.secrets/`
-- [ ] Build `builds/android/BOBO.apk` + validation (signature, manifeste) — best effort
+- [x] Demander l'autorisation pour le SDK Android (~1-2 Go) — accord utilisateur Session 18 (« oui telecharger »)
+- [x] Installer SDK Android + JDK dans un dossier dédié (hors dépôt), keystore hors dépôt — **JDK 17 Temurin 17.0.21.1+2** dans `%LOCALAPPDATA%\bobo-tools\jdk-17\` (zip vérifié SHA-256), **SDK Android** dans `%LOCALAPPDATA%\Android\Sdk\` (cmdline-tools 24.0 + platform-tools 37.0.3 + build-tools 36.0.0 + platforms/android-36), keystore de **debug** `debug.keystore` dans `%APPDATA%\Godot\keystores\` (emplacement par défaut Godot, hors dépôt, mot de passe standard « android ») ; réglages éditeur `export/android/java_sdk_path` renseigné ; `import_etc2_astc=true` ajouté dans `project.godot` (exigé par l'export Android)
+- [x] Build `builds/android/BOBO.apk` + validation (signature, manifeste) — **best effort OK** : `--export-debug "Android"` → **61,98 Mo** (64 987 008 octets), SHA-256 `db606319…1776` ; `aapt2` : package `com.bobo.labyrinthe`, versionName 1.0.0, versionCode 1, targetSdk 36, label BOBO, natifs arm64-v8a + armeabi-v7a ; `apksigner verify` : **v2 + v3 OK** (certificat CN=Android Debug, SHA-256 826a213e…083b) ; `assets/locales/fr.lang` + `en.lang` embarqués ; **APK signé debug non testé sur téléphone/émulateur** ; publié en asset de la release `v1.0`
 
 ## J10 — Publication
 
@@ -382,3 +382,11 @@
 - `BOBO.exe` (111 Mo) dépasse la limite GitHub de 100 Mo par fichier → **pas commité** : ajouté à `.gitignore` (`builds/windows/*.exe`, `*.pck`, `builds/android/*.apk`, `*.aab`) et **publié comme asset de la release GitHub `v1.0`** ; README FR/EN mis à jour (lien release + commande d'export).
 - `docs/RAPPORT_DE_TESTS.md` : section « Build Windows (J9) » ajoutée.
 - **J9 Windows terminé.** Android : en attente de l'accord de l'utilisateur pour le SDK (~1–2 Go).
+
+### 31/12/2026 — Session 19 — J9 Android (APK) + boutons de téléchargement
+- **Outils Android (hors dépôt)** : JDK 17 Temurin `17.0.21.1+2` (zip 182,3 Mo, **SHA-256 vérifié** = `eafba094…8c87` publié par Adoptium) dans `%LOCALAPPDATA%\bobo-tools\jdk-17\` ; command-line tools Google 24.0 (`commandlinetools-win-17093898_latest.zip`, 141,5 Mo) dans `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\` ; paquets `platform-tools` 37.0.3, `build-tools/36.0.0`, `platforms/android-36` installés (le nouveau sdkmanager attend `build-tools/36.0.0` avec slash, pas `build-tools;36.0.0`). Templates Android du pack 4.7.2 installés. Keystore de debug créé au chemin par défaut Godot (`%APPDATA%\Godot\keystores\debug.keystore`, keytool, alias androiddebugkey). `export/android/java_sdk_path` renseigné dans `editor_settings-4.7.tres`.
+- **Export Android** : préset `Android` ajouté dans `export_presets.cfg` (package `com.bobo.labyrinthe`, arm64-v8a + armeabi-v7a, `use_gradle_build=false`, `include_filter="locales/*.lang"`). Premier échec : compression ETC2/ASTC requise → `textures/vram_compression/import_etc2_astc=true` ajouté dans `project.godot` + réimport. `--export-debug "Android"` → **`builds/android/BOBO.apk` 61,98 Mo** (64 987 008 octets, SHA-256 `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776`) + `.idsig` (ignoré).
+- **Validation APK** : `aapt2 dump badging` → package `com.bobo.labyrinthe` v1.0.0 (code 1), targetSdk 36, label BOBO, natifs arm64-v8a + armeabi-v7a, icônes adaptatives ; `apksigner verify` → **v2 + v3 valides**, certificat `CN=Android Debug, O=Android, C=US` (SHA-256 `826a213e…083b`) ; contenu : `assets/locales/{fr,en}.lang` présents, `lib/*/libgodot_android.so`. **Non testé sur téléphone ni émulateur** (aucun appareil disponible) — limite signalée.
+- **Boutons de téléchargement (identité BOBO)** : `tools/art.py` → `render_bouton_telecharger(texte, sous_titre, …)` (pilule dégradée violet → magenta → orange, reflet, liseré, pastille sombre + icône flèche/bac dégradée) ; `tools/gen_assets.py` → `assets/ui/boutons/bouton_telecharger_{windows,android}_{fr,en}.png` (85 PNG au total). README FR/EN : les badges shields.io sont remplacés par ces boutons (liens `releases/latest/download/BOBO.exe` et `releases/latest/download/BOBO.apk`) en haut de page + section « Lancer le jeu » ; instructions de reconstruction Android ajoutées.
+- **Publication** : `BOBO.apk` envoyé dans la release `v1.0`, notes de release mises à jour (Windows + Android), `.gitignore` complété (`*.idsig`), docs (README, PLAN, RAPPORT, rapport de tests).
+- **J9 terminé (Windows testé en réel ; Android best effort, validé statiquement).** Plus aucun gros téléchargement en cours.

@@ -11,15 +11,15 @@
 
 <p align="center">
   <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
-    <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-BOBO.exe%20%C2%B7%20Windows%2010%2F11%2064%20bits%20%C2%B7%20111%20Mo-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Télécharger BOBO.exe pour Windows">
+    <img src="assets/ui/boutons/bouton_telecharger_windows_fr.png" width="320" alt="Télécharger BOBO.exe pour Windows (111 Mo)">
   </a>
-  &nbsp;
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
-    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20bient%C3%B4t-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk pour Android (bientôt)">
+  &nbsp;&nbsp;
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk">
+    <img src="assets/ui/boutons/bouton_telecharger_android_fr.png" width="320" alt="Télécharger BOBO.apk pour Android">
   </a>
 </p>
 <p align="center">
-  <sub>Windows : clique sur le bouton pour télécharger l'exécutable autonome (release GitHub). Android : en préparation.</sub>
+  <sub>Boutons générés par <code>tools/gen_assets.py</code> · Windows : exécutable autonome 64 bits (~111 Mo) · Android : APK (~62 Mo, signé avec la clé de debug)</sub>
 </p>
 
 > 🇫🇷 **Français** ci-dessous · 🇬🇧 [English version](#-english) below.
@@ -92,17 +92,24 @@ Raccourcis des écrans : **Entrée** valider / continuer, **Échap** retour / re
 
 <p>
   <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
-    <img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-BOBO.exe%20%C2%B7%20Windows%20%C2%B7%20111%20Mo-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Télécharger BOBO.exe pour Windows">
+    <img src="assets/ui/boutons/bouton_telecharger_windows_fr.png" width="300" alt="Télécharger BOBO.exe pour Windows">
   </a>
   &nbsp;
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
-    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20bient%C3%B4t-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk pour Android (bientôt)">
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk">
+    <img src="assets/ui/boutons/bouton_telecharger_android_fr.png" width="300" alt="Télécharger BOBO.apk pour Android">
   </a>
 </p>
 
 **Avec l'exécutable (aucune installation)**
 - **Windows 10/11 64 bits** : [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (~111 Mo, données du jeu embarquées dans l'exécutable) — double-clic, aucune installation. Le binaire est joint à la [release GitHub](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) car il dépasse la limite de 100 Mo par fichier de git ; en local il est généré dans `builds/windows/BOBO.exe` (ignoré par git). SHA-256 : `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
-- **Android** : `BOBO.apk` en préparation (nécessite le SDK Android ; best effort) — le bouton ci-dessus pointera vers l'APK dès sa publication.
+- **Android** : [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 Mo, architectures arm64-v8a + armeabi-v7a, Android 7+). APK **signé avec la clé de debug** (v2 + v3) : pour l'installer sur un téléphone, autoriser « installer des applications inconnues » pour le gestionnaire de fichiers / navigateur. SHA-256 : `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776`.
+- En local, les binaires sont générés dans `builds/windows/BOBO.exe` et `builds/android/BOBO.apk` (ignorés par git).
+
+**Reconstruire le build Android** (templates Android 4.7.2 + SDK Android + JDK 17 installés, chemins renseignés dans les réglages de l'éditeur Godot, keystore de debug généré) :
+
+```powershell
+& $gc --headless --path . --export-debug "Android" builds/android/BOBO.apk
+```
 
 **Depuis les sources** (Godot **4.7.2** standard, sans C#) :
 
@@ -169,7 +176,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 - **Ajouter un ennemi** : un script dans `src/actors/` qui hérite de `Sentinel.gd` (`_choisir_destination`, `_au_contact`…), puis le déclarer dans `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **Ajouter un obstacle** : un script dans `src/actors/` (référence `stage`, case, méthode `cases_bloquees()` éventuelle), le placer dans `StagePlan.gd` et l'instancier dans `Stage._construire_obstacles`.
 - **Ajouter une langue** : dupliquer `locales/fr.lang` → `locales/xx.lang`, traduire, ajouter le code dans `Loc.LANGUES` et le libellé dans `EcranReglages`.
-- **Régénérer les assets** : `python tools/gen_assets.py` (81 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
+- **Régénérer les assets** : `python tools/gen_assets.py` (85 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
 
 ### Documentation
 
@@ -229,16 +236,17 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 
 <p>
   <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe">
-    <img src="https://img.shields.io/badge/Download-BOBO.exe%20%C2%B7%20Windows%20%C2%B7%20111%20MB-FFC857?style=for-the-badge&amp;labelColor=0B1230&amp;logo=windows&amp;logoColor=white" alt="Download BOBO.exe for Windows">
+    <img src="assets/ui/boutons/bouton_telecharger_windows_en.png" width="300" alt="Download BOBO.exe for Windows">
   </a>
   &nbsp;
-  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest">
-    <img src="https://img.shields.io/badge/Android-BOBO.apk%20%C2%B7%20coming%20soon-3DDC84?style=for-the-badge&amp;labelColor=0B1230&amp;logo=android&amp;logoColor=white" alt="BOBO.apk for Android (coming soon)">
+  <a href="https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk">
+    <img src="assets/ui/boutons/bouton_telecharger_android_en.png" width="300" alt="Download BOBO.apk for Android">
   </a>
 </p>
 
 - **Windows 10/11 64-bit**: [**BOBO.exe**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.exe) (standalone, ~111 MB, game data embedded) — double-click, nothing to install. It is attached to the [GitHub release](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest) because it exceeds git's 100 MB per-file limit; locally it is produced as `builds/windows/BOBO.exe` (git-ignored). SHA-256: `b6a30ec5a019b846f00df1987b05d98623c8782e6d7926a9070a533af55ce5c4`.
-- **Android**: `BOBO.apk` in preparation (requires the Android SDK; best effort) — the button above will point to the APK once published.
+- **Android**: [**BOBO.apk**](https://github.com/ahmed-yahiaoui2004/bobo/releases/latest/download/BOBO.apk) (~62 MB, arm64-v8a + armeabi-v7a). The APK is **signed with the debug key** (v2 + v3): allow "install unknown apps" on your phone to install it. SHA-256: `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776`.
+- Rebuild the Android package (Android 4.7.2 templates + Android SDK + JDK 17 installed, paths set in Godot editor settings, debug keystore generated): `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" builds/android/BOBO.apk`.
 - **From source** (Godot **4.7.2** standard, no C#): open the editor and press F5, or `Godot_v4.7.2-stable_win64.exe --path .`.
 - **Rebuild the Windows executable**: `Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Windows Desktop" builds/windows/BOBO.exe` (official 4.7.2 export templates required).
 
@@ -256,7 +264,7 @@ Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flas
 - **New enemy**: subclass `Sentinel.gd` in `src/actors/`, register it in `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **New hazard**: script in `src/actors/`, placement in `StagePlan.gd`, instantiation in `Stage._construire_obstacles`.
 - **New language**: copy `locales/fr.lang` → `locales/xx.lang`, translate, add the code to `Loc.LANGUES`.
-- **Regenerate assets**: `python tools/gen_assets.py` (81 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF).
+- **Regenerate assets**: `python tools/gen_assets.py` (85 PNG), `python tools/gen_audio.py` (28 WAV), `python tools/gen_doc.py` (PDF).
 
 ### Credits
 

@@ -84,6 +84,12 @@ def exporter_ui():
     _sauver(art.render_logo_symbol("A", 256, "color"), "ui", "logo_symbole.png")
     _sauver(art.render_app_icon(512), "ui", "app_icon.png")
     _sauver(art.render_app_icon(128), "ui", "icon.png")
+    # boutons de téléchargement (README / releases) — identité BOBO : pilule dégradée + icône
+    b = "boutons"
+    _sauver(art.render_bouton_telecharger("TÉLÉCHARGER", "WINDOWS · 111 MO"), "ui", b, "bouton_telecharger_windows_fr.png")
+    _sauver(art.render_bouton_telecharger("DOWNLOAD", "WINDOWS · 111 MB"), "ui", b, "bouton_telecharger_windows_en.png")
+    _sauver(art.render_bouton_telecharger("TÉLÉCHARGER", "ANDROID · APK"), "ui", b, "bouton_telecharger_android_fr.png")
+    _sauver(art.render_bouton_telecharger("DOWNLOAD", "ANDROID · APK"), "ui", b, "bouton_telecharger_android_en.png")
 
 
 def exporter_fx():

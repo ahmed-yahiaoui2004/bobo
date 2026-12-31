@@ -17,8 +17,10 @@
 | Captures — tous les écrans, paysage + portrait | automatique | **20 captures J8** (`docs/captures/j8_*.png`) |
 | Build Windows `BOBO.exe` (J9) — export officiel + lancements réels | exécutable exporté | **111,01 Mo**, FR / EN / jeu : exit 0 (captures `j9_exe_*.png`) |
 | Build Windows `BOBO.exe` — autotest J7 dans l'exécutable exporté | `BOBO.exe --headless` | **22 / 22 OK**, exit 0 |
+| Build Android `BOBO.apk` (J9) — export, manifeste, signature | `aapt2` / `apksigner` | **61,98 Mo**, v2 + v3 valides, package `com.bobo.labyrinthe` — **non exécuté sur appareil** |
 
 Tous les tests passent. Aucun échec, aucun avertissement de script, aucune fuite détectée.
+**Réserve Android** : l'APK est validé statiquement (manifeste, signature, contenu, locales embarquées) mais n'a pas pu être lancé sur un téléphone ou un émulateur (aucun appareil disponible sur cette machine).
 
 ## 2. Environnement et commandes
 
@@ -118,7 +120,7 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 ## 8. Chiffres du projet (au 31/12/2026)
 
 - 40 scripts GDScript (~5 100 lignes) dans `src/`, `levels/`, `tests/`
-- 81 PNG d'assets générés par scripts (`tools/gen_assets.py`), 28 WAV (24 SFX + 4 musiques, `tools/gen_audio.py`)
+- 85 PNG d'assets générés par scripts (`tools/gen_assets.py`, dont 4 boutons de téléchargement `assets/ui/boutons/`), 28 WAV (24 SFX + 4 musiques, `tools/gen_audio.py`)
 - 8 planches de design validées (`docs/designs/`), 41 captures (`docs/captures/`)
 - 15 stages (3 mondes × 5), 3 ennemis + escalade, 4 types d'obstacles, 3 vies, 3–6 cœurs par stage
 
@@ -139,4 +141,23 @@ Conclusion : 60 FPS tenus sur le stage le plus lourd dans les deux orientations,
 Remarques :
 - Les captures automatiques (`BOBO_CAPTURE`) et toute écriture de fichier dans un build exporté doivent utiliser un **chemin absolu** (un chemin relatif pointe vers le dossier de l'exe, pas vers le dépôt).
 - À la fermeture, l'exe exporté affiche les mêmes messages que l'éditeur en fin de partie (`2 ObjectDB instances were leaked` / `1 resource still in use`) : ils concernent des ressources encore référencées à l'instant du `quit()` et n'ont aucun effet sur le jeu ni sur les sauvegardes.
-- **Android non construit** : le SDK Android + JDK (~1–2 Go) n'a pas été autorisé ; procédure : créer un préset « Android » dans `export_presets.cfg`, installer SDK + JDK dans un dossier hors dépôt, keystore dans `.secrets/`, `--export-release "Android" builds/android/BOBO.apk`.
+### 9.1 Android (`builds/android/BOBO.apk`) — best effort
+
+| Étape | Résultat |
+|---|---|
+| JDK 17 (Temurin 17.0.21.1+2, Adoptium) | zip 182,3 Mo, **SHA-256 vérifié** (`eafba094…8c87`), extrait dans `%LOCALAPPDATA%\bobo-tools\jdk-17\` |
+| Android command-line tools 24.0 (Google) | `commandlinetools-win-17093898_latest.zip` (141,5 Mo), extrait dans `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\` |
+| Paquets SDK | `platform-tools` 37.0.3, `build-tools/36.0.0` (56 Mo), `platforms/android-36` (62,8 Mo) — installés via `sdkmanager` |
+| Templates Android | `android_debug.apk` (121,4 Mo) + `android_release.apk` (99,9 Mo) du pack officiel 4.7.2 |
+| Keystore de debug | `%APPDATA%\Godot\keystores\debug.keystore` (keytool, RSA 2048, alias `androiddebugkey`, mot de passe standard `android`), hors dépôt |
+| Réglages | `export/android/java_sdk_path` dans `editor_settings-4.7.tres` ; `textures/vram_compression/import_etc2_astc=true` dans `project.godot` (exigé par l'export Android) ; préset « Android » dans `export_presets.cfg` |
+| Export | `--headless --path . --export-debug "Android" builds/android/BOBO.apk` → exit 0 (alignement + signature + vérification par `apksigner`) ; **61,98 Mo** (64 987 008 octets), SHA-256 `db606319541bf22bc84023c234ff54beaed33d2be079a3b828e6fead0baa1776` |
+| Manifeste (`aapt2 dump badging`) | package `com.bobo.labyrinthe`, versionName `1.0.0`, versionCode 1, targetSdk **36**, label `BOBO`, `native-code: arm64-v8a, armeabi-v7a`, écrans small → xlarge |
+| Signature (`apksigner verify`) | **v2 : oui, v3 : oui** ; certificat `CN=Android Debug, O=Android, C=US`, empreinte SHA-256 `826a213e16dae13deb89458ba6a2dc009a8870686f3f98fdacaea5224305083b` |
+| Contenu | `assets/locales/fr.lang` + `assets/locales/en.lang` présents, `assets/project.binary`, `assets/assets.sparsepck`, `lib/{arm64-v8a,armeabi-v7a}/libgodot_android.so` |
+| Publication | asset de la release GitHub `v1.0` : `https://github.com/ahmed-yahiaoui2004/bobo/releases/download/v1.0/BOBO.apk` |
+
+Limites Android (honnêtes) :
+- **Aucun lancement réel** : l'APK n'a pas été installé sur un téléphone ni sur un émulateur (pas d'appareil connecté, pas d'émulateur installé). Les tests de jeu (autotests J3–J7, 2 237 vérifications) ont été exécutés sur PC ; le comportement tactile/portrait a été vérifié visuellement en fenêtre 720×1280.
+- L'APK est **signé avec la clé de debug** (pas de keystore de release) : installable en activant « sources inconnues », mais pas publiable sur le Play Store en l'état.
+- Le build est en mode **debug** (template `android_debug.apk`, ~62 Mo) ; un build release signé nécessiterait un keystore de release (à générer dans un dossier hors dépôt ou `.secrets/`).

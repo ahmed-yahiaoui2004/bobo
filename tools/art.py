@@ -1350,6 +1350,82 @@ def render_halo_alpha(size=512, power=1.6):
     return img
 
 
+def render_bouton_telecharger(texte="TÉLÉCHARGER", sous_titre="WINDOWS · 111 MO", width=620, height=118,
+                              couleurs=None, desactive=False):
+    """Bouton « pilule » de téléchargement (identité BOBO) : dégradé violet → magenta → orange, texte sombre
+    et pastille avec icône de téléchargement à droite. Rendu ×3 puis réduit (bords lisses)."""
+    S = 3
+    W, H = width * S, height * S
+    if couleurs is None:
+        if desactive:
+            couleurs = [(84, 96, 130), (120, 108, 150), (168, 128, 140)]
+        else:
+            couleurs = [(110, 75, 255), (224, 51, 154), (255, 138, 61)]
+    navy = (20, 16, 58, 255)
+    # bande dégradée à 3 arrêts, étirée ensuite sur toute la hauteur
+    bande = Image.new("RGB", (W, 1))
+    for x in range(W):
+        t = x / max(1, W - 1)
+        if t < 0.5:
+            c0, c1, u = couleurs[0], couleurs[1], t / 0.5
+        else:
+            c0, c1, u = couleurs[1], couleurs[2], (t - 0.5) / 0.5
+        bande.putpixel((x, 0), tuple(int(c0[i] + (c1[i] - c0[i]) * u) for i in range(3)))
+    grad = bande.resize((W, H))
+
+    rayon = H // 2
+    masque = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(masque).rounded_rectangle([0, 0, W - 1, H - 1], radius=rayon, fill=255)
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    canvas.paste(grad, (0, 0), masque)
+
+    # reflet supérieur (« verre »)
+    reflet = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(reflet).rounded_rectangle([int(W * 0.02), int(H * 0.06), int(W * 0.98), int(H * 0.44)],
+                                             radius=int(H * 0.19), fill=(255, 255, 255, 30))
+    reflet.putalpha(Image.composite(reflet.getchannel("A"), Image.new("L", (W, H), 0), masque))
+    canvas = Image.alpha_composite(canvas, reflet)
+
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle([S, S, W - 1 - S, H - 1 - S], radius=rayon - S,
+                        outline=(255, 255, 255, 64), width=int(2 * S))
+
+    # textes (gras, bleu nuit)
+    f_main = _police("segoeuib.ttf", int(H * 0.30))
+    f_sub = _police("segoeuib.ttf", int(H * 0.145))
+    x_txt = int(H * 0.46)
+    d.text((x_txt, int(H * 0.385)), texte, font=f_main, fill=navy, anchor="lm")
+    d.text((x_txt + int(S * 1.5), int(H * 0.69)), sous_titre, font=f_sub, fill=(20, 16, 58, 225), anchor="lm")
+
+    # pastille sombre + icône de téléchargement (flèche + bac), dégradée elle aussi
+    cx, cy = W - int(H * 0.52), H // 2
+    r = int(H * 0.35)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(27, 23, 70, 255),
+              outline=(255, 255, 255, 56), width=int(1.6 * S))
+    icone = Image.new("L", (W, H), 0)
+    di = ImageDraw.Draw(icone)
+
+    def trait(points, largeur):
+        di.line(points, fill=255, width=largeur, joint="curve")
+        for (px_, py_) in points:
+            di.ellipse([px_ - largeur / 2, py_ - largeur / 2, px_ + largeur / 2, py_ + largeur / 2], fill=255)
+
+    u = H / 118.0
+    # flèche vers le bas : hampe + pointe en V (traits fins, bouts arrondis)
+    w_f = int(4.6 * u)
+    trait([(cx, cy - int(23 * u)), (cx, cy + int(8 * u))], w_f)
+    trait([(cx - int(10 * u), cy - int(2 * u)), (cx, cy + int(8.5 * u)), (cx + int(10 * u), cy - int(2 * u))], w_f)
+    # bac en U, détaché de la pointe
+    w_b = int(4.6 * u)
+    trait([(cx - int(15 * u), cy + int(17 * u)), (cx - int(15 * u), cy + int(24 * u)),
+           (cx + int(15 * u), cy + int(24 * u)), (cx + int(15 * u), cy + int(17 * u))], w_b)
+    calque = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    calque.paste(grad, (0, 0), icone)
+    canvas = Image.alpha_composite(canvas, calque)
+
+    return canvas.resize((width, height), Image.LANCZOS)
+
+
 if __name__ == "__main__":
     # test rapide : planche de contrôle 4 × 6
     sheet = Image.new("RGBA", (4 * 72, 6 * 72), (7, 11, 28, 255))

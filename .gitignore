@@ -15,6 +15,7 @@ __pycache__/
 builds/windows/*.exe
 builds/windows/*.pck
 builds/android/*.apk
+builds/android/*.idsig
 builds/android/*.aab
 
 # Divers
