@@ -628,6 +628,10 @@ func _reussir() -> void:
 	if etat != "jeu":
 		return
 	etat = "reussi"
+	# Contrôles tactiles masqués : sinon TouchControls._input avalerait les clics sur les boutons
+	# de l'écran « Mission accomplie » (SUIVANT / REJOUER / MENU).
+	if _tactile != null:
+		_tactile.visible = false
 	_bobo.arreter()
 	_bobo.bloque = true
 	_bobo.effacer_direction()
@@ -644,6 +648,9 @@ func _echouer() -> void:
 	if etat != "jeu":
 		return
 	etat = "echoue"
+	# Contrôles tactiles masqués : les clics doivent atteindre les boutons « Éclipse totale ».
+	if _tactile != null:
+		_tactile.visible = false
 	_bobo.arreter()
 	_bobo.bloque = true
 	_bobo.effacer_direction()

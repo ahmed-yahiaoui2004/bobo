@@ -227,9 +227,16 @@ func _demarrer_stage(index: int, graine: int = 0) -> void:
 	_lancer_fondu()
 
 
+## Masque les contrôles tactiles du stage (sinon ils interceptent les clics destinés à l'écran de résultat).
+func _masquer_tactile_stage() -> void:
+	if _stage != null and is_instance_valid(_stage) and _stage._tactile != null:
+		_stage._tactile.visible = false
+
+
 func _sur_reussi(temps: float, _coeurs: int) -> void:
 	if _resultat != null and is_instance_valid(_resultat):
 		return
+	_masquer_tactile_stage()
 	var vies_restantes: int = _stage.vies if _stage != null else 0
 	var info: Dictionary = Game.enregistrer_victoire(_index_courant, temps, vies_restantes)
 	var r := EcranResultat.new()
@@ -256,6 +263,7 @@ func _sur_resultat_suivant() -> void:
 func _sur_echoue() -> void:
 	if _resultat != null and is_instance_valid(_resultat):
 		return
+	_masquer_tactile_stage()
 	var r := EcranResultat.new()
 	r.reussi = false
 	r.index = _index_courant
@@ -951,15 +959,38 @@ func _autotest_j7() -> void:
 	await get_tree().process_frame
 	r = _resultat != null and _resultat.reussi and _resultat.visible \
 		and Save.est_termine("1-1") and Save.record_ms("1-1") == 42500 and Game.stage_est_debloque(1) \
-		and bool(Game.dernier_resultat.get("record", false)) and _curseur_attendu_ok(true)
-	print("AUTOTEST J7 victoire 1-1 (record + deblocage 1-2 + curseur visible) : %s" % _etat_ok(r)); ok = ok and r
+		and bool(Game.dernier_resultat.get("record", false)) and _curseur_attendu_ok(true) \
+		and (_stage._tactile == null or not _stage._tactile.visible)
+	print("AUTOTEST J7 victoire 1-1 (record + deblocage 1-2 + curseur visible + tactile masque) : %s" % _etat_ok(r)); ok = ok and r
 
-	_sur_resultat_suivant()
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# Clic sur le bouton SUIVANT de l'écran « Mission accomplie » (en fenêtré : vrai clic souris injecté ;
+	# en headless les clics ne sont pas distribués → appel direct).
+	if DisplayServer.get_name() != "headless":
+		var centre_suivant: Vector2 = (_resultat._btn_principal as Control).get_global_rect().get_center()
+		var appui := InputEventMouseButton.new()
+		appui.button_index = MOUSE_BUTTON_LEFT
+		appui.pressed = true
+		appui.position = centre_suivant
+		appui.global_position = centre_suivant
+		Input.parse_input_event(appui)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var lache := InputEventMouseButton.new()
+		lache.button_index = MOUSE_BUTTON_LEFT
+		lache.pressed = false
+		lache.position = centre_suivant
+		lache.global_position = centre_suivant
+		Input.parse_input_event(lache)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
+	else:
+		_sur_resultat_suivant()
+		await get_tree().process_frame
+		await get_tree().process_frame
 	r = _stage != null and _index_courant == 1 and _resultat == null and _stage.etat == "jeu" \
 		and Audio.musique_en_cours() == "musique_monde1" and _curseur_attendu_ok(false)
-	print("AUTOTEST J7 enchainement vers 1-2 : %s" % _etat_ok(r)); ok = ok and r
+	print("AUTOTEST J7 enchainement vers 1-2 (clic sur SUIVANT) : %s" % _etat_ok(r)); ok = ok and r
 
 	_sur_echoue()
 	await get_tree().process_frame
