@@ -83,54 +83,72 @@ def grains(dur, positions, vol, hp=0.6, grain=0.007, seed=5):
 # ---------------------------------------------------------------------------
 #  3 mondes × 2 variantes (A = pied gauche, B = pied droit)
 # ---------------------------------------------------------------------------
+def _rafales(dur, plans, seed=1):
+    """Rafales de bruit filtré entrecoupées (froissement de feuilles) : plans = [(début, durée, vol, hp, lp, grain)]."""
+    buf = ga.silence(dur)
+    for k, (t0, d, vol, hp, lp, gr) in enumerate(plans):
+        ga.mix(buf, bruit_filtre(d, vol, min(0.006, d * 0.25), d * 0.85, lp=lp, hp=hp, seed=seed + k * 5), t0)
+    return buf
+
+
 def pas_foret(variante="A"):
-    """Forêt : « touf » feutré (mousse) + froissement de feuilles très bref."""
-    k = 1.0 if variante == "A" else 1.07
+    """Forêt : froissement de FEUILLES dominant + petit toc de BOIS doux + brindille qui craque."""
+    k = 1.0 if variante == "A" else 1.06
     s = 11 if variante == "A" else 23
-    b = ga.silence(0.085)
-    ga.mix(b, ga.tone(155 * k, 0.060, "tri", 0.30, 0.002, 0.052, slide=-0.28))
-    ga.mix(b, ga.tone(78 * k, 0.070, "sine", 0.20, 0.002, 0.060, slide=-0.10))
-    ga.mix(b, bruit_filtre(0.075, 0.17, 0.005, 0.068, lp=0.10, seed=s), 0.0)          # « touf » feutré
-    ga.mix(b, bruit_filtre(0.045, 0.075, 0.003, 0.040, lp=1.0, hp=0.55, seed=s + 3), 0.010)  # feuilles
-    ga.mix(b, bruit_filtre(0.030, 0.045, 0.003, 0.026, lp=1.0, hp=0.65, seed=s + 7), 0.030)
+    b = ga.silence(0.115)
+    # toc de bois creux, doux
+    ga.mix(b, ga.tone(360 * k, 0.045, "tri", 0.30, 0.002, 0.040, slide=-0.18), 0.0)
+    ga.mix(b, ga.tone(182 * k, 0.040, "sine", 0.14, 0.002, 0.034, slide=-0.1), 0.0)
+    # froissement de feuilles en 3 rafales (texture organique, dominant)
+    ga.mix(b, _rafales(0.110, [(0.004, 0.075, 0.34, 0.40, 1.0, 1), (0.028, 0.060, 0.26, 0.58, 1.0, 1),
+                               (0.060, 0.045, 0.16, 0.70, 1.0, 1)], seed=s), 0.0)
+    # brindille qui craque (2 petits craquements graves)
+    ga.mix(b, grains(0.095, (0.010, 0.052) if variante == "A" else (0.018, 0.061), 0.12, hp=0.28, grain=0.004, seed=s + 9), 0.0)
     return b
 
 
 def pas_desert(variante="A"):
-    """Désert : « shh » de sable (bruit filtré médium) + petit thud + 2 grains."""
+    """Désert : long SOUFFLE de sable aérien (attaque douce, traîne), aucun clic, pluie de grains fins."""
     k = 1.0 if variante == "A" else 0.94
     s = 31 if variante == "A" else 43
-    b = ga.silence(0.085)
-    ga.mix(b, bruit_filtre(0.078, 0.30, 0.007, 0.068, lp=0.42, hp=0.22, seed=s), 0.0)  # sable
-    ga.mix(b, ga.tone(140 * k, 0.050, "sine", 0.17, 0.002, 0.044, slide=-0.22))
-    ga.mix(b, bruit_filtre(0.055, 0.10, 0.004, 0.048, lp=0.30, seed=s + 2), 0.006)
-    ga.mix(b, grains(0.070, (0.016, 0.038) if variante == "A" else (0.022, 0.046), 0.055, hp=0.70, seed=s + 5), 0.0)
+    b = ga.silence(0.135)
+    # souffle principal : bruit médium-aigu doux qui s'ouvre puis retombe
+    ga.mix(b, bruit_filtre(0.125, 0.40, 0.022, 0.100, lp=0.36, hp=0.30, seed=s), 0.0)
+    ga.mix(b, bruit_filtre(0.100, 0.26, 0.016, 0.084, lp=0.60, hp=0.46, seed=s + 2), 0.010)
+    # à peine un effleurement (pas de thud)
+    ga.mix(b, ga.tone(230 * k, 0.030, "sine", 0.10, 0.006, 0.024), 0.0)
+    # sable qui s'écoule : pluie de 8 micro-grains étalés
+    ga.mix(b, grains(0.128, (0.016, 0.028, 0.040, 0.052, 0.066, 0.080, 0.095, 0.110), 0.060, hp=0.78, grain=0.004, seed=s + 5), 0.0)
     return b
 
 
 def pas_volcan(variante="A"):
-    """Volcan : « tak » sur basalte (clic net + thud) + micro-crépitements de braise."""
-    k = 1.0 if variante == "A" else 0.93
+    """Volcan : CLAC de pierre sec et clair (basalte) + thud rocheux bref + crépitement de braise."""
+    k = 1.0 if variante == "A" else 0.92
     s = 51 if variante == "A" else 67
-    b = ga.silence(0.095)
-    ga.mix(b, ga.tone(980 * k, 0.022, "tri", 0.26, 0.001, 0.018, slide=-0.25), 0.0)    # clic basalte
-    ga.mix(b, ga.tone(1480 * k, 0.013, "sine", 0.11, 0.001, 0.011), 0.0)
-    ga.mix(b, bruit_filtre(0.015, 0.18, 0.0008, 0.013, lp=1.0, hp=0.50, seed=s), 0.0)   # attaque du clic
-    ga.mix(b, ga.tone(125 * k, 0.065, "sine", 0.26, 0.002, 0.056, slide=-0.22), 0.004)  # thud rocheux
-    ga.mix(b, grains(0.085, (0.024, 0.040, 0.055, 0.068), 0.050, hp=0.72, grain=0.006, seed=s + 3), 0.0)  # braise
+    b = ga.silence(0.105)
+    # clac de pierre : attaque ultra-sèche, composante claire + harmonique
+    ga.mix(b, ga.tone(1350 * k, 0.018, "tri", 0.38, 0.0008, 0.015, slide=-0.30), 0.0)
+    ga.mix(b, ga.tone(2300 * k, 0.010, "sine", 0.18, 0.0008, 0.008), 0.0)
+    ga.mix(b, bruit_filtre(0.012, 0.28, 0.0006, 0.010, lp=1.0, hp=0.55, seed=s), 0.0)
+    # thud rocheux court et bas
+    ga.mix(b, ga.tone(95 * k, 0.060, "sine", 0.34, 0.0015, 0.052, slide=-0.25), 0.002)
+    # crépitement de braise : pops nets et espacés + léger grésillement
+    ga.mix(b, grains(0.098, (0.020, 0.033, 0.047, 0.061, 0.076), 0.085, hp=0.80, grain=0.005, seed=s + 3), 0.0)
+    ga.mix(b, bruit_filtre(0.060, 0.075, 0.012, 0.045, lp=1.0, hp=0.85, seed=s + 11), 0.020)
     return b
 
 
 PROPOSITIONS = [
     ("foret", "Forêt", "pas_foret",
-     "« Touf » feutré : thud triangulaire 155 Hz + bruit filtré bas (mousse) + froissement de feuilles aigu très bref.",
-     "~80 ms · bruit LP 10 % + 2 froissements HP 55/65 % · grave 78–155 Hz"),
+     "« Fchh-toc » : froissement de FEUILLES en 3 rafales (dominant) + petit toc de bois creux 360 Hz + brindille qui craque.",
+     "~110 ms · 3 rafales HP 40/58/70 % · toc bois 360 Hz · craquements graves"),
     ("desert", "Désert", "pas_desert",
-     "« Shh » de sable : bruit filtré médium (souffle sec) + petit thud 140 Hz + 2 grains de sable.",
-     "~80 ms · bruit LP 42 % / HP 22 % + grains HP 70 % · thud 140 Hz"),
+     "« Fchhh » long et aérien : SOUFFLE de sable (attaque douce, traîne) + pluie de grains fins, AUCUN clic, presque pas de thud.",
+     "~130 ms · souffle LP 36 % / HP 30 % · 8 grains HP 78 % · effleurement 230 Hz"),
     ("volcan", "Volcan", "pas_volcan",
-     "« Tak » sur basalte : clic net 980 + 1480 Hz, thud rocheux 125 Hz, attaque bruitée + 3–4 micro-crépitements de braise.",
-     "~90 ms · clic 0,98 / 1,48 kHz · thud 125 Hz · grains HP 72 %"),
+     "« Tchak-crck » : CLAC de pierre sec et clair (1,35 + 2,3 kHz) + thud rocheux 95 Hz + crépitement de braise (5 pops + grésillement).",
+     "~100 ms · clic 1,35 / 2,3 kHz · thud 95 Hz · 5 pops HP 80 % + grésillement HP 85 %"),
 ]
 
 
@@ -266,8 +284,8 @@ def composer():
     puces = [
         "Joué à chaque contact de pas de Bobo (exactement au même instant que la poussière / feuilles / braises) — jamais au passage.",
         "Variante A puis B en alternance (pied gauche / droit), pitch aléatoire ±4 % et volume conseillé −14 dB pour rester discret.",
-        "Cadence max : 7,5 pas/s (une case = 0,133 s) → sons très courts (~80–90 ms) pour éviter l'effet mitraillette.",
-        "6 WAV (~5 Ko chacun) ajoutés à assets/audio/sfx/ par tools/gen_audio.py ; l'ancien pas.wav n'est plus utilisé. Choix : Forêt / Désert / Volcan, ou 1 seul son universel.",
+        "Cadence max : 7,5 pas/s (une case = 0,133 s) → Forêt ~110 ms, Désert ~130 ms, Volcan ~100 ms : Assez courts pour rester lisibles sans mitraillette.",
+        "6 WAV (~9–12 Ko chacun) ajoutés à assets/audio/sfx/ par tools/gen_audio.py ; l'ancien pas.wav n'est plus utilisé. Choix : Forêt / Désert / Volcan, ou 1 seul son universel.",
     ]
     for i, p in enumerate(puces):
         d.text((48, y + 52 + i * 22), "•  " + p, font=font(11.5, False), fill=DESC, anchor="ls")
