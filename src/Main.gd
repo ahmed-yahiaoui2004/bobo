@@ -848,6 +848,47 @@ func _autotest_j7() -> void:
 		and Audio.musique_en_cours() == "musique_monde1"
 	print("AUTOTEST J7 lancement stage 1-1 : %s" % _etat_ok(r)); ok = ok and r
 
+	# pause par clic sur la pastille ronde du HUD (haut droite).
+	# En headless les clics injectés ne sont pas distribués par le serveur d'affichage : on vérifie alors
+	# seulement la zone cliquable (_dans_bouton_pause) ; le clic complet est testé en fenêtré.
+	var w_vp: float = get_viewport_rect().size.x
+	var clic_ok := true
+	if DisplayServer.get_name() != "headless":
+		var clic := InputEventMouseButton.new()
+		clic.button_index = MOUSE_BUTTON_LEFT
+		clic.pressed = true
+		clic.position = Vector2(w_vp - 56.0, 36.0)
+		clic.global_position = clic.position
+		Input.parse_input_event(clic)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		clic_ok = get_tree().paused and _pause != null and _pause.visible
+		var rel := InputEventMouseButton.new()
+		rel.button_index = MOUSE_BUTTON_LEFT
+		rel.pressed = false
+		rel.position = clic.position
+		rel.global_position = clic.position
+		fermer_pause()
+		await get_tree().process_frame
+		Input.parse_input_event(rel)
+		await get_tree().process_frame
+	else:
+		clic_ok = _stage._dans_bouton_pause(Vector2(w_vp - 56.0, 36.0)) \
+			and _stage._dans_bouton_pause(Vector2(w_vp - 62.0, 48.0)) \
+			and not _stage._dans_bouton_pause(Vector2(w_vp - 56.0, 86.0)) \
+			and not _stage._dans_bouton_pause(Vector2(400.0, 300.0))
+
+	# pause par la touche « pause » (Échap / P / Start)
+	Input.action_press("pause")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var touche_ok: bool = get_tree().paused and _pause != null and _pause.visible
+	Input.action_release("pause")
+	fermer_pause()
+	await get_tree().process_frame
+	r = clic_ok and touche_ok and not get_tree().paused
+	print("AUTOTEST J7 pause par clic sur le bouton HUD + touche pause : %s" % _etat_ok(r)); ok = ok and r
+
 	ouvrir_pause()
 	await get_tree().process_frame
 	r = get_tree().paused and _pause != null and _pause.visible and not _stage.can_process() and _pause.can_process()

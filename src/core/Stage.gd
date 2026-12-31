@@ -825,9 +825,24 @@ func _rafraichir_hud() -> void:
 # ---------------------------------------------------------------------------
 #  Tap-to-move A* + rejouer / continuer (Entrée ou clic sur les overlays de fin)
 # ---------------------------------------------------------------------------
+## Vrai si « pos » (coordonnées viewport) tombe dans la pastille Pause dessinée par le HUD
+## (cercle en haut à droite : centre (largeur - 56, 36), rayon 28). Même position en paysage et en portrait.
+func _dans_bouton_pause(pos: Vector2) -> bool:
+	var w: float = get_viewport_rect().size.x
+	return pos.distance_to(Vector2(w - 56.0, 36.0)) <= 28.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _bobo == null:
 		return
+	# Clic sur le bouton Pause rond du HUD → menu de pause (à tester AVANT le tap-to-move).
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and etat == "jeu" and _dans_bouton_pause(event.position):
+		pause_demandee.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and etat == "jeu":
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if _dans_bouton_pause(event.position) else Input.CURSOR_ARROW)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 			if etat != "jeu":
