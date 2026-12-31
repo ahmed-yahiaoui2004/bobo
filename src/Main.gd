@@ -1123,6 +1123,31 @@ func _autotest_j7() -> void:
 	save_relu.free()
 	print("AUTOTEST J7 sauvegarde sur disque : %s" % _etat_ok(r)); ok = ok and r
 
+	# Écran de résultat après une vraie victoire (_reussir) : la touche Entrée doit enchaîner vers le stage suivant
+	# (l'ancien Stage consommait Entrée pour régénérer le labyrinthe, l'écran de résultat ne la recevait jamais).
+	_demarrer_stage(0, 8)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_stage._reussir()
+	await get_tree().process_frame
+	var reussi_reel: bool = _resultat != null and _resultat.reussi and _stage.etat == "reussi"
+	var appui_entree := InputEventKey.new()
+	appui_entree.keycode = KEY_ENTER
+	appui_entree.physical_keycode = KEY_ENTER
+	appui_entree.pressed = true
+	Input.parse_input_event(appui_entree)
+	await get_tree().process_frame
+	var lache_entree := InputEventKey.new()
+	lache_entree.keycode = KEY_ENTER
+	lache_entree.physical_keycode = KEY_ENTER
+	lache_entree.pressed = false
+	Input.parse_input_event(lache_entree)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = reussi_reel and _index_courant == 1 and _resultat == null and _stage != null and _stage.etat == "jeu"
+	print("AUTOTEST J7 resultat reel + touche Entree -> stage suivant : %s" % _etat_ok(r)); ok = ok and r
+
 	DirAccess.remove_absolute("user://test_autotest7.json")
 	DirAccess.remove_absolute("user://test_autotest7.json.tmp")
 	print("AUTOTEST J7 RESULTAT : %s" % _etat_ok(ok))

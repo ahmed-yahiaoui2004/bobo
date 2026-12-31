@@ -874,12 +874,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and etat == "jeu":
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if _dans_bouton_pause(event.position) else Input.CURSOR_ARROW)
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			if etat != "jeu":
-				regenerer(0)
-				get_viewport().set_input_as_handled()
-			return
+	# (La touche Entrée sur l'écran « Mission accomplie / Éclipse totale » est traitée par EcranResultat :
+	#  l'ancien raccourci qui régénérait le labyrinthe ici est supprimé — il volait la touche Entrée à l'écran de résultat.)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if etat != "jeu":
 			return

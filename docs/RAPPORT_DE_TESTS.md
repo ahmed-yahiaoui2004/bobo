@@ -176,12 +176,20 @@ Limites Android (honnêtes) :
 
 ## 10. Builds locaux après la release v1.0 (NON poussés — règle T5)
 
-Ces builds correspondent au code local des sessions 26 à 32 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations, marche de Bobo par monde + effets d'ennemis par monde) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
+Ces builds correspondent au code local des sessions 26 à 33 (chasseur 7 s / repos 5 s, environnements Forêt / Désert / Volcan, ennemis et obstacles adaptés par monde, animations, marche de Bobo par monde + effets d'ennemis par monde, correctif Entrée sur l'écran de résultat) ; ils remplaceront les assets de la release v1.0 lors du push groupé, après accord de l'utilisateur. La release GitHub v1.0 contient encore le build de la session 25 (section 9).
 
 | Élément | Valeur |
 |---|---|
-| Windows | `BOBO.exe` — **120 601 064 octets** (115,01 Mo), SHA-256 `8b83d4aea34c029f2d9fa82da0890a8f7037c9a65180bb496dfe8bba1b6ecf3d` |
-| Android | `BOBO.apk` — **68 953 524 octets** (65,76 Mo), SHA-256 `71247b8634273abca97b480eb6184aa07693db7d8534bb9562932115c2eb4b2f` (signé debug v2 + v3, non testé sur appareil) |
-| Autotest J7 dans l'exe exporté fenêtré | 25 lignes OK, exit 0 |
+| Windows | `BOBO.exe` — **120 778 896 octets** (115,18 Mo), SHA-256 `2ba2ee87480649838e454d89ce1c2a6eab3216f4791bc7c67a58fd3986ef2d7a` |
+| Android | `BOBO.apk` — **69 133 957 octets** (65,93 Mo), SHA-256 `9440528c485ab1f496b715984b99b143eea58df75677d917f8b2bc03bfda922d` (signé debug v2 + v3, non testé sur appareil) |
+| Autotest J7 dans l'exe exporté fenêtré | **26 lignes OK**, exit 0 (dont clic souris réel sur SUIVANT et touche Entrée après une victoire réelle) |
 | Captures refaites | `docs/captures/env_foret.png`, `env_desert.png`, `env_volcan.png`, `j8_jeu.png`, `j8_jeu_portrait.png`, `marche_foret.png`, `marche_desert.png`, `marche_volcan.png`, `marche_exe.png` (exe exporté, `BOBO_MARCHE=bas`) |
-| Tests | 2 237 vérifications unitaires OK ; J3, J4 (4/4), J5 (**7/7**), J6 (4/4), J7 (25 OK) |
+| Tests | 2 237 vérifications unitaires OK ; J3, J4 (4/4), J5 (**7/7**), J6 (4/4), J7 (**26 OK**) |
+
+### 10.1 Écran « Mission accomplie » — clic SUIVANT et touche Entrée (Session 33)
+
+- **Signalement utilisateur** : « la fenêtre MISSION ACCOMPLIE s'affiche, quand je clique sur SUIVANT ça ne fonctionne pas ».
+- **Reproductions réelles** (souris Windows réelle sur la fenêtre, après une vraie victoire `_reussir()`) : le clic sur SUIVANT fonctionne en **paysage 1280×720** et en **portrait 432×768 tactile** (`BOBO_TACTILE=1`) dans les builds locaux — nouvel essai : 1-1 → clic SUIVANT → 1-2 en jeu ; 1-5 → clic SUIVANT → 2-1 en jeu.
+- **Bug réel corrigé — touche Entrée** : l'ancien `Stage._unhandled_input` consommait Entrée quand `etat != "jeu"` (branche héritée qui appelait `regenerer(0)` + `set_input_as_handled()`), et comme le Stage est reçu avant l'overlay, `EcranResultat` ne recevait **jamais** Entrée (alors que le panneau affiche « Entrée : continuer »). Branche supprimée : Entrée (et Espace) enchaînent maintenant vers le stage suivant / Réessayer, R = rejouer, A/Échap = menu.
+- **Cause probable côté téléphone/version publiée** : la release GitHub `v1.0` contient encore le build **Session 25**, où le correctif tactile « SUIVANT cliquable » (Session 26, commit `18268ba` : masquer `TouchControls` sur les écrans de résultat) n'est **pas** inclus → sur un écran tactile, l'APK de la release intercepte encore le clic. Les builds **locaux** (exe + apk Session 33) contiennent le correctif.
+- **Autotest J7 étendu à 26 vérifications** : nouvelle étape « resultat reel + touche Entree -> stage suivant » (lance 1-1, appelle `_stage._reussir()`, injecte Entrée, vérifie l'arrivée sur 1-2 et la disparition de l'écran de résultat). J7 headless 26 OK, fenêtré 26 OK, exe exporté fenêtré 26 OK (exit 0, 0 erreur) ; J3 OK, J4 4/4, J5 7/7, J6 4/4, 2 237 tests unitaires OK.
