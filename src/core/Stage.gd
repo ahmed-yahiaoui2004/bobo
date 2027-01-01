@@ -729,8 +729,8 @@ func _entrees(_delta: float) -> void:
 		_bobo.demander_direction(dir)
 	else:
 		_bobo.effacer_direction()
-	# Mobile : l'arme spéciale s'active automatiquement quand Bobo vise un ennemi / le boss à portée
-	_auto_arme_tactile()
+	# PC et mobile : l'arme spéciale s'active automatiquement quand Bobo vise un ennemi / le boss à portée
+	_auto_arme()
 
 
 func _verifier_collecte() -> void:
@@ -832,9 +832,9 @@ func _echouer() -> void:
 #  Pouvoir : Flash
 # ---------------------------------------------------------------------------
 ## Appui sur la touche « Espace » (E / bouton A) : 1 appui = Flash, 2 appuis rapides (≤ 0,35 s) = arme.
-## Mobile : arme spéciale automatique quand Bobo vise un ennemi / le boss à portée de l'arme et que la recharge est prête.
-func _auto_arme_tactile() -> void:
-	if etat != "jeu" or _bobo == null or _bobo.bloque or _tactile == null or not _tactile.visible:
+## PC et mobile : arme spéciale automatique quand Bobo vise un ennemi / le boss à portée de l'arme et que la recharge est prête.
+func _auto_arme() -> void:
+	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
 	if not _arme_possedee():
 		return

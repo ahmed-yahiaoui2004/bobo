@@ -1512,40 +1512,39 @@ func _autotest_j8() -> void:
 	print("AUTOTEST J8 arme boss : pickup d'arme -> Pistolet 1 min (chrono) : %s (pistolet=%.1f s)" % [_etat_ok(r), float(stage._armes_boss.get("pistolet", 0.0))]); ok = ok and r
 
 	# 6b) Mobile : l'arme spéciale s'active automatiquement quand Bobo vise le boss à portée
+	# 6b) Arme spéciale automatique (PC et mobile) quand Bobo vise le boss à portée
+	# PC : tactile masqué, l'auto-arme part quand même
 	if stage._tactile != null:
-		var tact2: TouchControls = stage._tactile
-		var vis2: bool = tact2.visible
-		tact2.visible = true
-		boss.invulnerable = 0.0
-		boss.etourdi = 0.0
-		boss.gele = 0.0
-		boss.apparition = 0.0
-		boss.en_mouvement = false
-		boss.cellule = Vector2i(7, 4)
-		boss.position = Boss.centre_px(Vector2i(7, 4))
-		_teleporter_bobo(bobo, Vector2i(7, 6))
-		bobo._direction = "up"
-		var pv_avant_auto: int = boss.pv
-		stage._arme_equipee = "pistolet"
-		stage._recharges["pistolet"] = 1.0
-		stage._boss_coups_flash = 0
-		stage._boss_coups_arme = 0
-		stage._boss_arme_requis = 1
-		stage._auto_arme_tactile()
-		await get_tree().process_frame
-		await get_tree().process_frame
-		r = boss.pv == pv_avant_auto - 1 and stage._recharges["pistolet"] < 0.1
-		print("AUTOTEST J8 mobile : arme automatique quand Bobo vise le boss : %s" % _etat_ok(r)); ok = ok and r
-		tact2.visible = vis2
-		boss.invulnerable = 0.0
-		boss.etourdi = 0.0
-		boss._flash = 0.0
-		boss.pv = 10
-		boss.pv_max = 10
-		stage._boss_pv = 10
-		stage._boss_pv_max = 10
-		boss.cellule = Vector2i(7, 4)
-		boss.position = Boss.centre_px(Vector2i(7, 4))
+		stage._tactile.visible = false
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.gele = 0.0
+	boss.apparition = 0.0
+	boss.en_mouvement = false
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	bobo._direction = "up"
+	var pv_avant_auto: int = boss.pv
+	stage._arme_equipee = "pistolet"
+	stage._recharges["pistolet"] = 1.0
+	stage._boss_coups_flash = 0
+	stage._boss_coups_arme = 0
+	stage._boss_arme_requis = 1
+	stage._auto_arme()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = boss.pv == pv_avant_auto - 1 and stage._recharges["pistolet"] < 0.1
+	print("AUTOTEST J8 PC : arme automatique quand Bobo vise le boss (sans touche) : %s" % _etat_ok(r)); ok = ok and r
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss._flash = 0.0
+	boss.pv = 10
+	boss.pv_max = 10
+	stage._boss_pv = 10
+	stage._boss_pv_max = 10
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
 
 	# 7) Plusieurs armes possédées : X/Tab/clic fait défiler uniquement les armes
 	stage._obtenir_arme("givre", bobo.position)
