@@ -30,6 +30,7 @@ ARENES = {
     "foret": dict(
         nom="Clairière des Racines",
         piliers=[(2, 2), (12, 2), (2, 8), (12, 8)],
+        coeurs=[(4, 3), (10, 7)],
         pil_txt="4 souches-arbres bloquantes aux coins : (2,2) (12,2) (2,8) (12,8)",
         deco="mousse, racines et touffes au sol (non bloquant)",
         astuce="Grande clairière ouverte (9×5 au centre) : idéale pour découvrir le boss ; le Gardien Sylvestre est lent et laisse le temps de viser un Flash.",
@@ -37,6 +38,7 @@ ARENES = {
     "desert": dict(
         nom="Arène des Dunes",
         piliers=[(3, 4), (11, 4), (3, 6), (11, 6)],
+        coeurs=[(5, 3), (9, 8)],
         pil_txt="4 obélisques bloquants (2 paires latérales) : (3,4) (11,4) (3,6) (11,6)",
         deco="sable rose, ondulations et croissants au sol (non bloquant)",
         astuce="Grande piste centrale de 7 cases de large entre les obélisques ; les Chasseurs invoqués contournent par les couloirs latéraux.",
@@ -44,6 +46,7 @@ ARENES = {
     "volcan": dict(
         nom="Cœur du Volcan",
         piliers=[(2, 3), (12, 3), (2, 7), (12, 7), (5, 5), (9, 5)],
+        coeurs=[(4, 4), (10, 6)],
         pil_txt="6 pics de basalte : coins (2,3) (12,3) (2,7) (12,7) + intérieurs (5,5) (9,5)",
         deco="basalte et fissures de lave au sol (non bloquant)",
         astuce="Six pics forment 3 couloirs et un passage central de 3 cases : le centre reste dégagé pour le Flash (rayon 3,5 cases) face au Colosse de Lave.",
@@ -55,7 +58,7 @@ BOBO_START = (7, 9)
 PORTAIL = (7, 10)
 
 
-def rendre_arene(theme, piliers, out_w=400):
+def rendre_arene(theme, piliers, coeurs=(), out_w=400):
     """Rendu « en jeu » de l'arène 15×11 à zoom 0,75 (tuiles du monde, murs, piliers, portail, boss, Bobo, lumière)."""
     w, h = COLS * T, ROWS * T
     img = Image.new("RGBA", (w, h), (8, 12, 22, 255))
@@ -93,6 +96,14 @@ def rendre_arene(theme, piliers, out_w=400):
     port = Image.open(os.path.join(ROOT, "assets", "sprites", "objets", "portail_ouvert_a.png")).convert("RGBA")
     port = port.resize((T, T), Image.LANCZOS)
     img.alpha_composite(port, (PORTAIL[0] * T, PORTAIL[1] * T))
+    # cœurs de secours (exemples de positions aléatoires) : halo doré + sprite cœur
+    for (cx_, cy_) in coeurs:
+        hx = int((cx_ + 0.5) * T - 23)
+        hy = int((cy_ + 0.5) * T - 23)
+        g = art.radial_glow(64, 1.0, [(32, 32, 30, (255, 220, 130), 120)]).resize((58, 58), Image.LANCZOS)
+        img.alpha_composite(g, (hx - 6, hy - 6))
+        heart = Image.open(os.path.join(ROOT, "assets", "sprites", "objets", "coeur_a.png")).convert("RGBA").resize((44, 44), Image.LANCZOS)
+        img.alpha_composite(heart, (hx, hy))
     # boss au centre haut : cellule (7,2) — 120 px logiques × 0,75 ≈ 90 px
     bh = 88
     boss = gb.render_boss(theme, 0, size=bh)
@@ -105,7 +116,7 @@ def rendre_arene(theme, piliers, out_w=400):
     return img.resize((out_w, int(round(out_w * h / w))), Image.LANCZOS).convert("RGB")
 
 
-def schema(theme, piliers, cell=17, pad=10):
+def schema(theme, piliers, coeurs=(), cell=17, pad=10):
     """Grille schématique 15×11 : murs, sol, piliers, départs Bobo / boss, portail."""
     w, h = COLS * cell + pad * 2, ROWS * cell + pad * 2
     img = Image.new("RGB", (w, h), (12, 18, 36))
@@ -130,6 +141,8 @@ def schema(theme, piliers, cell=17, pad=10):
             d.rectangle([px, py, px + cell - 1, py + cell - 1], fill=fond, outline=col)
         d.text((px + cell // 2, py + cell // 2 + 1), txt, font=font(10), fill=col, anchor="mm")
 
+    for c in coeurs:
+        marqueur(c, "C", (255, 224, 120), fond=(50, 42, 16))
     marqueur(BOSS_START, "B", (255, 226, 120), fond=(60, 44, 20))
     marqueur(BOBO_START, "b", (120, 236, 255), fond=(16, 40, 58))
     marqueur(PORTAIL, "P", (200, 255, 220), fond=(20, 60, 50))
@@ -143,7 +156,8 @@ def composer():
     X_SCHEMA = 700
     LIGNE = 318
     HAUT = 118
-    H = HAUT + 3 * LIGNE + 172
+    H_FOOT_PREVU = 220
+    H = HAUT + 3 * LIGNE + H_FOOT_PREVU
 
     sheet = Image.new("RGB", (W, H), (10, 14, 30))
     d = ImageDraw.Draw(sheet)
@@ -167,6 +181,7 @@ def composer():
                   ("Boss au départ : (7,2) centre-haut.", DESC),
                   ("Bobo entre en (7,9), bas centre.", DESC),
                   ("Portail en (7,10) bas centre : entrée puis sortie.", DESC),
+                  ("Cœurs de secours : positions ALÉATOIRES (exemples ci-contre) → +1 vie.", DESC),
                   ("Décor : " + a["deco"] + ".", MUTED)]
         yy = y + 60
         for txt, col in lignes:
@@ -184,14 +199,17 @@ def composer():
                 d.text((GAUCHE, yy), l, font=font(11, False), fill=col, anchor="ls")
                 yy += 14.5
             yy += 2
-        arene = rendre_arene(th, a["piliers"])
+        arene = rendre_arene(th, a["piliers"], a["coeurs"])
         sheet.paste(arene, (X_ARENE, y + 8))
         d.text((X_ARENE + 4, y + 8 + arene.height + 3),
                "Rendu en jeu à zoom 0,75 (éclairci pour lire la map ; en vrai : nuit + lanterne)", font=font(9.5, False), fill=MUTED, anchor="ls")
-        sch = schema(th, a["piliers"])
+        sch = schema(th, a["piliers"], a["coeurs"])
         sheet.paste(sch, (X_SCHEMA, y + 8))
-        d.text((X_SCHEMA + 2, y + 8 + sch.height + 10), "Schéma 15×11 : b = Bobo · B = boss · P = portail · cases vives = piliers",
-               font=font(9.5, False), fill=MUTED, anchor="ls")
+        leg = "Schéma 15×11 : b Bobo · B boss · P portail · C cœur aléat. · vif = pilier"
+        fl = 9.5
+        while fl > 7.5 and d.textlength(leg, font=font(fl, False)) > 356:
+            fl -= 0.5
+        d.text((X_SCHEMA + 2, y + 8 + sch.height + 10), leg, font=font(fl, False), fill=MUTED, anchor="ls")
         mots, l2, cur = a["astuce"].split(), [], ""
         for m in mots:
             test = (cur + " " + m).strip()
@@ -207,18 +225,39 @@ def composer():
             d.text((X_SCHEMA + 2, ytxt + i * 13.5), ("• " if i == 0 else "  ") + l, font=font(10.5, False), fill=DESC, anchor="ls")
         y += LIGNE
 
-    # --- notes ---
-    d.rounded_rectangle([24, y, W - 24, y + 148], radius=14, fill=(12, 18, 36), outline=(40, 54, 92), width=2)
-    d.text((44, y + 22), "Règles de la map (communes aux 3 arènes)", font=font(15), fill=TEXT, anchor="ls")
+    # --- notes (repliées sur la largeur) ---
     puces = [
         "Grande salle fermée : bordure de murs du monde + piliers bloquants ; le reste est du sol praticable — mêmes collisions et mêmes tuiles que les stages.",
         "Caméra dézoomée à 0,75 dans l'arène (les 15 stages gardent le zoom 1) : 15×11 cases = 720×528 px → toute la salle visible en paysage comme en portrait.",
         "Portail bas centre : Bobo entre par là (le portail se referme), et il se rouvre quand le boss tombe à 0 PV → sortie → écran « MISSION ACCOMPLIE ».",
+        "Cœurs de secours : apparaissent sur une case libre ALÉATOIRE toutes les 10 s (max 2 au sol, ils disparaissent après 12 s), seulement si Bobo a moins de 3 vies ; les prendre rend +1 vie (plafond 3), sans accélérer le boss ni invoquer d'ombre.",
         "En jeu : nuit + lanterne de Bobo (seule la zone autour de lui est éclairée) ; le boss a son propre halo coloré. Décor au sol = purement visuel.",
         "Boss : 1 case de contact (rayon 44 px), se déplace sur la grille en contournant les piliers. Aucun code de jeu modifié pour l'instant (maquette).",
     ]
-    for i, p in enumerate(puces):
-        d.text((48, y + 46 + i * 18.5), "•  " + p, font=font(11, False), fill=DESC, anchor="ls")
+    larg = W - 48 - 32
+    lignes_f = []
+    for p in puces:
+        mots, l2, cur = p.split(), [], ""
+        for m in mots:
+            test = (cur + " " + m).strip()
+            if d.textlength(test, font=font(11, False)) > larg and cur:
+                l2.append(cur)
+                cur = m
+            else:
+                cur = test
+        if cur:
+            l2.append(cur)
+        lignes_f.append(l2)
+    total = sum(len(l) for l in lignes_f) + len(lignes_f)  # + un petit espace entre puces
+    box_h = 46 + total * 17 + 14
+    d.rounded_rectangle([24, y, W - 24, y + box_h], radius=14, fill=(12, 18, 36), outline=(40, 54, 92), width=2)
+    d.text((44, y + 22), "Règles de la map (communes aux 3 arènes)", font=font(15), fill=TEXT, anchor="ls")
+    yy = y + 46
+    for l2 in lignes_f:
+        for i, l in enumerate(l2):
+            d.text((48, yy), ("•  " if i == 0 else "    ") + l, font=font(11, False), fill=DESC, anchor="ls")
+            yy += 17
+        yy += 2
 
     os.makedirs(OUT, exist_ok=True)
     chemin = os.path.join(OUT, "18-map-boss.png")
