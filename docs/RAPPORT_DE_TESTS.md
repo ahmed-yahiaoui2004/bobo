@@ -267,6 +267,7 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Arènes** : `ARENES_BOSS` Forêt 13×9 zoom 0,85 (4 troncs), Désert 15×11 zoom 0,75 (4 piliers + 2 blocs de sable), Volcan 17×11 zoom 0,66 (6 pics + 2 blocs de basalte).
 - **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; J8 29 lignes OK (headless, fenêtré, exe).
 - **Correction** : suppression des tuiles de murs ajoutées autour de l'arène (2 lignes en trop) ; fond uni thématique non éclairé (`FondArene`, `light_mask = 0`) ; taille exacte conservée ; 2 237 tests OK, J8 29 OK.
+- **Fond ambiant** : `Stage.FondArene` dans un `CanvasLayer` layer -1 (halos + motifs par monde) pour remplir les côtés sans tuiles supplémentaires ; J8 29 OK, 2 237 tests OK.
 - **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 29 OK, J7 26 OK, 2 237 tests OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 451 520 octets** (119,64 Mo) SHA-256 `de6d572670b831463d70fab561263a585cfa07113044430f38d1bb1fc83f8d37` ; `BOBO.apk` **73 764 302 octets** (70,35 Mo) SHA-256 `f9ebe5da10cb7ac6c67797f4c652b92041b9dd5652bccfd3611a15175d143fba`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 562 576 octets** (119,75 Mo) SHA-256 `d5bd7ccd54a7b2005565d26c6912e4523560684eaddfaa98ea8fe2b9b59a510a` ; `BOBO.apk` **73 874 894 octets** (70,35 Mo) SHA-256 `7c966f727738fab3902d0c71bddc18314026cb629bd85a76139c26c2c306c264`. Aucun push.

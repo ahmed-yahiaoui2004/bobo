@@ -1,12 +1,66 @@
 class_name Stage
 extends Node2D
 
-## Fond sombre uni autour de l'arène de boss : mask de lumière à 0 pour ne pas être éclairé par la lanterne / le portail.
-class FondArene extends Node2D:
-	var couleur := Color(0.5, 0.5, 0.45)
+## Fond ambiant thématique autour de l'arène de boss (motifs discrets, sans tuiles) :
+## dessiné sur un CanvasLayer séparé (layer -1), donc ni modulé par la nuit ni éclairé par les lumières.
+class FondArene extends Control:
+	var theme_fond := "foret"
 
 	func _draw() -> void:
-		draw_rect(Rect2(-4000.0, -4000.0, 8000.0, 8000.0), couleur, true)
+		var w := maxf(size.x, 64.0)
+		var h := maxf(size.y, 64.0)
+		var base := Color(0.035, 0.075, 0.07)
+		var acc := Color(0.30, 0.95, 0.62)
+		match theme_fond:
+			"desert":
+				base = Color(0.085, 0.045, 0.095)
+				acc = Color(1.0, 0.45, 0.78)
+			"volcan":
+				base = Color(0.095, 0.04, 0.035)
+				acc = Color(1.0, 0.48, 0.20)
+		draw_rect(Rect2(0.0, 0.0, w, h), base, true)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 2027 + theme_fond.hash()
+		# grands halos doux du thème
+		for k in 12:
+			var p := Vector2(rng.randf_range(0.0, w), rng.randf_range(0.0, h))
+			var r := rng.randf_range(minf(w, h) * 0.16, minf(w, h) * 0.42)
+			draw_circle(p, r, Color(acc.r, acc.g, acc.b, 0.045))
+		if theme_fond == "foret":
+			for k in 120:
+				var p := Vector2(rng.randf_range(0.0, w), rng.randf_range(0.0, h))
+				if k % 3 == 0:
+					draw_circle(p, rng.randf_range(1.4, 2.8), Color(1.0, 0.92, 0.5, 0.55))
+				elif k % 3 == 1:
+					var a := rng.randf_range(0.0, TAU)
+					draw_line(p, p + Vector2(cos(a), sin(a)) * rng.randf_range(8.0, 17.0), Color(0.35, 0.85, 0.52, 0.32), 2.2)
+				else:
+					draw_circle(p, rng.randf_range(3.0, 7.0), Color(0.22, 0.62, 0.40, 0.22))
+		elif theme_fond == "desert":
+			for k in 13:
+				var y0 := h * (0.06 + 0.075 * k)
+				var pts := PackedVector2Array()
+				for i in 22:
+					var xx := w * float(i) / 21.0
+					pts.append(Vector2(xx, y0 + sin(i * 0.75 + k) * 14.0))
+				draw_polyline(pts, Color(1.0, 0.52, 0.80, 0.20), 2.0, true)
+			for k in 100:
+				var p := Vector2(rng.randf_range(0.0, w), rng.randf_range(0.0, h))
+				draw_circle(p, rng.randf_range(1.3, 2.8), Color(1.0, 0.86, 0.52, 0.48))
+		else:
+			for k in 14:
+				var p := Vector2(rng.randf_range(0.0, w), rng.randf_range(0.0, h))
+				var pts := PackedVector2Array()
+				var a := rng.randf_range(0.0, TAU)
+				for i in 6:
+					a += rng.randf_range(-0.7, 0.7)
+					pts.append(p + Vector2(cos(a), sin(a)) * (i * 16.0))
+				draw_polyline(pts, Color(1.0, 0.50, 0.20, 0.34), 2.2, true)
+			for k in 90:
+				var p2 := Vector2(rng.randf_range(0.0, w), rng.randf_range(0.0, h))
+				draw_circle(p2, rng.randf_range(1.3, 3.0), Color(1.0, 0.55, 0.25, 0.55) if k % 2 == 0 else Color(0.72, 0.68, 0.66, 0.32))
+
+
 ## Scène de jeu d'un labyrinthe (J3 + J4) : génération, décor, lumières, Bobo, cœurs de lumière,
 ## portail de sortie, détecteur de proximité, Flash, vies et HUD.
 
@@ -1078,6 +1132,9 @@ func _zoom_arene_pour_taille(view: Vector2) -> float:
 func _sur_redimension() -> void:
 	if not _mode_arene or grille == null or _camera == null:
 		return
+	if _fond_arene != null and is_instance_valid(_fond_arene):
+		_fond_arene.size = get_viewport_rect().size
+		_fond_arene.queue_redraw()
 	var z := _zoom_arene_pour_taille(get_viewport_rect().size)
 	_camera.zoom = Vector2(z, z)
 	_camera.position = Vector2(grille.largeur * TAILLE_CASE * 0.5, grille.hauteur * TAILLE_CASE * 0.5)
@@ -1263,19 +1320,16 @@ func _demarrer_arene() -> void:
 			g.poser_mur(b)
 	grille = g
 	if _fond_arene == null:
+		var couche_fond := CanvasLayer.new()
+		couche_fond.name = "FondAreneLayer"
+		couche_fond.layer = -1
+		add_child(couche_fond)
 		_fond_arene = FondArene.new()
 		_fond_arene.name = "FondArene"
-		_fond_arene.z_index = -5
-		_fond_arene.light_mask = 0
-		match _theme:
-			"desert":
-				_fond_arene.couleur = Color(0.44, 0.36, 0.44)
-			"volcan":
-				_fond_arene.couleur = Color(0.46, 0.34, 0.32)
-			_:
-				_fond_arene.couleur = Color(0.46, 0.50, 0.40)
-		add_child(_fond_arene)
-		move_child(_fond_arene, 0)
+		_fond_arene.theme_fond = _theme
+		_fond_arene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fond_arene.size = get_viewport_rect().size
+		couche_fond.add_child(_fond_arene)
 	var zoom_arene := _zoom_arene_pour_taille(get_viewport_rect().size)
 	var col := ale / 2
 	sortie = Vector2i(col, ahe - 1)
