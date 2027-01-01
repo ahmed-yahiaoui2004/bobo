@@ -52,7 +52,7 @@ func initialiser(p_cellule: Vector2i, p_type: String, p_kind: String, p_duree: f
 		_tex = [load("res://assets/sprites/objets/coeur_a.png"), load("res://assets/sprites/objets/coeur_b.png")]
 		couleur = Color(1.0, 0.86, 0.48)
 	else:
-		_tex = [load("res://assets/sprites/objets/coeur_arme_%s.png" % kind)]
+		_tex = [load("res://assets/sprites/objets/arme_%s_a.png" % kind), load("res://assets/sprites/objets/arme_%s_b.png" % kind)]
 		couleur = COULEURS.get(kind, Color(1.0, 0.84, 0.43))
 	_lumiere.color = couleur
 	_lumiere.energy = 1.0

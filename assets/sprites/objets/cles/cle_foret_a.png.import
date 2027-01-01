@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfwe2oqxdihr2"
-path="res://.godot/imported/coeur_arme_marteau.png-000ba230ed3e58fbdd33da8206619e9b.ctex"
+uid="uid://8vle0ppmbnb1"
+path="res://.godot/imported/cle_foret_a.png-359277701d6a1b2e299b19926cdb4889.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/objets/coeur_arme_marteau.png"
-dest_files=["res://.godot/imported/coeur_arme_marteau.png-000ba230ed3e58fbdd33da8206619e9b.ctex"]
+source_file="res://assets/sprites/objets/cles/cle_foret_a.png"
+dest_files=["res://.godot/imported/cle_foret_a.png-359277701d6a1b2e299b19926cdb4889.ctex"]
 
 [params]
 

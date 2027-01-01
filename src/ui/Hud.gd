@@ -4,7 +4,7 @@ extends Control
 ## plus de grand fond bleu : icônes et textes flottent avec contour sombre + ombre (lisibilité sur tous fonds).
 ## Éléments : vies, jauge Flash / arme équipée (+ nom), compteur de cœurs, chrono, pause, icônes de vie du boss.
 
-const ICONES := ["hud_vie_pleine", "hud_vie_vide", "hud_flash", "hud_coeur", "hud_chrono", "hud_pause",
+const ICONES := ["hud_vie_pleine", "hud_vie_vide", "hud_flash", "hud_cle", "hud_chrono", "hud_pause",
 	"hud_arme_pistolet", "hud_arme_givre", "hud_arme_marteau"]
 const RATIO_ICONE := 1.25  # icônes 80×80 (64 + 8 px de contour/ombre autour)
 const COLS_ARMES := {"pistolet": Color(1.0, 0.84, 0.43), "givre": Color(0.55, 0.86, 1.0), "marteau": Color(1.0, 0.59, 0.27)}
@@ -18,9 +18,8 @@ var flash := 1.0
 var temps := 0.0
 var etat := "jeu"
 
-# --- arme équipée (chip paysage / emplacement actif portrait) ---
+# --- arme sélectionnée (chip paysage / 2e jauge empilée portrait ; le Flash a sa propre jauge) ---
 var arme_affichee := ""     # "" = aucune ; sinon pistolet / givre / marteau
-var arme_active := false    # vrai = l'arme est le pouvoir ACTIF (sinon c'est le Flash)
 var arme_mode := "stage"    # "stage" = utilisations ; "boss" = secondes (1 min)
 var arme_valeur := 0.0
 var arme_max := 1.0
@@ -85,13 +84,12 @@ func maj(p_vies: int, p_vies_max: int, p_coeurs: int, p_coeurs_max: int, p_flash
 	queue_redraw()
 
 
-## Arme affichée (celle équipée, ou l'arme possédée en veille quand c'est le Flash qui est actif).
-func maj_arme(p_kind: String, p_mode: String, p_valeur: float, p_max: float, p_actif: bool, p_possede: bool) -> void:
-	if p_actif and p_kind != "" and p_kind != _arme_actif_prec:
+## Arme sélectionnée (celle qu'activent 2 appuis rapides PC / triple-tap mobile) ; le Flash reste à part.
+func maj_arme(p_kind: String, p_mode: String, p_valeur: float, p_max: float, p_possede: bool) -> void:
+	if p_kind != "" and p_kind != _arme_actif_prec:
 		_arme_pop = 0.2
-	_arme_actif_prec = p_kind if p_actif else ""
+	_arme_actif_prec = p_kind
 	arme_affichee = p_kind
-	arme_active = p_actif
 	arme_mode = p_mode
 	arme_valeur = p_valeur
 	arme_max = maxf(0.01, p_max)
@@ -112,7 +110,7 @@ func zone_arme() -> Rect2:
 	if not arme_possedee:
 		return Rect2()
 	if size.y > size.x:
-		return Rect2(118, 12, 140, 50)
+		return Rect2(116, 12, 146, 50)
 	return Rect2(552, 12, 362, 50)
 
 
@@ -216,7 +214,7 @@ func _pips_boss(cx: float, cy: float, pv: int, pv_max: int, r: float, gap: float
 
 func _chip_paysage(x: float, alpha: float) -> void:
 	var col: Color = COLS_ARMES.get(arme_affichee, Color.WHITE)
-	var ech := _echelle_pop() if arme_active else 1.0
+	var ech := _echelle_pop()
 	_icone("hud_arme_" + arme_affichee, x, 21.0, 30.0, alpha, ech)
 	var nom: String = NOMS_ARMES.get(arme_affichee, arme_affichee.to_upper())
 	_texte(Vector2(x + 42.0, 30.0), nom, 14, Color(0.91, 0.96, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
@@ -261,12 +259,12 @@ func _dessiner_paysage() -> void:
 	_icone("hud_flash", 214.0, 21.0, 30.0)
 	_texte(Vector2(250.0, 26.0), "FLASH", 9, Color(1.0, 0.80, 0.42))
 	_jauge(250.0, 30.0, 124.0, 16.0, flash, Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48))
-	# --- compteur de cœurs ---
-	_icone("hud_coeur", 404.0, 19.0, 34.0)
+	# --- compteur de clés (clés à collecter pour ouvrir le portail) ---
+	_icone("hud_cle", 404.0, 19.0, 34.0)
 	_texte(Vector2(442.0, 45.0), "%d / %d" % [coeurs, coeurs_max], 23, Color(0.91, 0.96, 1.0))
-	# --- arme obtenue (chip, sans panneau) ---
+	# --- arme sélectionnée (chip, sans panneau) ---
 	if arme_affichee != "":
-		_chip_paysage(560.0, 1.0 if arme_active else 0.62)
+		_chip_paysage(560.0, 1.0)
 	# --- chrono ---
 	_icone("hud_chrono", 920.0, 21.0, 30.0)
 	_texte(Vector2(956.0, 45.0), formater_temps(temps), 23, Color(0.91, 0.96, 1.0))
@@ -286,10 +284,20 @@ func _dessiner_portrait() -> void:
 		var a := clampf(_soin_pop / 0.3, 0.0, 1.0)
 		draw_arc(Vector2(24.0 + float(vies - 1) * 30.0 + 13.0, 36.0), 18.0 + 6.0 * (1.0 - a), 0.0, TAU, 24,
 				Color(0.55, 0.93, 0.69, a * 0.85), 3.0, true)
-	# --- emplacement du pouvoir ACTIF (FLASH ou arme équipée) ---
-	if arme_active and arme_affichee != "":
+	# --- pouvoir : FLASH seul, ou deux jauges empilées FLASH + ARME sélectionnée ---
+	if arme_affichee == "":
+		_icone("hud_flash", 124.0, 20.0, 26.0)
+		_texte(Vector2(154.0, 27.0), "FLASH", 9, Color(1.0, 0.80, 0.42))
+		_jauge(154.0, 32.0, 92.0, 14.0, flash, Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48))
+	else:
 		var col: Color = COLS_ARMES.get(arme_affichee, Color.WHITE)
-		_icone("hud_arme_" + arme_affichee, 124.0, 20.0, 26.0, 1.0, _echelle_pop())
+		var col_flash := Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48)
+		# rangée 1 : FLASH
+		_icone("hud_flash", 121.0, 13.0, 18.0)
+		_texte(Vector2(144.0, 21.0), "FLASH", 8, Color(1.0, 0.80, 0.42))
+		_jauge(144.0, 24.0, 102.0, 9.0, flash, col_flash)
+		# rangée 2 : ARME sélectionnée (nom + chrono / ×N + jauge)
+		_icone("hud_arme_" + arme_affichee, 121.0, 34.0, 18.0, 1.0, _echelle_pop())
 		var lib := ""
 		var frac := 0.0
 		var col_j := col
@@ -302,16 +310,10 @@ func _dessiner_portrait() -> void:
 		else:
 			lib = "%s ×%d" % [NOMS_ARMES.get(arme_affichee, ""), int(round(arme_valeur))]
 			frac = arme_valeur / arme_max
-		_texte(Vector2(154.0, 27.0), lib, 9, col)
-		_jauge(154.0, 32.0, 92.0, 14.0, frac, col_j)
-	else:
-		_icone("hud_flash", 124.0, 20.0, 26.0)
-		_texte(Vector2(154.0, 27.0), "FLASH", 9, Color(1.0, 0.80, 0.42))
-		_jauge(154.0, 32.0, 92.0, 14.0, flash, Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48))
-		if arme_possedee and arme_affichee != "":
-			_icone("hud_arme_" + arme_affichee, 232.0, 14.0, 16.0, 0.85)
-	# --- compteur de cœurs ---
-	_icone("hud_coeur", 272.0, 22.0, 28.0)
+		_texte(Vector2(144.0, 42.0), lib, 8, col)
+		_jauge(144.0, 45.0, 102.0, 9.0, frac, col_j)
+	# --- compteur de clés ---
+	_icone("hud_cle", 272.0, 22.0, 28.0)
 	_texte(Vector2(306.0, 45.0), "%d / %d" % [coeurs, coeurs_max], 21, Color(0.91, 0.96, 1.0))
 	# --- chrono ---
 	_icone("hud_chrono", 424.0, 23.0, 26.0)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1s12ia0g8xj3"
-path="res://.godot/imported/coeur_arme_pistolet.png-2e29e9c69d8548197681dfab45ed0f6a.ctex"
+uid="uid://cado7iddging4"
+path="res://.godot/imported/24-controles-armes.png-259310ea55bc1d8920a3201c4d9c0ae7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/objets/coeur_arme_pistolet.png"
-dest_files=["res://.godot/imported/coeur_arme_pistolet.png-2e29e9c69d8548197681dfab45ed0f6a.ctex"]
+source_file="res://docs/designs/24-controles-armes.png"
+dest_files=["res://.godot/imported/24-controles-armes.png-259310ea55bc1d8920a3201c4d9c0ae7.ctex"]
 
 [params]
 

@@ -17,7 +17,7 @@ var _icone_coeur: Texture2D
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_icone_cadenas = load("res://assets/ui/icones/cadenas.png")
-	_icone_coeur = load("res://assets/ui/icones/coeur.png")
+	_icone_coeur = load("res://assets/ui/icones/cle.png")  # clé requise (remplace le cœur)
 	_btn_retour = Bouton.new("←", "secondaire", 52, 52, 22)
 	_btn_retour.presse.connect(func(): Audio.jouer("retour"); retour.emit())
 	add_child(_btn_retour)

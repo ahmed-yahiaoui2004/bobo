@@ -5,7 +5,7 @@ extends Node
 const DOSSIER_SFX := "res://assets/audio/sfx/"
 const DOSSIER_MUSIQUE := "res://assets/audio/music/"
 const NB_LECTEURS := 10
-const NOMS_SFX := ["clic", "retour", "survol", "coeur", "coeur_tous", "portail_ouvre",
+const NOMS_SFX := ["clic", "retour", "survol", "coeur", "cle_ramassee", "toutes_cles", "portail_ouvre",
 	"sortie_prise", "flash", "flash_pret", "degat", "defaite",
 	"ennemi_etourdi", "ennemi_apparait", "ennemi_alerte", "pointes_alerte", "pointes_sortie",
 	"laser", "levier", "porte_ouvre", "bloc", "victoire",

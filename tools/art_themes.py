@@ -603,3 +603,156 @@ def render_coeur_arme(kind, size=64):
             d.arc([(32 - r) * S2, (35 - r) * S2, (32 + r) * S2, (35 + r) * S2], -70, 70, fill=g, width=wv)
         d.ellipse([(32 - 2.6) * S2, (35 - 2.6) * S2, (32 + 2.6) * S2, (35 + 2.6) * S2], fill=g)
     return img.resize((size, size), Image.LANCZOS)
+
+
+# ---------------------------------------------------------------------------
+#  Clés (objets à collecter pour ouvrir le portail) & pickups d'armes (identité propre)
+# ---------------------------------------------------------------------------
+CLES_PAL = {
+    "foret": dict(corps=(86, 200, 130), clair=(190, 255, 205), sombre=(30, 90, 60), contour=(8, 22, 16), halo=(120, 240, 170)),
+    "desert": dict(corps=(255, 206, 110), clair=(255, 242, 196), sombre=(150, 96, 40), contour=(44, 18, 30), halo=(255, 200, 110)),
+    "volcan": dict(corps=(255, 150, 70), clair=(255, 220, 156), sombre=(120, 50, 30), contour=(26, 10, 8), halo=(255, 140, 60)),
+    "hud": dict(corps=(255, 214, 110), clair=(255, 244, 200), sombre=(150, 100, 40), contour=(30, 18, 10), halo=(255, 214, 110)),
+}
+
+
+def _etoile4(d, x, y, r, col, S, alpha=1.0):
+    a = int(255 * alpha)
+    pts = []
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        rr = r if k % 2 == 0 else r * 0.34
+        pts.append(((x + math.cos(ang) * rr) * S, (y + math.sin(ang) * rr) * S))
+    d.polygon(pts, fill=col + (a,))
+
+
+def _feuille_poly(cx, cy, r, ang):
+    pts = []
+    ca, sa = math.cos(ang), math.sin(ang)
+    for k in range(12):
+        u = k / 11.0
+        w = (1 - abs(2 * u - 1)) * r * 0.55
+        pts.append((u * r * 1.9, w))
+    for k in range(12):
+        u = 1 - k / 11.0
+        w = (1 - abs(2 * u - 1)) * r * 0.55
+        pts.append((u * r * 1.9, -w))
+    return [(cx + px * ca - py * sa - r * 0.95 * ca, cy + px * sa + py * ca - r * 0.95 * sa) for px, py in pts]
+
+
+def render_cle_theme(theme="foret", frame=0, size=64):
+    """Clé à collecter (thème foret / desert / volcan, ou « hud » pour l'icône du HUD), image A (0) ou B (1)."""
+    p = CLES_PAL.get(theme, CLES_PAL["foret"])
+    S = 6
+    W = 64 * S
+    lay = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+
+    def key(col_edge, grow=0.0):
+        r = 10.6 + grow
+        cx, cy = 16.0, 32.0
+        d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], outline=col_edge,
+                  width=int((4.8 + grow * 1.6) * S))
+        x0, x1 = cx + r - 1.0, 58.0 + grow
+        d.rounded_rectangle([x0 * S, (cy - 2.7 - grow * 0.5) * S, x1 * S, (cy + 2.7 + grow * 0.5) * S],
+                            radius=int((2.3 + grow * 0.5) * S), fill=col_edge)
+        d.rounded_rectangle([(42.0 - grow * 0.5) * S, cy * S, (46.6 + grow * 0.5) * S, (cy + 10.0 + grow) * S],
+                            radius=int(1.5 * S), fill=col_edge)
+        d.rounded_rectangle([(50.0 - grow * 0.5) * S, cy * S, (54.0 + grow * 0.5) * S, (cy + 7.0 + grow) * S],
+                            radius=int(1.5 * S), fill=col_edge)
+
+    key(p["contour"], grow=1.7)
+    key(p["corps"], grow=0.0)
+    d.line([(27 * S, 31.4 * S), (57 * S, 31.4 * S)], fill=p["clair"], width=int(1.1 * S))
+    d.arc([(16 - 10.0) * S, (32 - 10.0) * S, (16 + 10.0) * S, (32 + 10.0) * S], 195, 262, fill=p["clair"], width=int(1.4 * S))
+    if theme == "foret":
+        d.polygon([(x * S, y * S) for x, y in _feuille_poly(16.2, 32.0, 6.4, -0.55)], fill=(140, 240, 175))
+        d.line([(11.6 * S, 33.4 * S), (20.4 * S, 30.4 * S)], fill=(20, 70, 46), width=int(0.8 * S))
+        d.polygon([(x * S, y * S) for x, y in _feuille_poly(10.2, 24.2, 4.6, -1.9)], fill=(120, 240, 170))
+    elif theme == "desert":
+        d.arc([(16 - 5.8) * S, (32 - 5.8) * S, (16 + 5.8) * S, (32 + 5.8) * S], 40, 262, fill=p["clair"], width=int(2.2 * S))
+        _etoile4(d, 32.0, 24.0, 2.6, p["clair"], S)
+    elif theme == "volcan":
+        d.polygon([(16 * S, 26.4 * S), (21.6 * S, 32 * S), (16 * S, 37.6 * S), (10.4 * S, 32 * S)], fill=p["clair"])
+        d.ellipse([(16 - 2.2) * S, (32 - 2.2) * S, (16 + 2.2) * S, (32 + 2.2) * S], fill=(255, 240, 200, 255))
+        d.line([(36.5 * S, 30.2 * S), (39.0 * S, 32.0 * S), (36.5 * S, 33.8 * S)], fill=p["clair"], width=int(1.0 * S))
+        d.line([(47.5 * S, 29.8 * S), (50.0 * S, 32.0 * S)], fill=p["clair"], width=int(1.0 * S))
+    else:  # hud : simple losange
+        d.polygon([(16 * S, 27.0 * S), (21.0 * S, 32 * S), (16 * S, 37.0 * S), (11.0 * S, 32 * S)], fill=p["clair"])
+    if frame == 0:
+        _etoile4(d, 45.0, 16.0, 3.2, p["clair"], S)
+        _etoile4(d, 18.0, 50.0, 2.2, p["clair"], S, 0.8)
+    else:
+        _etoile4(d, 43.5, 13.5, 4.0, p["clair"], S)
+        _etoile4(d, 20.5, 51.5, 2.8, p["clair"], S, 0.9)
+        _etoile4(d, 52.0, 36.0, 2.2, p["clair"], S, 0.8)
+    ang = -34.0 + (2.5 if frame == 1 else 0.0)
+    lay = lay.rotate(ang, resample=Image.BICUBIC, center=(W / 2.0, W / 2.0))
+    small = lay.resize((size, size), Image.LANCZOS)
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    halo(glow, size / 2.0, size / 2.0, int(size * 0.46), p["halo"], 0.42 + 0.16 * frame)
+    return Image.alpha_composite(glow, small)
+
+
+def render_pickup_arme(kind="pistolet", frame=0, size=64):
+    """Pickup d'arme à identité propre (plus de cœur) : Pistolet = Éclair doré, Givre = Nuage de givre,
+    Marteau = Orbe de choc. Image A (0) ou B (1)."""
+    S = 6
+    W = 64 * S
+    lay = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    if kind == "pistolet":
+        col, hi_, halo_c = (255, 214, 110), (255, 248, 214), (255, 214, 110)
+
+        def star(r, colr, k=0.42):
+            pts = []
+            for i in range(8):
+                ang = i * math.pi / 4.0 - math.pi / 2.0
+                rr = r if i % 2 == 0 else r * k
+                pts.append(((32 + math.cos(ang) * rr) * S, (32 + math.sin(ang) * rr) * S))
+            d.polygon(pts, fill=colr)
+        star(30.0, (8, 12, 24), 0.46)
+        star(25.0, col, 0.44)
+        star(14.0, hi_, 0.56)
+        d.polygon([(34.5 * S, 13.5 * S), (40.5 * S, 13.5 * S), (36.0 * S, 26.5 * S), (42.0 * S, 26.5 * S),
+                   (27.5 * S, 50.5 * S), (31.5 * S, 34.0 * S), (26.0 * S, 34.0 * S)], fill=(70, 40, 6, 255))
+        for (x, y, r) in (((50, 18, 2.8), (14, 26, 2.2), (48, 48, 2.4)) if frame == 0 else ((51, 16, 3.2), (13, 24, 2.8), (50, 50, 2.8))):
+            _etoile4(d, x, y, r, hi_, S)
+    elif kind == "givre":
+        col, hi_, halo_c, edge = (176, 224, 255), (236, 250, 255), (140, 220, 255), (10, 22, 44)
+        for (cx, cy, r) in ((22, 30, 12.8), (32, 24, 15.3), (43, 30, 12.8)):
+            d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=edge)
+        d.rounded_rectangle([10.2 * S, 28.6 * S, 51.8 * S, 44.8 * S], radius=int(9.8 * S), fill=edge)
+        for (cx, cy, r) in ((22, 30, 11), (32, 24, 13.5), (43, 30, 11)):
+            d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=col)
+        d.rounded_rectangle([12 * S, 30 * S, 50 * S, 43 * S], radius=int(8 * S), fill=col)
+        d.ellipse([23 * S, 34 * S, 43 * S, 41 * S], fill=(150, 205, 245, 255))
+        d.ellipse([24 * S, 17 * S, 38 * S, 27 * S], fill=hi_)
+        fx, fy = 32.0, 33.0
+        for k in range(6):
+            ang = k * math.pi / 3.0
+            d.line([(fx * S, fy * S), ((fx + math.cos(ang) * 6.4) * S, (fy + math.sin(ang) * 6.4) * S)],
+                   fill=(40, 96, 156), width=int(1.6 * S))
+        for (x, y, r) in (((20, 50, 2.6), (33, 54, 3.0), (47, 49, 2.4)) if frame == 0 else ((18, 51, 3.0), (34, 55, 2.6), (48, 50, 2.8))):
+            for k in range(3):
+                ang = k * math.pi / 3.0
+                d.line([((x - math.cos(ang) * r) * S, (y - math.sin(ang) * r) * S),
+                        ((x + math.cos(ang) * r) * S, (y + math.sin(ang) * r) * S)], fill=(210, 240, 255), width=int(1.1 * S))
+    else:
+        col, hi_, halo_c, edge = (62, 32, 26), (255, 220, 156), (255, 140, 60), (8, 4, 4)
+        d.ellipse([9 * S, 13 * S, 55 * S, 59 * S], fill=edge)
+        d.ellipse([12 * S, 16 * S, 52 * S, 56 * S], fill=col)
+        d.arc([14 * S, 18 * S, 50 * S, 54 * S], 200, 280, fill=(96, 52, 40), width=int(2.0 * S))
+        for rr, w, a in ((8.0, 2.6, 235), (14.0, 2.2, 180), (19.5, 1.8, 130)):
+            d.arc([(32 - rr) * S, (36 - rr) * S, (32 + rr) * S, (36 + rr) * S], -62, 62, fill=halo_c + (a,), width=int(w * S))
+        d.ellipse([26.5 * S, 30.5 * S, 37.5 * S, 41.5 * S], fill=(255, 150, 70, 255))
+        d.ellipse([29.2 * S, 33.2 * S, 34.8 * S, 38.8 * S], fill=(255, 236, 190, 255))
+        d.line([(22 * S, 26 * S), (27 * S, 30 * S), (24 * S, 35 * S)], fill=halo_c, width=int(1.8 * S))
+        d.line([(44 * S, 43 * S), (40 * S, 40 * S), (43 * S, 35 * S)], fill=halo_c, width=int(1.8 * S))
+        if frame == 1:
+            _etoile4(d, 50.0, 20.0, 3.0, hi_, S)
+            _etoile4(d, 15.0, 46.0, 2.2, hi_, S, 0.8)
+    small = lay.resize((size, size), Image.LANCZOS)
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    halo(glow, size / 2.0, size / 2.0, int(size * 0.46), halo_c, 0.34 + 0.14 * frame)
+    return Image.alpha_composite(glow, small)

@@ -210,12 +210,6 @@ def generer_sfx():
         mix(b, tone(freq(n), 0.18, "tri", 0.14, 0.004, 0.12), i * 0.075)
     _sfx("coeur", b)
 
-    # tous les cœurs : arpège plus long + scintillement
-    b = silence(0.80)
-    for i, n in enumerate(("C5", "E5", "G5", "C6", "E6", "G6")):
-        mix(b, tone(freq(n), 0.30, "tri", 0.26, 0.005, 0.20), i * 0.07)
-        mix(b, tone(freq(n) * 2, 0.14, "sine", 0.08, 0.003, 0.10), i * 0.07)
-    _sfx("coeur_tous", b)
 
     # portail qui s'ouvre
     b = silence(0.95)
@@ -545,9 +539,34 @@ def musique_boss():
     _mus("musique_boss", buf, 0.80)
 
 
+
+
+def generer_sfx_cles():
+    """SFX des clés (remplacent « coeur » / « coeur_tous » pour la progression : portail)."""
+    # clé ramassée : grelot métallique + clic
+    b = silence(0.26)
+    mix(b, tone(2093, 0.10, "tri", 0.30, 0.001, 0.075))
+    mix(b, tone(2637, 0.09, "sine", 0.22, 0.001, 0.07), 0.012)
+    mix(b, tone(1568, 0.12, "sine", 0.20, 0.001, 0.09), 0.0)
+    mix(b, bruit_filtre(0.03, 0.22, 0.0006, 0.026, lp=1.0, hp=0.62, seed=71), 0.0)
+    mix(b, tone(240, 0.05, "sine", 0.14, 0.002, 0.04, slide=-0.3), 0.0)
+    _sfx("cle_ramassee", b)
+    # toutes les clés : jingle de trousseau montant + souffle de portail
+    b = silence(0.60)
+    for i, fq in enumerate((1976, 2349, 2637, 3136)):
+        mix(b, tone(fq, 0.11, "tri", 0.26, 0.001, 0.085), i * 0.045)
+        mix(b, tone(fq * 1.5, 0.07, "sine", 0.12, 0.001, 0.055), i * 0.045 + 0.006)
+    for i, n in enumerate(("E6", "G6", "B6")):
+        mix(b, tone(freq(n), 0.30, "sine", 0.22, 0.004, 0.22), 0.16 + i * 0.055)
+    mix(b, bruit_filtre(0.42, 0.13, 0.06, 0.34, lp=0.5, hp=0.3, seed=72), 0.12)
+    mix(b, tone(392, 0.30, "tri", 0.14, 0.004, 0.24), 0.20)
+    _sfx("toutes_cles", b)
+
+
 def main():
     generer_sfx()
     generer_sfx_pouvoirs_boss()
+    generer_sfx_cles()
     musique_menu()
     musique_monde1()
     musique_monde2()

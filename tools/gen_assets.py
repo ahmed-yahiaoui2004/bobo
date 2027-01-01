@@ -145,7 +145,15 @@ def exporter_hud():
     for kind in ("pistolet", "givre", "marteau"):
         ic = at.render_icone_arme(kind, 64)
         _sauver(art.contour_ombre(ic, padding=8, contour=3, blur=2.2), "ui", "icones", f"hud_arme_{kind}.png")
-        _sauver(at.render_coeur_arme(kind, TUILE), "sprites", "objets", f"coeur_arme_{kind}.png")
+        for frame, suffixe in ((0, "a"), (1, "b")):
+            _sauver(at.render_pickup_arme(kind, frame, TUILE), "sprites", "objets", f"arme_{kind}_{suffixe}.png")
+    # clés à collecter (pour ouvrir le portail) : 3 mondes × 2 images + icône HUD / sélection
+    for theme in ("foret", "desert", "volcan"):
+        for frame, suffixe in ((0, "a"), (1, "b")):
+            _sauver(at.render_cle_theme(theme, frame, TUILE), "sprites", "objets", "cles", f"cle_{theme}_{suffixe}.png")
+    cle_hud = at.render_cle_theme("hud", 0, 64)
+    _sauver(cle_hud, "ui", "icones", "cle.png")
+    _sauver(art.contour_ombre(cle_hud, padding=8, contour=3, blur=2.2), "ui", "icones", "hud_cle.png")
 
 
 def main():

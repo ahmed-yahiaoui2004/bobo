@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://l5bkdaukmr4b"
-path="res://.godot/imported/coeur_arme_givre.png-fe6ffba3b0daa62295bfdef0c2de42ec.ctex"
+uid="uid://viyp8m03q4vu"
+path="res://.godot/imported/cle_volcan_b.png-374cff4af1979ca53048711aecccc60a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/objets/coeur_arme_givre.png"
-dest_files=["res://.godot/imported/coeur_arme_givre.png-fe6ffba3b0daa62295bfdef0c2de42ec.ctex"]
+source_file="res://assets/sprites/objets/cles/cle_volcan_b.png"
+dest_files=["res://.godot/imported/cle_volcan_b.png-374cff4af1979ca53048711aecccc60a.ctex"]
 
 [params]
 

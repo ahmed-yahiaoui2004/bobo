@@ -3,13 +3,15 @@ extends Control
 ## Contrôles tactiles (mobile) :
 ##  - joystick LIBRE : n'apparaît qu'au moment de l'appui, là où le doigt (ou le clic) touche l'écran
 ##    (n'importe où sous la barre du HUD), disparaît au relâchement ; glisser pour se déplacer ;
-##  - double-tap rapide sur le joystick → Flash (plus de bouton Flash dédié) ;
+##  - double-tap rapide sur le joystick → Flash ; triple-tap au même endroit → arme équipée ;
+##  - l'icône d'arme du HUD change d'arme (armes possédées) ;
 ##  - bouton Pause fixe en haut à droite.
 ## Visible sur écran tactile (ou si la variable d'environnement BOBO_TACTILE est définie).
 
 signal flash_presse
 signal pause_presse
 signal arme_presse
+signal arme_pouvoir_presse
 
 const RAYON_BASE := 92.0   # grand cercle du joystick
 const RAYON_KNOB := 36.0   # poignée centrale
@@ -27,6 +29,7 @@ var _vec := Vector2.ZERO
 var _pause_pos := Vector2.ZERO
 var _dernier_tap_ms := -100000
 var _dernier_tap_pos := Vector2.ZERO
+var _nb_taps := 0  # 0 = premier appui ; 1 = double-tap (Flash) ; 2 = triple-tap (arme)
 
 
 func _ready() -> void:
@@ -86,13 +89,21 @@ func _input(event: InputEvent) -> void:
 			_origine = pos
 			_knob = pos
 			_vec = Vector2.ZERO
-			# double-tap rapide au même endroit → Flash
 			var maintenant := Time.get_ticks_msec()
+			# double-tap rapide = Flash ; triple-tap au même endroit = arme (le 2e appui a déjà lancé le Flash)
 			if maintenant - _dernier_tap_ms <= int(DOUBLE_TAP_DELAI * 1000.0) \
 					and pos.distance_to(_dernier_tap_pos) <= DOUBLE_TAP_DISTANCE:
-				flash_presse.emit()
-				_dernier_tap_ms = -100000  # pas de triple-déclenchement
+				_nb_taps += 1
+				_dernier_tap_ms = maintenant
+				_dernier_tap_pos = pos
+				if _nb_taps == 1:
+					flash_presse.emit()
+				elif _nb_taps >= 2:
+					arme_pouvoir_presse.emit()
+					_nb_taps = 0
+					_dernier_tap_ms = -100000
 			else:
+				_nb_taps = 0
 				_dernier_tap_ms = maintenant
 				_dernier_tap_pos = pos
 			get_viewport().set_input_as_handled()

@@ -1,11 +1,13 @@
 class_name Core
 extends Node2D
-## Cœur de lumière à collecter : pulsation (2 images), halo doré (PointLight2D), signal « collecte ».
+## Clé de lumière à collecter (pour ouvrir le portail) : 1 clé par monde (2 images), halo coloré (PointLight2D), signal « collecte ».
 
 signal collecte(coeur: Core)
 
 const TAILLE_CASE := 64.0
-const TEXTURES := ["res://assets/sprites/objets/coeur_a.png", "res://assets/sprites/objets/coeur_b.png"]
+const DOSSIER_CLES := "res://assets/sprites/objets/cles/"
+const COULEURS_LUMIERE := {"foret": Color(0.55, 0.94, 0.68), "desert": Color(1.0, 0.82, 0.45), "volcan": Color(1.0, 0.6, 0.28)}
+var theme := "foret"
 
 var cellule := Vector2i.ZERO
 var collecte_fait := false
@@ -25,9 +27,7 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = "Sprite"
 	add_child(_sprite)
-	for chemin in TEXTURES:
-		_textures.append(load(chemin))
-	_sprite.texture = _textures[0]
+	_charger("foret")
 
 	_lumiere = PointLight2D.new()
 	_lumiere.name = "Halo"
@@ -39,11 +39,22 @@ func _ready() -> void:
 	add_child(_lumiere)
 
 
-func initialiser(c: Vector2i, phase: float = 0.0) -> void:
+func _charger(p_theme: String) -> void:
+	theme = p_theme if p_theme in ["foret", "desert", "volcan"] else "foret"
+	_textures = [load(DOSSIER_CLES + "cle_%s_a.png" % theme), load(DOSSIER_CLES + "cle_%s_b.png" % theme)]
+	if _sprite != null and not _textures.is_empty():
+		_sprite.texture = _textures[0]
+	if _lumiere != null:
+		_lumiere.color = COULEURS_LUMIERE.get(theme, Color(1.0, 0.82, 0.45))
+
+
+func initialiser(c: Vector2i, phase: float = 0.0, p_theme: String = "foret") -> void:
 	cellule = c
 	position = centre_px(c)
 	_phase = phase
 	collecte_fait = false
+	if _sprite != null:
+		_charger(p_theme)
 
 
 func _process(delta: float) -> void:

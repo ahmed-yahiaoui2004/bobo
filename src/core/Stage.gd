@@ -60,6 +60,7 @@ const GIVRE_PORTEE := 3
 const MARTEAU_RAYON := 2.1
 const COEUR_SOIN_INTERVALLE := 10.0
 const COEUR_SOIN_DUREE := 12.0
+const DELAI_DOUBLE_APPUI := 0.35   # PC : 2 appuis rapides sur Espace (≤ 0,35 s) = arme ; 1 appui = Flash
 const COEUR_ARME_DELAI := 15.0
 const COEUR_ARME_DUREE := 20.0
 const MAX_SOINS_SOL := 2
@@ -158,6 +159,7 @@ var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 var _t_coeur_arme := 0.0
 var _coeur_arme_fait := false
 var _t_coeur_soin := 0.0
+var _dernier_appui_pouvoir := -100.0
 
 
 func _ready() -> void:
@@ -256,6 +258,7 @@ func construire(p_config: Dictionary) -> void:
 	_t_coeur_arme = 0.0
 	_coeur_arme_fait = false
 	_t_coeur_soin = 0.0
+	_dernier_appui_pouvoir = -100.0
 	if _vignette != null:
 		_vignette.definir(0.0)
 
@@ -434,6 +437,7 @@ func _construire_tactile() -> void:
 	_couche_ui.add_child(_tactile)
 	_tactile.visible = Game.tactile_visible()
 	_tactile.flash_presse.connect(_declencher_flash)
+	_tactile.arme_pouvoir_presse.connect(_declencher_arme)
 	_tactile.arme_presse.connect(_changer_arme)
 	_tactile.pause_presse.connect(func(): pause_demandee.emit())
 
@@ -445,7 +449,7 @@ func _construire_coeurs() -> void:
 		var coeur := Core.new()
 		coeur.name = "Coeur%d" % i
 		add_child(coeur)
-		coeur.initialiser(c, float(i) * 1.3)
+		coeur.initialiser(c, float(i) * 1.3, _theme)
 		coeur.collecte.connect(_sur_coeur_collecte)
 		_coeurs_noeuds.append(coeur)
 		i += 1
@@ -697,7 +701,7 @@ func _entrees(_delta: float) -> void:
 		pause_demandee.emit()
 		return
 	if Input.is_action_just_pressed("flash"):
-		_declencher_flash()
+		_appui_pouvoir()
 	if Input.is_action_just_pressed("arme_suivante"):
 		_changer_arme()
 
@@ -770,12 +774,12 @@ func _sur_coeur_collecte(coeur: Core) -> void:
 	_faire_apparaitre_renfort()
 
 	if coeurs_restants <= 0:
-		Audio.jouer("coeur_tous")
+		Audio.jouer("toutes_cles")
 		if _portail != null:
 			_portail.ouvrir()
 			Audio.jouer("portail_ouvre")
 	else:
-		Audio.jouer("coeur")
+		Audio.jouer("cle_ramassee")
 
 
 func _reussir() -> void:
@@ -817,11 +821,43 @@ func _echouer() -> void:
 # ---------------------------------------------------------------------------
 #  Pouvoir : Flash
 # ---------------------------------------------------------------------------
-func _declencher_flash() -> void:
+## Appui sur la touche « Espace » (E / bouton A) : 1 appui = Flash, 2 appuis rapides (≤ 0,35 s) = arme.
+func _appui_pouvoir() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
+	var maintenant := Time.get_ticks_msec() / 1000.0
+	if maintenant - _dernier_appui_pouvoir <= DELAI_DOUBLE_APPUI:
+		_dernier_appui_pouvoir = -100.0
+		_declencher_arme()
+	else:
+		_dernier_appui_pouvoir = maintenant
+		_declencher_flash()
+
+
+## Active l'arme sélectionnée (2 appuis rapides PC / triple-tap mobile) — le Flash reste à part (1 appui / double-tap).
+func _declencher_arme() -> void:
+	if etat != "jeu" or _bobo == null or _bobo.bloque:
+		return
+	if not _arme_possedee():
+		return
+	if _arme_equipee == "":
+		_selectionner_arme_disponible()
 	if _arme_equipee != "":
 		_utiliser_arme()
+
+
+func _selectionner_arme_disponible() -> void:
+	if _mode_arene:
+		for k in _armes_boss.keys():
+			if float(_armes_boss[k]) > 0.0:
+				_arme_equipee = str(k)
+				return
+	elif _arme_kind != "" and _arme_charges > 0:
+		_arme_equipee = _arme_kind
+
+
+func _declencher_flash() -> void:
+	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
 	if flash_dispo < 1.0:
 		return
@@ -976,16 +1012,16 @@ func _rafraichir_hud() -> void:
 		_hud.maj(vies, VIES_MAX, 0, 0, flash_dispo, temps, etat)
 	else:
 		_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
-	# arme : affichée si équipée, sinon l'arme possédée en veille (chip discret, cliquable)
+	# arme sélectionnée (le Flash a sa propre jauge à part, toujours affichée)
 	var possede := _arme_possedee()
+	if possede and _arme_equipee == "":
+		_selectionner_arme_disponible()
 	var kind_aff := ""
 	var mode_aff := "stage"
 	var val_aff := 0.0
 	var max_aff := 1.0
-	var actif_aff := false
-	if _arme_equipee != "":
+	if possede and _arme_equipee != "":
 		kind_aff = _arme_equipee
-		actif_aff = true
 		if _mode_arene:
 			mode_aff = "boss"
 			val_aff = float(_armes_boss.get(_arme_equipee, 0.0))
@@ -994,23 +1030,7 @@ func _rafraichir_hud() -> void:
 			mode_aff = "stage"
 			val_aff = float(_arme_charges)
 			max_aff = float(_arme_charges_max)
-	elif possede:
-		actif_aff = false
-		if _mode_arene:
-			mode_aff = "boss"
-			var first := ""
-			for k in _armes_boss.keys():
-				first = str(k)
-				break
-			kind_aff = first
-			val_aff = float(_armes_boss.get(first, 0.0))
-			max_aff = ARME_DUREE_BOSS
-		else:
-			mode_aff = "stage"
-			kind_aff = _arme_kind
-			val_aff = float(_arme_charges)
-			max_aff = float(_arme_charges_max)
-	_hud.maj_arme(kind_aff, mode_aff, val_aff, max_aff, actif_aff, possede)
+	_hud.maj_arme(kind_aff, mode_aff, val_aff, max_aff, possede)
 	if _mode_arene:
 		_hud.maj_boss(true, _boss_pv, _boss_pv_max, _boss_couleur)
 	else:
@@ -1168,6 +1188,7 @@ func _demarrer_arene() -> void:
 	for k in _recharges.keys():
 		_recharges[k] = 1.0
 	flash_dispo = 1.0
+	_dernier_appui_pouvoir = -100.0
 	_t_coeur_soin = 0.0
 	_t_coeur_arme = 0.0
 	# caméra dézoomée : toute l'arène visible (paysage et portrait)
@@ -1397,29 +1418,32 @@ func _obtenir_arme(kind: String, pos: Vector2) -> void:
 
 
 func _fin_arme(kind: String) -> void:
-	_arme_equipee = ""
 	if _mode_arene:
 		_armes_boss.erase(kind)
 	else:
 		_arme_kind = ""
 		_arme_charges = 0
+	_arme_equipee = ""
+	if _arme_possedee():
+		# une autre arme est encore possédée (arène) : on la sélectionne
+		_selectionner_arme_disponible()
 	Audio.jouer("arme_fin")
 	if _effets_jeu != null and _bobo != null:
 		_effets_jeu.arme_fin(_bobo.position, couleur_arme(kind))
 
 
-## Change d'arme : cycle Flash → arme(s) possédée(s) (touche X / Tab, clic / tap sur l'icône du HUD).
+## Change d'arme sélectionnée : fait défiler UNIQUEMENT les armes possédées (X / Tab, LB/RB, clic / tap sur le HUD).
 func _changer_arme() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
-	var options: Array[String] = [""]
+	var options: Array[String] = []
 	if _mode_arene:
 		for k in _armes_boss.keys():
 			if float(_armes_boss[k]) > 0.0:
 				options.append(str(k))
 	elif _arme_kind != "" and _arme_charges > 0:
 		options.append(_arme_kind)
-	if options.size() <= 1:
+	if options.is_empty():
 		_arme_equipee = ""
 		return
 	var i := options.find(_arme_equipee)
