@@ -1,21 +1,32 @@
 class_name Boss
 extends Node2D
 ## Boss de fin de monde (Gardien Sylvestre / Gardien du Crépuscule / Colosse de Lave) :
-## se déplace sur la grille de l'arène, poursuit Bobo, perd des PV sous les coups (Flash, Pistolet,
-## Marteau sur mur/pilier), peut être gelé par le Givre (fragile : coup suivant ×2).
-## Le contact blesse Bobo (1 vie, recul) comme les autres ombres.
+## se déplace sur la grille de l'arène, poursuit Bobo, attaque avec l'arme de son monde
+## (Pistolet / Givre / Marteau), perd des PV sous les coups (Flash, Pistolet, Givre, Marteau),
+## peut être gelé par le Givre (fragile : coup suivant ×2). Le contact blesse Bobo (1 vie, recul).
 
 const TAILLE_CASE := 64.0
 const RAYON_CONTACT := 44.0
 const INVULNERABLE_APRES_COUP := 2.0
 const ETOURDI_APRES_COUP := 1.5
 
+## Arme utilisée par chaque boss (même famille que l'arme du monde) + réglages de tir.
+const ARMES_BOSS := {
+	"foret": {"arme": "pistolet", "cadence": 2.4, "delai": 1.3, "vitesse": 300.0, "portee": 7.0},
+	"desert": {"arme": "givre", "cadence": 2.7, "delai": 1.5, "vitesse": 260.0, "portee": 4.2},
+	"volcan": {"arme": "marteau", "cadence": 2.9, "delai": 1.5, "vitesse": 240.0, "portee": 3.0},
+}
+
 var stage: Stage
 var theme := "foret"
 var nom := "Gardien Sylvestre"
-var pv := 3
-var pv_max := 3
+var pv := 10
+var pv_max := 10
 var vitesse := 1.7
+var arme_boss := "pistolet"
+var cadence_tir := 2.4
+var vitesse_tir := 300.0
+var portee_tir := 7.0
 var cellule := Vector2i.ZERO
 var precedente := Vector2i(-1, -1)
 var en_mouvement := false
@@ -37,6 +48,8 @@ var _textures: Array[Texture2D] = []
 var _frame_t := 0.0
 var _phase := 0.0
 var _flash := 0.0
+var _tir_temps := 1.3
+var _attaque_anim := 0.0
 
 
 static func centre_px(c: Vector2i) -> Vector2:
@@ -70,9 +83,15 @@ func initialiser(p_stage: Stage, p_theme: String, p_cellule: Vector2i, p_config:
 	theme = p_theme
 	cellule = p_cellule
 	nom = str(p_config.get("nom", "Gardien"))
-	pv = int(p_config.get("pv", 3))
+	pv = int(p_config.get("pv", 10))
 	pv_max = pv
 	vitesse = float(p_config.get("vitesse", 1.7))
+	var arme_cfg: Dictionary = ARMES_BOSS.get(theme, ARMES_BOSS["foret"])
+	arme_boss = str(arme_cfg["arme"])
+	cadence_tir = float(arme_cfg["cadence"])
+	vitesse_tir = float(arme_cfg["vitesse"])
+	portee_tir = float(arme_cfg["portee"])
+	_tir_temps = float(arme_cfg["delai"])
 	position = centre_px(cellule)
 	precedente = Vector2i(-1, -1)
 	en_mouvement = false
@@ -83,6 +102,7 @@ func initialiser(p_stage: Stage, p_theme: String, p_cellule: Vector2i, p_config:
 	mort = false
 	_flash = 0.0
 	_frame_t = 0.0
+	_attaque_anim = 0.0
 	_phase = float((cellule.x * 37 + cellule.y * 91) % 100) * 0.0628
 	apparition = 0.6
 	scale = Vector2(0.2, 0.2)
@@ -95,6 +115,8 @@ func initialiser(p_stage: Stage, p_theme: String, p_cellule: Vector2i, p_config:
 
 func _process(delta: float) -> void:
 	_frame_t += delta
+	if _attaque_anim > 0.0:
+		_attaque_anim = maxf(0.0, _attaque_anim - delta)
 	# --- apparition (0,6 s) ---
 	if apparition > 0.0:
 		apparition = maxf(0.0, apparition - delta)
@@ -119,6 +141,13 @@ func _process(delta: float) -> void:
 		gele = maxf(0.0, gele - delta)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
+	# --- tir avec l'arme du monde (suspendu si étourdi, gelé ou invulnérable) ---
+	if stage != null and stage.etat == "jeu" and gele <= 0.0 and etourdi <= 0.0 and invulnerable <= 0.0:
+		_tir_temps -= delta
+		if _tir_temps <= 0.0:
+			_attaquer()
+			var variation := stage.rng.randf_range(-0.25, 0.30) if stage.rng != null else 0.0
+			_tir_temps = maxf(1.2, cadence_tir + variation)
 	_animer()
 	# --- déplacement sur la grille (suspendu si étourdi ou gelé) ---
 	if en_mouvement:
@@ -137,31 +166,100 @@ func _process(delta: float) -> void:
 	_verifier_contact()
 
 
+## Tire avec l'arme du monde du boss : Pistolet = 1 rayon droit, Givre = cône de 3 éclats, Marteau = orbe de choc.
+func _attaquer() -> void:
+	if stage == null or stage._bobo == null or mort or apparition > 0.0 or gele > 0.0 or etourdi > 0.0:
+		return
+	var cible: Vector2 = stage._bobo.position
+	var dir: Vector2 = cible - position
+	if dir.length() < 8.0:
+		return
+	dir = dir.normalized()
+	if arme_boss == "pistolet":
+		if absf(dir.x) >= absf(dir.y):
+			dir = Vector2(1.0 if dir.x > 0.0 else -1.0, 0.0)
+		else:
+			dir = Vector2(0.0, 1.0 if dir.y > 0.0 else -1.0)
+	_attaque_anim = 0.32
+	match arme_boss:
+		"givre":
+			_lancer_projectile(dir, -0.20)
+			_lancer_projectile(dir, 0.0)
+			_lancer_projectile(dir, 0.20)
+			Audio.jouer("souffle_givre", -6.0, 0.82)
+		"marteau":
+			_lancer_projectile(dir, 0.0)
+			Audio.jouer("onde_marteau", -6.0, 0.82)
+		_:
+			_lancer_projectile(dir, 0.0)
+			Audio.jouer("tir_pistolet", -5.0, 0.80)
+
+
+func _lancer_projectile(dir: Vector2, angle: float) -> void:
+	if stage == null:
+		return
+	var p := ProjectileBoss.new()
+	p.initialiser(stage, arme_boss, position, dir.rotated(angle), vitesse_tir, portee_tir)
+	stage.add_child(p)
+
+
 func _animer() -> void:
 	if _sprite == null:
 		return
-	_sprite.texture = _textures[int(_frame_t * 2.4) % 2]
-	# respiration / flottement léger (appliqué au sprite seulement)
-	var p := 0.5 + 0.5 * sin(_frame_t * 2.4 + _phase)
-	_sprite.position.y = -2.5 * p
-	_sprite.scale = Vector2.ONE * (0.98 + 0.05 * p)
-	# teintes d'état : gelé (bleu glacé), touché (blanchit), étourdi (gris-bleu)
+	var bouge := en_mouvement and gele <= 0.0 and etourdi <= 0.0 and apparition <= 0.0
+	var cadence := 4.0 if bouge else 2.4
+	if gele > 0.0:
+		_sprite.texture = _textures[0]
+	else:
+		_sprite.texture = _textures[int(_frame_t * cadence) % 2]
+	# mouvement : rebond + balancement quand il marche, oscillation douce sinon ; tremblement quand touché
+	var saut := 0.0
+	var penche := 0.0
+	var etire := 1.0
+	if gele > 0.0:
+		saut = 0.0
+	elif bouge:
+		var rebond := absf(sin(_frame_t * 7.6 + _phase))
+		saut = 5.5 * rebond
+		penche = sin(_frame_t * 7.6 + _phase) * 0.075
+		etire = 1.0 + 0.07 * sin(_frame_t * 15.2 + _phase)
+	elif etourdi > 0.0:
+		saut = 1.2 + 1.2 * sin(_frame_t * 5.0)
+		penche = sin(_frame_t * 10.0) * 0.15
+	else:
+		var p := 0.5 + 0.5 * sin(_frame_t * 2.4 + _phase)
+		saut = 2.5 * p
+		penche = sin(_frame_t * 2.4 + _phase) * 0.025
+		etire = 1.0 + 0.04 * p
+	if _attaque_anim > 0.0:
+		var k := clampf(_attaque_anim / 0.32, 0.0, 1.0)
+		etire *= 1.0 + 0.10 * k
+		saut += 3.0 * k
+	var tremble := 0.0
+	if _flash > 0.0:
+		tremble = sin(_frame_t * 72.0) * 6.0 * clampf(_flash / 0.26, 0.0, 1.0)
+	_sprite.position = Vector2(tremble, -saut)
+	_sprite.rotation = penche
+	_sprite.scale = Vector2(1.0 / sqrt(maxf(0.5, etire)), etire)
+	# teintes d'état : gelé (bleu glacé), touché (blanchit), étourdi (gris-bleu), invulnérable (scintille)
 	var c := Color.WHITE
 	if gele > 0.0:
 		c = Color(0.62, 0.86, 1.18)
 	elif _flash > 0.0:
 		c = Color(2.4, 2.4, 2.4)
-	elif invulnerable > 0.0:
-		c = Color(1.55, 1.6, 1.75) if fmod(invulnerable, 0.16) < 0.11 else Color(1.2, 1.22, 1.3)
 	elif etourdi > 0.0:
 		c = Color(0.72, 0.78, 0.9)
+	elif invulnerable > 0.0:
+		c = Color(1.55, 1.6, 1.75) if fmod(invulnerable, 0.16) < 0.11 else Color(1.2, 1.22, 1.3)
 	_sprite.modulate = c
-	# halo : respire, baisse quand gelé / étourdi
+	# halo : respire, baisse quand gelé / étourdi, s'intensifie au tir
 	var eco := 1.15 + 0.35 * sin(_frame_t * 2.6 + _phase)
 	if gele > 0.0:
 		eco = 0.75
 	elif etourdi > 0.0:
 		eco = 0.55
+	if _attaque_anim > 0.0:
+		eco += 0.45 * clampf(_attaque_anim / 0.32, 0.0, 1.0)
 	_lumiere.energy = eco
 
 

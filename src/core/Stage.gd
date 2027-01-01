@@ -35,9 +35,9 @@ const ZOOM_ARENE := 0.75
 const ARENE_L := 15
 const ARENE_H := 11
 const BOSS_ARENES := {
-	"foret": {"nom": "Gardien Sylvestre", "pv": 3, "vitesse": 1.7, "invocations": ["patrouilleur", "patrouilleur"]},
-	"desert": {"nom": "Gardien du Crépuscule", "pv": 4, "vitesse": 2.0, "invocations": ["chasseur", "chasseur"]},
-	"volcan": {"nom": "Colosse de Lave", "pv": 5, "vitesse": 1.9, "invocations": ["patrouilleur", "gardien"]},
+	"foret": {"nom": "Gardien Sylvestre", "pv": 10, "vitesse": 1.7, "invocations": []},
+	"desert": {"nom": "Gardien du Crépuscule", "pv": 10, "vitesse": 2.0, "invocations": []},
+	"volcan": {"nom": "Colosse de Lave", "pv": 10, "vitesse": 1.9, "invocations": []},
 }
 const ARENE_PILIERS := {
 	"foret": [Vector2i(2, 2), Vector2i(12, 2), Vector2i(2, 8), Vector2i(12, 8)],
@@ -159,7 +159,7 @@ var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 var _t_coeur_arme := 0.0
 var _coeur_arme_fait := false
 var _t_coeur_soin := 0.0
-var _dernier_appui_pouvoir := -100.0
+var _appui_pouvoir_attente := 0.0   # > 0 : 1er appui en attente ; 2e appui rapide = arme, sinon Flash à la fin du délai
 
 
 func _ready() -> void:
@@ -258,7 +258,7 @@ func construire(p_config: Dictionary) -> void:
 	_t_coeur_arme = 0.0
 	_coeur_arme_fait = false
 	_t_coeur_soin = 0.0
-	_dernier_appui_pouvoir = -100.0
+	_appui_pouvoir_attente = 0.0
 	if _vignette != null:
 		_vignette.definir(0.0)
 
@@ -694,9 +694,14 @@ func _temps_joue(delta: float) -> void:
 			_recharges[k] = minf(1.0, float(_recharges[k]) + delta / float(ARMES_RECHARGE[k]))
 
 
-func _entrees(_delta: float) -> void:
+func _entrees(delta: float) -> void:
 	if _bobo.bloque:
 		return
+	# 1 appui sur Espace/E/A : Flash seulement si aucun 2e appui rapide n'arrive pendant le délai
+	if _appui_pouvoir_attente > 0.0:
+		_appui_pouvoir_attente = maxf(0.0, _appui_pouvoir_attente - delta)
+		if _appui_pouvoir_attente <= 0.0:
+			_declencher_flash()
 	if Input.is_action_just_pressed("pause"):
 		pause_demandee.emit()
 		return
@@ -824,13 +829,13 @@ func _echouer() -> void:
 func _appui_pouvoir() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
-	var maintenant := Time.get_ticks_msec() / 1000.0
-	if maintenant - _dernier_appui_pouvoir <= DELAI_DOUBLE_APPUI:
-		_dernier_appui_pouvoir = -100.0
+	if _appui_pouvoir_attente > 0.0:
+		# 2e appui rapide : arme uniquement (le Flash en attente est annulé)
+		_appui_pouvoir_attente = 0.0
 		_declencher_arme()
 	else:
-		_dernier_appui_pouvoir = maintenant
-		_declencher_flash()
+		# 1er appui : on attend brièvement pour savoir si c'est un appui simple (Flash) ou double (arme)
+		_appui_pouvoir_attente = DELAI_DOUBLE_APPUI
 
 
 ## Active l'arme sélectionnée (2 appuis rapides PC / triple-tap mobile) — le Flash reste à part (1 appui / double-tap).
@@ -1100,7 +1105,14 @@ func couleur_arme(kind: String) -> Color:
 
 
 ## Libère le contenu du stage normal (cœurs, ennemis, obstacles, portail, occulteurs) avant l'arène.
+func _nettoyer_projectiles_boss() -> void:
+	for p in get_tree().get_nodes_in_group("projectiles_boss").duplicate():
+		if is_instance_valid(p):
+			p.queue_free()
+
+
 func _vider_stage_normal() -> void:
+	_nettoyer_projectiles_boss()
 	for coeur in _coeurs_noeuds:
 		if is_instance_valid(coeur):
 			coeur.queue_free()
@@ -1187,7 +1199,7 @@ func _demarrer_arene() -> void:
 	for k in _recharges.keys():
 		_recharges[k] = 1.0
 	flash_dispo = 1.0
-	_dernier_appui_pouvoir = -100.0
+	_appui_pouvoir_attente = 0.0
 	_t_coeur_soin = 0.0
 	_t_coeur_arme = 0.0
 	# caméra dézoomée : toute l'arène visible (paysage et portrait)
@@ -1203,7 +1215,7 @@ func _demarrer_arene() -> void:
 
 func _sur_boss_touche() -> void:
 	Audio.jouer("boss_touche", -2.0)
-	_invoquer_ombres()
+	# le boss est seul dans l'arène (aucune invocation d'ombre) ; il lâche une arme
 	_drop_arme_boss()
 
 
@@ -1254,6 +1266,7 @@ func _frapper_boss(points: int, _source: String) -> void:
 
 
 func _sur_boss_vaincu() -> void:
+	_nettoyer_projectiles_boss()
 	var pos: Vector2 = _bobo.position
 	if _boss != null and is_instance_valid(_boss):
 		pos = _boss.position
