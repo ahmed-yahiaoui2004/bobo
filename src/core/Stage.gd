@@ -648,7 +648,7 @@ func _faire_apparaitre_renfort() -> void:
 	if cel.x < 0:
 		return
 	_creer_ennemi(type_renfort, cel, 5000 + _compteur_ennemis, true)
-	Audio.jouer("ennemi_apparait", -3.0)
+	# pas de son ici : le renfort est invoque par la ramassage d'une cle, seul le son de la cle doit s'entendre
 
 
 # ---------------------------------------------------------------------------
@@ -777,7 +777,6 @@ func _sur_coeur_collecte(coeur: Core) -> void:
 		Audio.jouer("toutes_cles")
 		if _portail != null:
 			_portail.ouvrir()
-			Audio.jouer("portail_ouvre")
 	else:
 		Audio.jouer("cle_ramassee")
 
