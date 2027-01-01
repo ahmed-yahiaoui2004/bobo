@@ -1439,7 +1439,8 @@ func _invoquer_ombres() -> void:
 
 ## Le boss lâche un cœur d'arme à chaque PV perdu (arme du monde : 1 / 2 / 3 selon le monde).
 func _drop_arme_boss() -> void:
-	# le boss lâche une arme au hasard parmi celles de son monde
+	# le boss lâche une arme au hasard parmi celles de son monde ; une seule arme au sol à la fois
+	_retirer_pickups_arme()
 	_spawn_arme_aleatoire(COEUR_ARME_DUREE)
 
 
@@ -1519,7 +1520,7 @@ func _mettre_a_jour_bonus(delta: float) -> void:
 		# arme suivante : 5 s après avoir épuisé toutes les utilisations de l'arme en cours (comme un stage)
 		if _attente_arme_suivante > 0.0:
 			_attente_arme_suivante = maxf(0.0, _attente_arme_suivante - delta)
-			if _attente_arme_suivante <= 0.0 and _boss != null:
+			if _attente_arme_suivante <= 0.0 and _boss != null and _nb_coeurs_bonus("arme") == 0:
 				_spawn_arme_aleatoire(COEUR_ARME_DUREE)
 		# cœurs de soin : 1 toutes les 10 s si Bobo a moins de 3 vies, max 2 au sol
 		if vies < vies_max:
@@ -1592,6 +1593,13 @@ func _spawn_coeur_soin() -> CoeurBonus:
 	if c != null and _effets_jeu != null:
 		_effets_jeu.coeur_apparait(c.position)
 	return c
+
+
+func _retirer_pickups_arme() -> void:
+	for c in _coeurs_bonus.duplicate():
+		if is_instance_valid(c) and c.type == "arme":
+			_coeurs_bonus.erase(c)
+			c.queue_free()
 
 
 func _spawn_arme_aleatoire(duree: float) -> void:

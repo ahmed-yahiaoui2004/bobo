@@ -265,18 +265,19 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Facile** : boss 10 PV ; Forêt Flash −0,5 / Pistolet −1 ; Désert 2 Flash = −0,5 / armes −1 ; Volcan 3 Flash = −0,5 / armes −0,5 ; PV flottants dans `Boss.gd`/`Stage.gd` et demi-losanges dans `Hud.gd` (`_pips_boss`, `_losange(demi=true)`).
 - **Armes toutes les 2 min** : `COEUR_ARME_INTERVALLE = 120.0` ; stages 1er pickup 15 s puis 120 s, 240 s… ; arène pickup d'arme du monde toutes les 120 s s'il n'y en a pas au sol (durée 1 min).
 - **Arènes** : `ARENES_BOSS` Forêt 13×9 zoom 0,85 (4 troncs), Désert 15×11 zoom 0,75 (4 piliers + 2 blocs de sable), Volcan 17×11 zoom 0,66 (6 pics + 2 blocs de basalte).
-- **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; J8 29 lignes OK (headless, fenêtré, exe).
-- **Correction** : suppression des tuiles de murs ajoutées autour de l'arène (2 lignes en trop) ; fond uni thématique non éclairé (`FondArene`, `light_mask = 0`) ; taille exacte conservée ; 2 237 tests OK, J8 29 OK.
-- **Plein écran** : zoom couverture (`max` des ratios) + caméra qui suit Bobo ; aucune bande sur les côtés ; J8 29 OK, J7 26 OK, 2 237 tests OK.
-- **Fond ambiant** : `Stage.FondArene` dans un `CanvasLayer` layer -1 (halos + motifs par monde) pour remplir les côtés sans tuiles supplémentaires ; J8 29 OK, 2 237 tests OK.
-- **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 29 OK, J7 26 OK, 2 237 tests OK.
+- **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; J8 30 lignes OK (headless, fenêtré, exe).
+- **Correction** : suppression des tuiles de murs ajoutées autour de l'arène (2 lignes en trop) ; fond uni thématique non éclairé (`FondArene`, `light_mask = 0`) ; taille exacte conservée ; 2 237 tests OK, J8 30 OK.
+- **Plein écran** : zoom couverture (`max` des ratios) + caméra qui suit Bobo ; aucune bande sur les côtés ; J8 30 OK, J7 26 OK, 2 237 tests OK.
+- **Fond ambiant** : `Stage.FondArene` dans un `CanvasLayer` layer -1 (halos + motifs par monde) pour remplir les côtés sans tuiles supplémentaires ; J8 30 OK, 2 237 tests OK.
+- **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 30 OK, J7 26 OK, 2 237 tests OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 395 720 octets** (120,54 Mo) SHA-256 `6d31ffd2d957a2baf0728716503abd751be8480608befec601f9b1ea386c0c7f` ; `BOBO.apk` **74 710 913 octets** (70,35 Mo) SHA-256 `b911ad623f6b34cb15b12e8844e53a4d02a6c255a691092f4aa62cd456df346c`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 040 octets** (120,54 Mo) SHA-256 `892be9d815bf482ffdb270a54ce16566fe0a05c081e4722c4402acfc0150f6f5` ; `BOBO.apk` **74 710 913 octets** (70,35 Mo) SHA-256 `f3ad88d12b330771f8412bba40f2ca339e94eaaf4e8793af516984db31fdb8ac`. Aucun push.
 
 
 ## 17. Arène de boss : armes sans chrono, comme les stages (Session 42 - LOCAL, NON POUSSÉ)
 
 - **Règles validées** : Pistolet ×2 / Givre ×1 / Marteau ×1 comme en stage ; une seule arme à la fois ; la suivante (aléatoire dans le monde) apparaît 5 s après usage complet ; drops du boss conservés (aléatoires dans le monde) ; HUD arène = icône + ×N (sans nom, sans jauge, sans chrono) ; pickup périodique 2 min de l'arène supprimé.
 - **Code** : `Stage.gd` (armes unifiées, `_attente_arme_suivante`, `_expirer_coeur_bonus`, `_drop_arme_boss`), `Hud.gd` (mode boss compact).
-- **Tests** : 2 237 unitaires OK ; J7 26 OK ; J8 29 OK (headless + exe) ; captures `boss_arme.png`, `boss_portrait.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 395 720 octets** (120,54 Mo) SHA-256 `6d31ffd2d957a2baf0728716503abd751be8480608befec601f9b1ea386c0c7f` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `b911ad623f6b34cb15b12e8844e53a4d02a6c255a691092f4aa62cd456df346c`. Aucun push.
+- **Une seule arme au sol** : `_retirer_pickups_arme()` (drop du boss remplace l'ancien pickup) ; boucle +5 s conditionnée à l'absence de pickup au sol ; J8 30 OK.
+- **Tests** : 2 237 unitaires OK ; J7 26 OK ; J8 30 OK (headless + exe) ; captures `boss_arme.png`, `boss_portrait.png`.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 040 octets** (120,54 Mo) SHA-256 `892be9d815bf482ffdb270a54ce16566fe0a05c081e4722c4402acfc0150f6f5` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `f3ad88d12b330771f8412bba40f2ca339e94eaaf4e8793af516984db31fdb8ac`. Aucun push.

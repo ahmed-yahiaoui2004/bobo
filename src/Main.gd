@@ -1577,6 +1577,13 @@ func _autotest_j8() -> void:
 	_teleporter_bobo(bobo, Vector2i(6, 6))
 	boss.invulnerable = 2.0  # remis comme après le Flash pour la suite du test
 
+	# 5c) Une seule arme au sol à la fois : un nouveau drop du boss remplace l'ancien pickup
+	stage._drop_arme_boss()
+	stage._drop_arme_boss()
+	await get_tree().process_frame
+	r = stage._nb_coeurs_bonus("arme") == 1
+	print("AUTOTEST J8 boss : une seule arme au sol (le drop remplace l'ancien) : %s" % _etat_ok(r)); ok = ok and r
+
 	# 6) Pickup d'arme du boss : ramassé -> Pistolet 1 min (chrono)
 	var coeur_b: CoeurBonus = null
 	for c in stage._coeurs_bonus:
@@ -1662,10 +1669,12 @@ func _autotest_j8() -> void:
 	await get_tree().process_frame
 	r = boss.gele > 2.0 and boss.fragile and stage._arme_kind == "" and stage._arme_charges == 0 and stage._attente_arme_suivante > 4.0
 	print("AUTOTEST J8 Givre : boss gele 2,5 s + fragile, arme epuisee, suivante dans 5 s : %s (gele=%.1f)" % [_etat_ok(r), boss.gele]); ok = ok and r
-	# pickup suivant après usage complet + 5 s
+	# pickup suivant après usage complet + 5 s (sol vide avant)
+	stage._retirer_pickups_arme()
+	await get_tree().process_frame
 	stage._attente_arme_suivante = 0.10
 	await get_tree().create_timer(0.25).timeout
-	var arme_suivante_ok: bool = stage._nb_coeurs_bonus("arme") >= 1
+	var arme_suivante_ok: bool = stage._nb_coeurs_bonus("arme") == 1
 	print("AUTOTEST J8 arme boss : pickup suivant apres usage complet + 5 s : %s" % _etat_ok(arme_suivante_ok)); ok = ok and arme_suivante_ok
 	# coup suivant ×2 (Flash) : le fragile double les dégâts
 	boss.invulnerable = 0.0
