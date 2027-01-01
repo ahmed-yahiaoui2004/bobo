@@ -599,3 +599,10 @@
 - **Ajustement (une seule arme au sol)** : `_retirer_pickups_arme()` avant chaque drop du boss (le nouveau drop remplace l'ancien pickup au sol) et la boucle +5 s ne spawne que si `_nb_coeurs_bonus("arme") == 0` ; J8 30 lignes OK (test « une seule arme au sol »).
 - **Captures** : `boss_arme.png` (paysage, icône Pistolet ×2 à côté du Flash), `boss_portrait.png` (portrait, 2 jauges compactes).
 - **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 184 o** (120,54 Mo) SHA-256 `caee424b10364cd0928763af9d49b926f7c968fdabc751eea5e45da2baa7433a` ; `BOBO.apk` **74 710 913 o** (71,25 Mo) SHA-256 `41e0bb542c61852e35c4552d8fc9d683cd92da59b42778dede5bba2a4bbc667f`. Aucun push.
+
+
+### 01/01/2027 - Session 43 - Version **v1.1.1** : bump version + release GitHub avec les nouveaux BOBO.exe / BOBO.apk
+- **Demande utilisateur** : « mettre à jour v1.1.1 avec les nouveaux bobo.exe et apk » (remplace les assets de la release).
+- **Version** : `project.godot` config/version **1.1.1** ; `export_presets.cfg` : file/product_version **1.1.1.0**, Android versionName **1.1.1** / versionCode **3** ; `locales/fr.lang` / `en.lang` : `TITRE_PIED` v1.1.1 ; README FR/EN : liens release v1.1.1, tailles (~121 Mo / ~71 Mo) et nouveaux SHA-256.
+- **Notes de release** : `docs/RELEASE_v1.1.1.md` (clés, armes, boss, arènes, difficultés, HUD, audio, installation, empreintes).
+- **Rebuilds locaux** : `BOBO.exe` **126 396 184 o** (120,54 Mo) SHA-256 `52d7ebde500591c1ea35cdf95c622d79c3bd8537566e1538e91631723505ef9a` ; `BOBO.apk` **74 710 913 o** (71,25 Mo) SHA-256 `55191f512e0a3e555889057e14b53b77051db29b1a8d561d9fe592940093ff5c` (aapt2 versionName 1.1.1 / versionCode 3, v2 + v3 OK) ; exe : J8 30 OK (exit 0).

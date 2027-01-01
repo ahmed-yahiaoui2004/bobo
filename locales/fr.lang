@@ -8,7 +8,7 @@ TITRE_REGLAGES,RÉGLAGES
 TITRE_CREDITS,CRÉDITS
 TITRE_QUITTER,QUITTER
 TITRE_PITCH,Un petit robot-lanterne perdu dans des labyrinthes plongés dans le noir.
-TITRE_PIED,v1.1  ·  Godot 4.7  ·  PC + Android  ·  15 stages
+TITRE_PIED,v1.1.1  ·  Godot 4.7  ·  PC + Android  ·  15 stages
 TITRE_GENRE,LIGHT & SHADOW
 SEL_TITRE,SÉLECTION DES STAGES
 SEL_SOUS_TITRE,%d stages terminés sur %d  ·  records enregistrés localement

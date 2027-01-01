@@ -282,3 +282,10 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Une seule arme au sol** : `_retirer_pickups_arme()` (drop du boss remplace l'ancien pickup) ; boucle +5 s conditionnée à l'absence de pickup au sol ; J8 30 OK.
 - **Tests** : 2 237 unitaires OK ; J7 26 OK ; J8 30 OK (headless + exe) ; captures `boss_arme.png`, `boss_portrait.png`.
 - **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 184 octets** (120,54 Mo) SHA-256 `caee424b10364cd0928763af9d49b926f7c968fdabc751eea5e45da2baa7433a` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `41e0bb542c61852e35c4552d8fc9d683cd92da59b42778dede5bba2a4bbc667f`. Aucun push.
+
+
+## 18. Version v1.1.1 & release GitHub (Session 43)
+
+- **Version** : application 1.1.1 (project.godot), Android versionName 1.1.1 / versionCode 3, Windows file/product_version 1.1.1.0, pied de titre FR/EN v1.1.1 ; README FR/EN mis à jour (release v1.1.1, ~121 Mo / ~71 Mo, empreintes).
+- **Notes de release** : `docs/RELEASE_v1.1.1.md`.
+- **Builds** : `BOBO.exe` 126 396 184 o SHA-256 `52d7ebde500591c1ea35cdf95c622d79c3bd8537566e1538e91631723505ef9a` ; `BOBO.apk` 74 710 913 o SHA-256 `55191f512e0a3e555889057e14b53b77051db29b1a8d561d9fe592940093ff5c` (versionName 1.1.1 / versionCode 3, v2 + v3) ; tests 2 237 unitaires OK, J8 30 OK dans l'exe.
