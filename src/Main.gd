@@ -1403,6 +1403,8 @@ func _autotest_j8() -> void:
 	_teleporter_bobo(bobo, Vector2i(6, 6))
 	stage._boss_flash_requis = 3
 	stage._boss_arme_requis = 2
+	stage._boss_flash_degats = 1.0
+	stage._boss_arme_degats = 1.0
 	stage._boss_coups_flash = 0
 	stage._boss_coups_arme = 0
 	var pv_imp: float = boss.pv
@@ -1422,6 +1424,8 @@ func _autotest_j8() -> void:
 	print("AUTOTEST J8 Impossible : 3 Flash ou 2 armes pour -1 PV : %s (pv %.1f -> %.1f -> %.1f)" % [_etat_ok(r), pv_imp, apres_3_flash, apres_2_armes]); ok = ok and r
 	stage._boss_flash_requis = 1
 	stage._boss_arme_requis = 1
+	stage._boss_flash_degats = 0.5
+	stage._boss_arme_degats = 1.0
 	boss.invulnerable = 0.0
 	boss.etourdi = 0.0
 	boss.gele = 0.0
@@ -1480,7 +1484,7 @@ func _autotest_j8() -> void:
 	r = is_equal_approx(f1_pv, 9.5) and is_equal_approx(f1_pv2, 8.5) and is_equal_approx(f2_apres1, 10.0) and is_equal_approx(f2_apres2, 9.5) and is_equal_approx(f2_arme, 8.5) and is_equal_approx(f3_apres2, 10.0) and is_equal_approx(f3_apres3, 9.5) and is_equal_approx(f3_arme, 9.0)
 	print("AUTOTEST J8 Facile : Foret Flash -0,5/Pistolet -1 ; Desert 2 Flash=-0,5/armes -1 ; Volcan 3 Flash=-0,5/armes -0,5 : %s" % _etat_ok(r)); ok = ok and r
 	stage._boss_flash_requis = 1
-	stage._boss_flash_degats = 1.0
+	stage._boss_flash_degats = 0.5
 	stage._boss_arme_requis = 1
 	stage._boss_arme_degats = 1.0
 	stage._boss_coups_flash = 0
@@ -1535,12 +1539,12 @@ func _autotest_j8() -> void:
 	for e in stage._ennemis:
 		if is_instance_valid(e):
 			ombres_ok += 1
-	r = boss.pv == 9 and boss.invulnerable > 0.0 and ombres_ok == 0 and arme_au_sol
-	print("AUTOTEST J8 boss : Flash = -1 PV + invulnerable + aucune ombre + pickup d'arme : %s (pv=%.1f, ombres=%d)" % [_etat_ok(r), boss.pv, ombres_ok]); ok = ok and r
+	r = is_equal_approx(boss.pv, 9.5) and boss.invulnerable > 0.0 and ombres_ok == 0 and arme_au_sol
+	print("AUTOTEST J8 boss (Moyen) : Flash = -0,5 PV + invulnerable + aucune ombre + pickup d'arme : %s (pv=%.1f, ombres=%d)" % [_etat_ok(r), boss.pv, ombres_ok]); ok = ok and r
 	stage.flash_dispo = 1.0
 	stage._declencher_flash()
 	await get_tree().process_frame
-	r = boss.pv == 9
+	r = is_equal_approx(boss.pv, 9.5)
 	print("AUTOTEST J8 boss : invulnerable 2 s apres le coup (2e Flash sans effet) : %s" % _etat_ok(r)); ok = ok and r
 
 	# 5b) Le boss tire avec l'arme de son monde (Pistolet au monde 1)
@@ -1686,8 +1690,8 @@ func _autotest_j8() -> void:
 	stage._declencher_flash()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	r = boss != null and boss.pv == pv_avant_fragile - 2
-	print("AUTOTEST J8 boss : fragile x2 -> -2 PV : %s (pv=%.1f)" % [_etat_ok(r), boss.pv if boss != null else 0.0]); ok = ok and r
+	r = boss != null and is_equal_approx(boss.pv, pv_avant_fragile - 1.0)
+	print("AUTOTEST J8 boss : fragile x2 -> Flash -0,5 x2 = -1 PV : %s (pv=%.1f)" % [_etat_ok(r), boss.pv if boss != null else 0.0]); ok = ok and r
 	# fin du boss (10 PV) : coups successifs -> 0 PV + portail ouvert
 	var garde_boss := 0
 	while stage._boss != null and is_instance_valid(stage._boss) and garde_boss < 12:

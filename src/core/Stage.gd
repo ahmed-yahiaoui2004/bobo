@@ -1360,8 +1360,8 @@ func _demarrer_arene() -> void:
 	if Game.difficulte == "impossible":
 		_boss_flash_requis = 3 + monde  # Forêt 3, Désert 4, Volcan 5 Flash pour -1 PV
 		_boss_arme_requis = 2 + monde   # Forêt 2, Désert 3, Volcan 4 coups d'arme pour -1 PV
-	elif Game.difficulte == "facile":
-		# Facile : demi-PV possibles (0,5 PV par Flash ; armes -1 ou -0,5 selon le monde)
+	elif Game.difficulte == "facile" or Game.difficulte == "moyen":
+		# Facile ET Moyen : dégâts par boss (demi-PV : 0,5 par Flash ; armes -1 ou -0,5 selon le monde)
 		_boss_flash_degats = 0.5
 		match monde:
 			0:  # Forêt : 1 Flash = -0,5 ; Pistolet = -1

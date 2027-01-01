@@ -271,13 +271,14 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Fond ambiant** : `Stage.FondArene` dans un `CanvasLayer` layer -1 (halos + motifs par monde) pour remplir les côtés sans tuiles supplémentaires ; J8 30 OK, 2 237 tests OK.
 - **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 30 OK, J7 26 OK, 2 237 tests OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 040 octets** (120,54 Mo) SHA-256 `892be9d815bf482ffdb270a54ce16566fe0a05c081e4722c4402acfc0150f6f5` ; `BOBO.apk` **74 710 913 octets** (70,35 Mo) SHA-256 `f3ad88d12b330771f8412bba40f2ca339e94eaaf4e8793af516984db31fdb8ac`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 184 octets** (120,54 Mo) SHA-256 `caee424b10364cd0928763af9d49b926f7c968fdabc751eea5e45da2baa7433a` ; `BOBO.apk` **74 710 913 octets** (70,35 Mo) SHA-256 `41e0bb542c61852e35c4552d8fc9d683cd92da59b42778dede5bba2a4bbc667f`. Aucun push.
 
 
 ## 17. Arène de boss : armes sans chrono, comme les stages (Session 42 - LOCAL, NON POUSSÉ)
 
 - **Règles validées** : Pistolet ×2 / Givre ×1 / Marteau ×1 comme en stage ; une seule arme à la fois ; la suivante (aléatoire dans le monde) apparaît 5 s après usage complet ; drops du boss conservés (aléatoires dans le monde) ; HUD arène = icône + ×N (sans nom, sans jauge, sans chrono) ; pickup périodique 2 min de l'arène supprimé.
 - **Code** : `Stage.gd` (armes unifiées, `_attente_arme_suivante`, `_expirer_coeur_bonus`, `_drop_arme_boss`), `Hud.gd` (mode boss compact).
+- **Moyen** : mêmes règles de dégâts demi-PV qu'en Facile (boss 10 PV, 3 vies, ennemis ×1,0) ; J8 30 OK, 2 237 tests OK.
 - **Une seule arme au sol** : `_retirer_pickups_arme()` (drop du boss remplace l'ancien pickup) ; boucle +5 s conditionnée à l'absence de pickup au sol ; J8 30 OK.
 - **Tests** : 2 237 unitaires OK ; J7 26 OK ; J8 30 OK (headless + exe) ; captures `boss_arme.png`, `boss_portrait.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 040 octets** (120,54 Mo) SHA-256 `892be9d815bf482ffdb270a54ce16566fe0a05c081e4722c4402acfc0150f6f5` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `f3ad88d12b330771f8412bba40f2ca339e94eaaf4e8793af516984db31fdb8ac`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 396 184 octets** (120,54 Mo) SHA-256 `caee424b10364cd0928763af9d49b926f7c968fdabc751eea5e45da2baa7433a` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `41e0bb542c61852e35c4552d8fc9d683cd92da59b42778dede5bba2a4bbc667f`. Aucun push.
