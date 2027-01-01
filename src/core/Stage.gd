@@ -39,10 +39,15 @@ const BOSS_ARENES := {
 	"desert": {"nom": "Gardien du Crépuscule", "pv": 10, "vitesse": 2.0, "invocations": []},
 	"volcan": {"nom": "Colosse de Lave", "pv": 10, "vitesse": 1.9, "invocations": []},
 }
-const ARENE_PILIERS := {
-	"foret": [Vector2i(2, 2), Vector2i(12, 2), Vector2i(2, 8), Vector2i(12, 8)],
-	"desert": [Vector2i(3, 4), Vector2i(11, 4), Vector2i(3, 6), Vector2i(11, 6)],
-	"volcan": [Vector2i(2, 3), Vector2i(12, 3), Vector2i(2, 7), Vector2i(12, 7), Vector2i(5, 5), Vector2i(9, 5)],
+const ARENES_BOSS := {
+	"foret": {"l": 13, "h": 9, "zoom": 0.85,
+		"piliers": [Vector2i(2, 2), Vector2i(10, 2), Vector2i(2, 6), Vector2i(10, 6)], "blocs": []},
+	"desert": {"l": 15, "h": 11, "zoom": 0.75,
+		"piliers": [Vector2i(3, 4), Vector2i(11, 4), Vector2i(3, 6), Vector2i(11, 6)],
+		"blocs": [Vector2i(6, 3), Vector2i(8, 3)]},
+	"volcan": {"l": 17, "h": 11, "zoom": 0.66,
+		"piliers": [Vector2i(2, 3), Vector2i(14, 3), Vector2i(2, 7), Vector2i(14, 7), Vector2i(5, 5), Vector2i(11, 5)],
+		"blocs": [Vector2i(6, 4), Vector2i(10, 4)]},
 }
 const THEME_COULEURS_HUD := {
 	"foret": Color(0.55, 0.93, 0.69), "desert": Color(1.0, 0.61, 0.81), "volcan": Color(1.0, 0.65, 0.38),
@@ -62,6 +67,7 @@ const COEUR_SOIN_INTERVALLE := 10.0
 const COEUR_SOIN_DUREE := 12.0
 const COEUR_ARME_DELAI := 15.0
 const COEUR_ARME_DUREE := 20.0
+const COEUR_ARME_INTERVALLE := 120.0  # nouveau pickup d'arme toutes les 2 min (stages et arène)
 const MAX_SOINS_SOL := 2
 const MAX_OMBRES_ARENE := 4
 
@@ -142,14 +148,16 @@ var _poussiere: Poussiere
 # --- arène de boss / armes / cœurs bonus (sessions boss & armes) ---
 var _mode_arene := false
 var _boss: Boss
-var _boss_pv := 0
-var _boss_pv_max := 0
+var _boss_pv := 0.0
+var _boss_pv_max := 0.0
 var _boss_nom := ""
 var _boss_couleur := Color.WHITE
 var _boss_invocations: Array = []
 var _boss_drop_index := 0
-var _boss_flash_requis := 1   # Impossible : nb de Flash pour -1 PV (3 / 4 / 5 selon le monde)
-var _boss_arme_requis := 1    # Impossible : nb de coups d'arme spéciale pour -1 PV (2 / 3 / 4)
+var _boss_flash_requis := 1   # nb de Flash pour déclencher les dégâts (Impossible 3/4/5 ; Facile Désert 2, Volcan 3)
+var _boss_arme_requis := 1    # nb de coups d'arme pour déclencher les dégâts (Impossible 2/3/4)
+var _boss_flash_degats := 1.0 # dégâts par palier de Flash (Facile : 0,5)
+var _boss_arme_degats := 1.0  # dégâts par palier d'arme (Facile : 1 ou 0,5)
 var _boss_coups_flash := 0
 var _boss_coups_arme := 0
 var _effets_jeu: EffetsJeu
@@ -162,6 +170,8 @@ var _armes_boss := {}         # kind -> secondes restantes (arène de boss, 1 mi
 var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 var _t_coeur_arme := 0.0
 var _coeur_arme_fait := false
+var _prochaine_arme_temps := 0.0   # stage normal : prochain pickup périodique (120 s, 240 s...)
+var _t_arme_arene := 0.0           # arène : chrono du pickup d'arme périodique (120 s)
 var _t_coeur_soin := 0.0
 
 
@@ -246,14 +256,16 @@ func construire(p_config: Dictionary) -> void:
 	_cases_bloquees = {}
 	_mode_arene = false
 	_boss = null
-	_boss_pv = 0
-	_boss_pv_max = 0
+	_boss_pv = 0.0
+	_boss_pv_max = 0.0
 	_boss_nom = ""
 	_boss_couleur = Color.WHITE
 	_boss_invocations = []
 	_boss_drop_index = 0
 	_boss_flash_requis = 1
 	_boss_arme_requis = 1
+	_boss_flash_degats = 1.0
+	_boss_arme_degats = 1.0
 	_boss_coups_flash = 0
 	_boss_coups_arme = 0
 	_effets_jeu = null
@@ -266,6 +278,8 @@ func construire(p_config: Dictionary) -> void:
 	_recharges = {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 	_t_coeur_arme = 0.0
 	_coeur_arme_fait = false
+	_prochaine_arme_temps = 0.0
+	_t_arme_arene = 0.0
 	_t_coeur_soin = 0.0
 	if _vignette != null:
 		_vignette.definir(0.0)
@@ -1205,18 +1219,26 @@ func _demarrer_arene() -> void:
 		return
 	_mode_arene = true
 	_vider_stage_normal()
-	# grille 15×11 : bordure de murs + piliers du monde ; portail en bas centre (7,10)
-	var g := Grid.new(ARENE_L, ARENE_H)
-	for y in range(1, ARENE_H - 1):
-		for x in range(1, ARENE_L - 1):
+	# grille propre au boss (Forêt 13×9, Désert 15×11, Volcan 17×11) : murs + piliers + blocs du monde
+	var arene: Dictionary = ARENES_BOSS.get(_theme, ARENES_BOSS["foret"])
+	var ale := int(arene["l"])
+	var ahe := int(arene["h"])
+	var zoom_arene := float(arene["zoom"])
+	var g := Grid.new(ale, ahe)
+	for y in range(1, ahe - 1):
+		for x in range(1, ale - 1):
 			g.creuser(Vector2i(x, y))
-	for p in ARENE_PILIERS.get(_theme, []):
+	for p in arene["piliers"]:
 		if g.dans_limites(p):
 			g.poser_mur(p)
+	for b in arene["blocs"]:
+		if g.dans_limites(b):
+			g.poser_mur(b)
 	grille = g
-	sortie = Vector2i(7, 10)
+	var col := ale / 2
+	sortie = Vector2i(col, ahe - 1)
 	g.creuser(sortie)
-	depart = Vector2i(7, 9)
+	depart = Vector2i(col, ahe - 2)
 	coeurs.clear()
 	coeurs_restants = 0
 	vitesse_ennemis = coef_vitesse
@@ -1230,20 +1252,39 @@ func _demarrer_arene() -> void:
 		_poussiere.position = _bobo.position
 	_construire_occulteurs()
 	_construire_portail()
-	# boss : PV selon la difficulté (Facile 8, Moyen 10, Difficile 12, Impossible 10)
+	# boss : PV selon la difficulté (Facile/Moyen/Impossible 10, Difficile 12) + règles de dégâts
 	var diff: Dictionary = Game.reglages_difficulte()
 	var cfg: Dictionary = (BOSS_ARENES.get(_theme, BOSS_ARENES["foret"]) as Dictionary).duplicate(true)
-	cfg["pv"] = int(diff["boss_pv"])
-	_boss_pv_max = int(cfg["pv"])
+	cfg["pv"] = float(diff["boss_pv"])
+	_boss_pv_max = float(cfg["pv"])
 	_boss_pv = _boss_pv_max
 	_boss_flash_requis = 1
 	_boss_arme_requis = 1
+	_boss_flash_degats = 1.0
+	_boss_arme_degats = 1.0
+	var monde := clampi(int(config.get("monde", 0)), 0, 2)
 	if Game.difficulte == "impossible":
-		var monde := clampi(int(config.get("monde", 0)), 0, 2)
 		_boss_flash_requis = 3 + monde  # Forêt 3, Désert 4, Volcan 5 Flash pour -1 PV
 		_boss_arme_requis = 2 + monde   # Forêt 2, Désert 3, Volcan 4 coups d'arme pour -1 PV
+	elif Game.difficulte == "facile":
+		# Facile : demi-PV possibles (0,5 PV par Flash ; armes -1 ou -0,5 selon le monde)
+		_boss_flash_degats = 0.5
+		match monde:
+			0:  # Forêt : 1 Flash = -0,5 ; Pistolet = -1
+				_boss_flash_requis = 1
+				_boss_arme_requis = 1
+				_boss_arme_degats = 1.0
+			1:  # Désert : 2 Flash = -0,5 ; armes = -1
+				_boss_flash_requis = 2
+				_boss_arme_requis = 1
+				_boss_arme_degats = 1.0
+			_:  # Volcan : 3 Flash = -0,5 ; armes = -0,5
+				_boss_flash_requis = 3
+				_boss_arme_requis = 1
+				_boss_arme_degats = 0.5
 	_boss_coups_flash = 0
 	_boss_coups_arme = 0
+	_t_arme_arene = 0.0
 	_boss_nom = str(cfg["nom"])
 	_boss_couleur = THEME_COULEURS_HUD.get(_theme, Color.WHITE)
 	_boss_invocations = cfg["invocations"]
@@ -1251,7 +1292,7 @@ func _demarrer_arene() -> void:
 	_boss = Boss.new()
 	_boss.name = "Boss"
 	add_child(_boss)
-	_boss.initialiser(self, _theme, Vector2i(7, 2), cfg)
+	_boss.initialiser(self, _theme, Vector2i(col, 1 if ahe <= 9 else 2), cfg)
 	# armes : on repart du Flash seul dans l'arène (on les obtient via les cœurs d'armes du boss)
 	_arme_equipee = ""
 	_arme_kind = ""
@@ -1264,8 +1305,8 @@ func _demarrer_arene() -> void:
 	_t_coeur_arme = 0.0
 	# caméra dézoomée : toute l'arène visible (paysage et portrait)
 	if _camera != null:
-		_camera.zoom = Vector2(ZOOM_ARENE, ZOOM_ARENE)
-		_camera.position = Vector2(ARENE_L * TAILLE_CASE * 0.5, ARENE_H * TAILLE_CASE * 0.5)
+		_camera.zoom = Vector2(zoom_arene, zoom_arene)
+		_camera.position = Vector2(ale * TAILLE_CASE * 0.5, ahe * TAILLE_CASE * 0.5)
 		_borner_camera()
 	Audio.jouer_musique("musique_boss")
 	Audio.jouer("boss_apparition")
@@ -1311,30 +1352,35 @@ func _drop_arme_boss() -> void:
 	_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
 
 
-func _frapper_boss(points: int, source: String) -> void:
+func _frapper_boss(points: float, source: String) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		return
 	if _boss.mort or _boss.apparition > 0.0 or _boss.invulnerable > 0.0:
 		return
-	# Mode Impossible : plusieurs coups (Flash ou arme) sont nécessaires pour enlever 1 PV
-	if source == "flash" and _boss_flash_requis > 1:
-		_boss_coups_flash += 1
-		if _boss_coups_flash < _boss_flash_requis:
-			_boss._flash = 0.10
-			return
-		_boss_coups_flash = 0
-	elif (source == "pistolet" or source == "marteau") and _boss_arme_requis > 1:
-		_boss_coups_arme += 1
-		if _boss_coups_arme < _boss_arme_requis:
-			_boss._flash = 0.10
-			return
-		_boss_coups_arme = 0
-	if not _boss.blesser(points):
+	# Multi-coups : plusieurs coups (Flash ou arme) peuvent être nécessaires avant de retirer des PV (Impossible, Facile Désert/Volcan)
+	var degats := points
+	if source == "flash":
+		if _boss_flash_requis > 1:
+			_boss_coups_flash += 1
+			if _boss_coups_flash < _boss_flash_requis:
+				_boss._flash = 0.10
+				return
+			_boss_coups_flash = 0
+		degats = _boss_flash_degats
+	elif source == "pistolet" or source == "marteau":
+		if _boss_arme_requis > 1:
+			_boss_coups_arme += 1
+			if _boss_coups_arme < _boss_arme_requis:
+				_boss._flash = 0.10
+				return
+			_boss_coups_arme = 0
+		degats = _boss_arme_degats
+	if not _boss.blesser(degats):
 		return
 	_boss_pv = _boss.pv
 	if _effets_jeu != null:
 		_effets_jeu.boss_touche(_boss.position, _boss_couleur)
-	if _boss_pv <= 0:
+	if _boss_pv <= 0.001:
 		_sur_boss_vaincu()
 	else:
 		_sur_boss_touche()
@@ -1385,6 +1431,12 @@ func _mettre_a_jour_bonus(delta: float) -> void:
 				_armes_boss.erase(k)
 				if _arme_equipee == k:
 					_fin_arme(k)
+		# pickup d'arme périodique : toutes les 2 min s'il n'y en a pas déjà un au sol (durée 1 min)
+		_t_arme_arene += delta
+		if _t_arme_arene >= COEUR_ARME_INTERVALLE:
+			_t_arme_arene = 0.0
+			if _nb_coeurs_bonus("arme") == 0:
+				_spawn_arme_aleatoire(ARME_DUREE_BOSS)
 		# cœurs de soin : 1 toutes les 10 s si Bobo a moins de 3 vies, max 2 au sol
 		if vies < vies_max:
 			_t_coeur_soin += delta
@@ -1394,15 +1446,18 @@ func _mettre_a_jour_bonus(delta: float) -> void:
 		else:
 			_t_coeur_soin = 0.0
 	else:
-		# stage normal : 1 cœur d'arme par stage, vers 15 s, à une case libre aléatoire, reste 20 s
-		if _armes_autorisees() and not _coeur_arme_fait:
+		# stage normal : 1er pickup vers 15 s, puis un nouveau toutes les 2 min (120 s, 240 s...), reste 20 s
+		if _armes_autorisees():
 			_t_coeur_arme += delta
-			if _t_coeur_arme >= COEUR_ARME_DELAI:
-				_coeur_arme_fait = true
-				var liste: Array = ARMES_MONDE.get(_theme, ["pistolet"])
-				if not liste.is_empty():
-					var kind := str(liste[rng.randi_range(0, liste.size() - 1)])
-					_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
+			if not _coeur_arme_fait:
+				if _t_coeur_arme >= COEUR_ARME_DELAI:
+					_coeur_arme_fait = true
+					_spawn_arme_aleatoire(COEUR_ARME_DUREE)
+					_prochaine_arme_temps = COEUR_ARME_INTERVALLE
+			elif _t_coeur_arme >= _prochaine_arme_temps:
+				if _nb_coeurs_bonus("arme") == 0:
+					_spawn_arme_aleatoire(COEUR_ARME_DUREE)
+				_prochaine_arme_temps += COEUR_ARME_INTERVALLE
 
 
 func _nb_coeurs_bonus(type_f: String) -> int:
@@ -1453,6 +1508,14 @@ func _spawn_coeur_soin() -> CoeurBonus:
 	if c != null and _effets_jeu != null:
 		_effets_jeu.coeur_apparait(c.position)
 	return c
+
+
+func _spawn_arme_aleatoire(duree: float) -> void:
+	var liste: Array = ARMES_MONDE.get(_theme, ["pistolet"])
+	if liste.is_empty():
+		return
+	var kind := str(liste[rng.randi_range(0, liste.size() - 1)])
+	_spawn_coeur_arme(kind, duree)
 
 
 func _spawn_coeur_arme(kind: String, duree: float) -> CoeurBonus:

@@ -257,3 +257,14 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Ajustement** : arme spéciale automatique étendue au PC (`_auto_arme()` sans condition tactile) ; Entrée / bouton X = manuel ; J8 OK (test PC auto sur le boss).
 - **Captures** : `reglages_difficulte.png`, `facile_stage.png`, `facile_portrait.png`.
 - **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 117 360 octets** (119,32 Mo) SHA-256 `8db4523938d1d22b9df3fb1a5d43d1a26815248d38f343ef5b906e26d994b7ac` ; `BOBO.apk` **73 427 979 octets** (70,03 Mo) SHA-256 `c5a4d0fb57cd16f2a73bddea7cd4ed7e4c340459565fbe426dd14a9981d10c33` (versionName 1.1.0 / versionCode 2, v2 + v3 OK) ; exe : J8 25 OK. Aucun push.
+
+
+## 16. Facile : dégâts demi-PV des boss, armes toutes les 2 min, 3 arènes distinctes (Session 41 - LOCAL, NON POUSSÉ)
+
+- **Validation utilisateur** : « ok je valide » (planche 27).
+- **Facile** : boss 10 PV ; Forêt Flash −0,5 / Pistolet −1 ; Désert 2 Flash = −0,5 / armes −1 ; Volcan 3 Flash = −0,5 / armes −0,5 ; PV flottants dans `Boss.gd`/`Stage.gd` et demi-losanges dans `Hud.gd` (`_pips_boss`, `_losange(demi=true)`).
+- **Armes toutes les 2 min** : `COEUR_ARME_INTERVALLE = 120.0` ; stages 1er pickup 15 s puis 120 s, 240 s… ; arène pickup d'arme du monde toutes les 120 s s'il n'y en a pas au sol (durée 1 min).
+- **Arènes** : `ARENES_BOSS` Forêt 13×9 zoom 0,85 (4 troncs), Désert 15×11 zoom 0,75 (4 piliers + 2 blocs de sable), Volcan 17×11 zoom 0,66 (6 pics + 2 blocs de basalte).
+- **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; J8 29 lignes OK (headless, fenêtré, exe).
+- **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 343 504 octets** (119,54 Mo) SHA-256 `fe8b849adb2297c3f63a1bd40c41197971bf7364e3db38f56dc8c68a7499ad8c` ; `BOBO.apk` **73 657 806 octets** (70,25 Mo) SHA-256 `ea08b8a8359b42562076807ea11728953f5aa45bb24a1673680490f3d3d58cb1`. Aucun push.

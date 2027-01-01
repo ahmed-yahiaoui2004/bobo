@@ -27,8 +27,8 @@ var arme_possedee := false  # une arme est disponible (pour changer avec X/Tab o
 
 # --- boss (icônes de vie seules, centrées sous le HUD) ---
 var boss_actif := false
-var boss_pv := 0
-var boss_pv_max := 0
+var boss_pv := 0.0
+var boss_pv_max := 0.0
 var boss_couleur := Color(1.0, 0.61, 0.81)
 
 var _icones := {}
@@ -96,8 +96,8 @@ func maj_arme(p_kind: String, p_mode: String, p_valeur: float, p_max: float, p_p
 	arme_possedee = p_possede
 
 
-func maj_boss(p_actif: bool, p_pv: int, p_pv_max: int, p_couleur: Color) -> void:
-	if p_actif and boss_actif and p_pv < boss_pv:
+func maj_boss(p_actif: bool, p_pv: float, p_pv_max: float, p_couleur: Color) -> void:
+	if p_actif and boss_actif and p_pv < boss_pv - 0.001:
 		_boss_frappe = 0.28
 	boss_actif = p_actif
 	boss_pv = p_pv
@@ -161,7 +161,7 @@ func _jauge(x: float, y: float, w: float, h: float, frac: float, couleur: Color)
 		draw_style_box(_sb_jauge, Rect2(x + 3.0, y + 3.0, remp, h - 6.0))
 
 
-func _losange(cx: float, cy: float, r: float, couleur: Color, plein: bool, alpha: float = 1.0) -> void:
+func _losange(cx: float, cy: float, r: float, couleur: Color, plein: bool, alpha: float = 1.0, demi: bool = false) -> void:
 	# ombre douce
 	draw_colored_polygon(PackedVector2Array([Vector2(cx, cy - r - 2.4), Vector2(cx + r + 2.4, cy),
 			Vector2(cx, cy + r + 2.4), Vector2(cx - r - 2.4, cy)]), Color(0.008, 0.016, 0.031, 0.5 * alpha))
@@ -177,6 +177,10 @@ func _losange(cx: float, cy: float, r: float, couleur: Color, plein: bool, alpha
 		var pts3 := PackedVector2Array([Vector2(cx, cy - r + 2.2), Vector2(cx + r - 2.2, cy), Vector2(cx, cy + r - 2.2),
 				Vector2(cx - r + 2.2, cy), Vector2(cx, cy - r + 2.2)])
 		draw_polyline(pts3, Color(couleur.r, couleur.g, couleur.b, 0.9 * alpha), 1.8, true)
+		if demi:
+			# demi-PV : moitié gauche du losange remplie
+			draw_colored_polygon(PackedVector2Array([Vector2(cx, cy - r + 2.0), Vector2(cx, cy),
+					Vector2(cx, cy + r - 2.0), Vector2(cx - r + 2.0, cy)]), Color(couleur.r, couleur.g, couleur.b, alpha))
 
 
 func _pause(px: float, py: float) -> void:
@@ -195,16 +199,18 @@ func _echelle_pop() -> float:
 	return lerpf(1.16, 1.0, (k - 0.5) * 2.0)
 
 
-func _pips_boss(cx: float, cy: float, pv: int, pv_max: int, r: float, gap: float) -> void:
-	var total := float(pv_max - 1) * gap
+func _pips_boss(cx: float, cy: float, pv: float, pv_max: float, r: float, gap: float) -> void:
+	var total := float(pv_max - 1.0) * gap
 	var x0 := cx - total * 0.5
-	for k in pv_max:
+	for k in int(round(pv_max)):
 		var px := x0 + float(k) * gap
-		_losange(px, cy, r, boss_couleur, k < pv)
+		var v := clampf(pv - float(k), 0.0, 1.0)
+		_losange(px, cy, r, boss_couleur, v >= 0.999, 1.0, v >= 0.49 and v < 0.999)
 	# étincelles sur l'icône qui vient d'éclater
-	if _boss_frappe > 0.0 and pv < pv_max:
+	if _boss_frappe > 0.0 and pv < pv_max - 0.001:
 		var a: float = clampf(_boss_frappe / 0.28, 0.0, 1.0)
-		var kx := x0 + float(pv) * gap
+		var idx := clampi(int(floor(pv)), 0, int(round(pv_max)) - 1)
+		var kx := x0 + float(idx) * gap
 		for j in 4:
 			var ang := PI * 0.25 + float(j) * PI * 0.5
 			var v := Vector2(cos(ang), sin(ang))

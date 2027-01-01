@@ -112,7 +112,7 @@ func cycler_difficulte() -> void:
 func reglages_difficulte() -> Dictionary:
 	match difficulte:
 		"facile":
-			return {"vies": 5, "boss_pv": 8, "vitesse": 0.85}
+			return {"vies": 5, "boss_pv": 10, "vitesse": 0.85}
 		"difficile":
 			return {"vies": 3, "boss_pv": 12, "vitesse": 1.15}
 		"impossible":

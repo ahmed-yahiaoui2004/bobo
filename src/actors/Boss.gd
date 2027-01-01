@@ -20,8 +20,8 @@ const ARMES_BOSS := {
 var stage: Stage
 var theme := "foret"
 var nom := "Gardien Sylvestre"
-var pv := 10
-var pv_max := 10
+var pv := 10.0
+var pv_max := 10.0
 var vitesse := 1.7
 var arme_boss := "pistolet"
 var cadence_tir := 2.4
@@ -83,7 +83,7 @@ func initialiser(p_stage: Stage, p_theme: String, p_cellule: Vector2i, p_config:
 	theme = p_theme
 	cellule = p_cellule
 	nom = str(p_config.get("nom", "Gardien"))
-	pv = int(p_config.get("pv", 10))
+	pv = float(p_config.get("pv", 10))
 	pv_max = pv
 	vitesse = float(p_config.get("vitesse", 1.7))
 	var arme_cfg: Dictionary = ARMES_BOSS.get(theme, ARMES_BOSS["foret"])
@@ -304,22 +304,23 @@ func _partir(cible: Vector2i) -> void:
 
 
 ## Inflige des dégâts au boss. Retourne vrai si le coup a porté (pas invulnérable, pas en apparition).
-func blesser(points: int = 1) -> bool:
+func blesser(points: float = 1.0) -> bool:
 	if mort or apparition > 0.0 or invulnerable > 0.0:
 		return false
 	if stage != null and stage.etat != "jeu":
 		return false
-	var degats := points * (2 if fragile else 1)
+	var degats: float = points * (2.0 if fragile else 1.0)
 	fragile = false
 	gele = 0.0
-	pv = maxi(0, pv - degats)
+	pv = maxf(0.0, pv - degats)
 	_flash = 0.26
 	invulnerable = INVULNERABLE_APRES_COUP
 	etourdi = maxf(etourdi, ETOURDI_APRES_COUP)
 	if en_mouvement:
 		en_mouvement = false
 		position = centre_px(cellule)
-	if pv <= 0:
+	if pv <= 0.001:
+		pv = 0.0
 		mort = true
 		en_mouvement = false
 	return true
