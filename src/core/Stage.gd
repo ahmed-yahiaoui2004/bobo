@@ -1120,13 +1120,14 @@ func _mettre_a_jour_camera(delta: float) -> void:
 		_camera.offset = Vector2.ZERO
 
 
-## Zoom de l'arène pour qu'elle remplisse la fenêtre (marge haute pour le HUD + les losanges du boss).
+## Zoom « couverture » de l'arène : la salle remplit toute la fenêtre (aucune bande vide sur les côtés).
+## La caméra suit Bobo ; les murs de bordure sont partiellement coupés selon le format de la fenêtre.
 func _zoom_arene_pour_taille(view: Vector2) -> float:
 	if grille == null:
 		return ZOOM_ARENE
-	var zw := maxf(0.2, view.x - 24.0) / float(grille.largeur * TAILLE_CASE)
-	var zh := maxf(0.2, view.y - 104.0) / float(grille.hauteur * TAILLE_CASE)
-	return maxf(0.25, minf(zw, zh))
+	var zw := maxf(0.1, view.x) / float(grille.largeur * TAILLE_CASE)
+	var zh := maxf(0.1, view.y) / float(grille.hauteur * TAILLE_CASE)
+	return maxf(0.25, maxf(zw, zh))
 
 
 func _sur_redimension() -> void:

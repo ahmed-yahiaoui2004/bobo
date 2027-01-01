@@ -1369,8 +1369,10 @@ func _autotest_j8() -> void:
 		and stage.grille.largeur == 13 and stage.grille.hauteur == 9 \
 		and stage.grille.est_ouvert(Vector2i(6, 7)) and not stage.grille.est_ouvert(Vector2i(2, 2)) \
 		and is_equal_approx(stage._camera.zoom.x, stage._zoom_arene_pour_taille(stage.get_viewport_rect().size)) and stage._camera.zoom.x > 0.85 and stage.sortie == Vector2i(6, 8) \
+		and float(stage.grille.largeur * Stage.TAILLE_CASE) * stage._camera.zoom.x >= stage.get_viewport_rect().size.x - 0.5 \
+		and float(stage.grille.hauteur * Stage.TAILLE_CASE) * stage._camera.zoom.y >= stage.get_viewport_rect().size.y - 0.5 \
 		and stage._arme_equipee == ""
-	print("AUTOTEST J8 boss : arene Foret 13x9 (77 cases) + zoom auto plein ecran + boss 10 PV : %s" % _etat_ok(r)); ok = ok and r
+	print("AUTOTEST J8 boss : arene Foret 13x9 (77 cases) + zoom couverture plein ecran + boss 10 PV : %s" % _etat_ok(r)); ok = ok and r
 
 
 	# 3b) Modes de difficulté : règles (vies, PV boss, vitesse)
