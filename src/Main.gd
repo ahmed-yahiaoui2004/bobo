@@ -6,6 +6,7 @@ extends Node2D
 ##   BOBO_STAGE=1..15 (+ BOBO_SEED)  lance directement un stage officiel
 ##   BOBO_ARENE=1                    lance directement l'arène de boss (stage x-5, 1-5 par défaut ; avec BOBO_STAGE pour choisir le monde)
 ##   BOBO_ECRAN=titre|selection|intro|jeu|pause|reglages|reussi|echoue|credits|fin
+##   BOBO_DIFFICULTE=facile|moyen|difficile|impossible   force la difficulté (captures / tests)
 ##   BOBO_TACTILE=1                  force les contrôles tactiles
 ##   BOBO_FENETRE=720x1280           taille de fenêtre au démarrage (ex. « 720x1280 » pour tester le portrait)
 ##   BOBO_MARCHE=droite|gauche|haut|bas (+ BOBO_DELAI) fait marcher Bobo avant une capture
@@ -52,6 +53,10 @@ func _ready() -> void:
 	couche_voile.add_child(_voile)
 	_voile.size = get_viewport_rect().size
 	get_viewport().size_changed.connect(func(): _voile.size = get_viewport_rect().size)
+	# Débogage / captures : forcer la difficulté (facile | moyen | difficile | impossible)
+	var diff_env := OS.get_environment("BOBO_DIFFICULTE").to_lower()
+	if diff_env in Game.DIFFICULTES:
+		Game.difficulte = diff_env
 	if OS.get_environment("BOBO_PERF") != "":
 		_lancer_perf()
 		return
@@ -251,7 +256,7 @@ func _sur_reussi(temps: float, _coeurs: int) -> void:
 	r.infos = info
 	r.index = _index_courant
 	r.dernier = Game.index_suivant(_index_courant) < 0
-	r.vies_max = Stage.VIES_MAX
+	r.vies_max = _stage.vies_max if _stage != null else Stage.VIES_MAX
 	r.suivant.connect(_sur_resultat_suivant)
 	r.rejouer.connect(func(): _demarrer_stage(_index_courant, 0))
 	r.menu.connect(aller_selection)
@@ -274,7 +279,7 @@ func _sur_echoue() -> void:
 	var r := EcranResultat.new()
 	r.reussi = false
 	r.index = _index_courant
-	r.vies_max = Stage.VIES_MAX
+	r.vies_max = _stage.vies_max if _stage != null else Stage.VIES_MAX
 	r.infos = {"id": str(Worlds.get_stage(_index_courant)["id"]), "temps_ms": 0, "record": false, "record_ms": 0, "vies": 0}
 	r.reessayer.connect(func(): _demarrer_stage(_index_courant, 0))
 	r.menu.connect(aller_selection)
@@ -422,7 +427,7 @@ func _capture_auto() -> void:
 	if _stage != null and OS.get_environment("BOBO_ARENE") != "":
 		_stage._demarrer_arene()
 		if OS.get_environment("BOBO_VIE") != "":
-			_stage.vies = clampi(int(OS.get_environment("BOBO_VIE")), 1, Stage.VIES_MAX)
+			_stage.vies = clampi(int(OS.get_environment("BOBO_VIE")), 1, _stage.vies_max)
 		if OS.get_environment("BOBO_POUVOIR") != "":
 			_stage._obtenir_arme(OS.get_environment("BOBO_POUVOIR"), _stage._bobo.position)
 		if OS.get_environment("BOBO_SOIN") != "":
@@ -543,6 +548,7 @@ func _lancer_perf() -> void:
 #  AUTOTESTS (fenêtre Godot) — J3, J4, J5, J6
 # ===========================================================================
 func _lancer_autotest() -> void:
+	Game.difficulte = "moyen"
 	_stage = Stage.new()
 	_stage.name = "Stage"
 	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -961,6 +967,7 @@ func _curseur_attendu_ok(visible_: bool) -> bool:
 
 
 func _autotest_j7() -> void:
+	Game.difficulte = "moyen"
 	await get_tree().process_frame
 	Save.chemin_fichier = "user://test_autotest7.json"
 	Save.donnees = Progression.donnees_par_defaut()
@@ -1290,24 +1297,28 @@ func _autotest_j8() -> void:
 	r = stage._arme_equipee == "pistolet" and stage._arme_charges == 2 and stage._arme_kind == "pistolet"
 	print("AUTOTEST J8 stage : arme obtenue = Pistolet x2 utilisations : %s" % _etat_ok(r)); ok = ok and r
 
-	# 2) Commandes : 1 appui = Flash (après le court délai), 2 appuis rapides = arme uniquement (le Flash ne part pas)
-	stage._appui_pouvoir_attente = 0.0
+	# 2) Commandes PC : Espace = Flash immédiat, Entrée = arme spéciale immédiate (sans Flash)
+	var ev_space := false
+	var ev_enter := false
+	for evt in InputMap.action_get_events("flash"):
+		if evt is InputEventKey and (evt as InputEventKey).keycode == KEY_SPACE:
+			ev_space = true
+	for evt2 in InputMap.action_get_events("arme_speciale"):
+		if evt2 is InputEventKey and (evt2 as InputEventKey).keycode == KEY_ENTER:
+			ev_enter = true
 	stage.flash_dispo = 1.0
 	stage._recharges["pistolet"] = 1.0
 	stage._arme_charges = 2
-	stage._appui_pouvoir()
+	stage._declencher_flash()
 	await get_tree().process_frame
-	var flash_differe: bool = stage.flash_dispo >= 0.99 and stage._arme_charges == 2
-	await get_tree().create_timer(Stage.DELAI_DOUBLE_APPUI + 0.12).timeout
-	var apres_flash: bool = flash_differe and stage.flash_dispo < 0.1 and stage._arme_charges == 2 and stage._recharges["pistolet"] >= 0.99
+	var flash_ok: bool = stage.flash_dispo < 0.1 and stage._arme_charges == 2 and stage._recharges["pistolet"] >= 0.99
 	stage.flash_dispo = 1.0
-	stage._recharges["pistolet"] = 1.0
-	stage._appui_pouvoir()
-	stage._appui_pouvoir()
+	stage._declencher_arme()
 	await get_tree().process_frame
-	r = apres_flash and stage._arme_charges == 1 and stage._recharges["pistolet"] < 0.1 and stage._arme_equipee == "pistolet" and stage.flash_dispo >= 0.99 and stage._appui_pouvoir_attente <= 0.0
-	print("AUTOTEST J8 commandes : 1 appui = Flash, 2 appuis rapides = arme sans declencher le Flash : %s" % _etat_ok(r)); ok = ok and r
-	# 2b) Mobile : double-tap = Flash (différé), triple-tap = arme uniquement (sans Flash)
+	r = ev_space and ev_enter and flash_ok and stage._arme_charges == 1 and stage._recharges["pistolet"] < 0.1 and stage.flash_dispo >= 0.99
+	print("AUTOTEST J8 commandes : Espace = Flash immediat, Entree = arme sans Flash : %s" % _etat_ok(r)); ok = ok and r
+
+	# 2b) Mobile : double-tap = Flash immédiat (l'arme est automatique quand on vise un ennemi)
 	if stage._tactile != null:
 		var tact: TouchControls = stage._tactile
 		var etait_visible: bool = tact.visible
@@ -1316,29 +1327,19 @@ func _autotest_j8() -> void:
 		ev.button_index = MOUSE_BUTTON_LEFT
 		ev.pressed = true
 		ev.position = Vector2(320, 420)
-		stage._arme_charges = 2
-		stage._recharges["pistolet"] = 1.0
 		stage.flash_dispo = 1.0
+		stage._recharges["pistolet"] = 1.0
+		stage._arme_charges = 2
 		tact._input(ev)
 		await get_tree().create_timer(0.06).timeout
 		tact._input(ev)
-		await get_tree().create_timer(0.55).timeout
-		var flash_double: bool = stage.flash_dispo < 0.1 and stage._arme_charges == 2
-		stage.flash_dispo = 1.0
-		stage._recharges["pistolet"] = 1.0
-		stage._arme_charges = 2
-		tact._input(ev)
-		await get_tree().create_timer(0.04).timeout
-		tact._input(ev)
-		await get_tree().create_timer(0.04).timeout
-		tact._input(ev)
-		await get_tree().create_timer(0.55).timeout
-		var arme_triple: bool = stage._arme_charges == 1 and stage.flash_dispo >= 0.99
-		r = flash_double and arme_triple
-		print("AUTOTEST J8 mobile : double-tap = Flash, triple-tap = arme sans Flash : %s" % _etat_ok(r)); ok = ok and r
+		await get_tree().create_timer(0.10).timeout
+		r = stage.flash_dispo < 0.1 and stage._arme_charges == 2
+		print("AUTOTEST J8 mobile : double-tap = Flash immediat : %s" % _etat_ok(r)); ok = ok and r
 		tact.visible = etait_visible
 		await get_tree().process_frame
 		await get_tree().process_frame
+		stage.flash_dispo = 1.0
 	# changement d'arme : 1 seule arme possédée -> reste sélectionnée (plus de bascule vers Flash)
 	stage._changer_arme()
 	r = stage._arme_equipee == "pistolet"
@@ -1356,6 +1357,58 @@ func _autotest_j8() -> void:
 		and is_equal_approx(stage._camera.zoom.x, Stage.ZOOM_ARENE) and stage.sortie == Vector2i(7, 10) \
 		and stage._arme_equipee == ""
 	print("AUTOTEST J8 boss : arene 15x11 + camera 0,75 + boss 10 PV (Foret) : %s" % _etat_ok(r)); ok = ok and r
+
+
+	# 3b) Modes de difficulté : règles (vies, PV boss, vitesse)
+	var diff_ok := true
+	Game.difficulte = "facile"; diff_ok = diff_ok and Game.reglages_difficulte()["vies"] == 5 and Game.reglages_difficulte()["boss_pv"] == 8 and is_equal_approx(float(Game.reglages_difficulte()["vitesse"]), 0.85)
+	Game.difficulte = "moyen"; diff_ok = diff_ok and Game.reglages_difficulte()["vies"] == 3 and Game.reglages_difficulte()["boss_pv"] == 10 and is_equal_approx(float(Game.reglages_difficulte()["vitesse"]), 1.0)
+	Game.difficulte = "difficile"; diff_ok = diff_ok and Game.reglages_difficulte()["vies"] == 3 and Game.reglages_difficulte()["boss_pv"] == 12 and is_equal_approx(float(Game.reglages_difficulte()["vitesse"]), 1.15)
+	Game.difficulte = "impossible"; diff_ok = diff_ok and Game.reglages_difficulte()["vies"] == 1 and Game.reglages_difficulte()["boss_pv"] == 10 and is_equal_approx(float(Game.reglages_difficulte()["vitesse"]), 1.25)
+	Game.difficulte = "moyen"
+	print("AUTOTEST J8 difficulte : Facile/Moyen/Difficile/Impossible (vies, PV boss, vitesse) : %s" % _etat_ok(diff_ok)); ok = ok and diff_ok
+
+	# 3c) Impossible : 3 Flash pour -1 PV au monde 1 (et 2 coups d'arme)
+	var boss: Boss = stage._boss
+	boss.apparition = 0.0
+	boss.scale = Vector2.ONE
+	boss.modulate = Color.WHITE
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.gele = 0.0
+	boss.en_mouvement = false
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	stage._boss_flash_requis = 3
+	stage._boss_arme_requis = 2
+	stage._boss_coups_flash = 0
+	stage._boss_coups_arme = 0
+	var pv_imp: int = boss.pv
+	stage._frapper_boss(1, "flash")
+	stage._frapper_boss(1, "flash")
+	var apres_2_flash: int = boss.pv
+	boss.invulnerable = 0.0
+	stage._frapper_boss(1, "flash")
+	var apres_3_flash: int = boss.pv
+	boss.invulnerable = 0.0
+	stage._frapper_boss(1, "pistolet")
+	var apres_1_arme: int = boss.pv
+	boss.invulnerable = 0.0
+	stage._frapper_boss(1, "pistolet")
+	var apres_2_armes: int = boss.pv
+	r = apres_2_flash == pv_imp and apres_3_flash == pv_imp - 1 and apres_1_arme == pv_imp - 1 and apres_2_armes == pv_imp - 2
+	print("AUTOTEST J8 Impossible : 3 Flash ou 2 armes pour -1 PV : %s (pv %d -> %d -> %d)" % [_etat_ok(r), pv_imp, apres_3_flash, apres_2_armes]); ok = ok and r
+	stage._boss_flash_requis = 1
+	stage._boss_arme_requis = 1
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.gele = 0.0
+	boss._flash = 0.0
+	boss.pv = 10
+	boss.pv_max = 10
+	stage._boss_pv = 10
+	stage._boss_pv_max = 10
 	await get_tree().create_timer(0.75).timeout
 
 	# 4) Cœur de soin : apparition aléatoire + ramassage = +1 vie
@@ -1380,7 +1433,6 @@ func _autotest_j8() -> void:
 	stage.vies = 3
 
 	# 5) Flash sur le boss : -1 PV, invulnérable 2 s, aucune ombre (le boss est seul) + 1 pickup d'arme lâché
-	var boss: Boss = stage._boss
 	boss.apparition = 0.0
 	boss.scale = Vector2.ONE
 	boss.modulate = Color.WHITE
@@ -1458,6 +1510,42 @@ func _autotest_j8() -> void:
 		await get_tree().process_frame
 	r = coeur_b_ok and stage._arme_equipee == "pistolet" and float(stage._armes_boss.get("pistolet", 0.0)) > 55.0
 	print("AUTOTEST J8 arme boss : pickup d'arme -> Pistolet 1 min (chrono) : %s (pistolet=%.1f s)" % [_etat_ok(r), float(stage._armes_boss.get("pistolet", 0.0))]); ok = ok and r
+
+	# 6b) Mobile : l'arme spéciale s'active automatiquement quand Bobo vise le boss à portée
+	if stage._tactile != null:
+		var tact2: TouchControls = stage._tactile
+		var vis2: bool = tact2.visible
+		tact2.visible = true
+		boss.invulnerable = 0.0
+		boss.etourdi = 0.0
+		boss.gele = 0.0
+		boss.apparition = 0.0
+		boss.en_mouvement = false
+		boss.cellule = Vector2i(7, 4)
+		boss.position = Boss.centre_px(Vector2i(7, 4))
+		_teleporter_bobo(bobo, Vector2i(7, 6))
+		bobo._direction = "up"
+		var pv_avant_auto: int = boss.pv
+		stage._arme_equipee = "pistolet"
+		stage._recharges["pistolet"] = 1.0
+		stage._boss_coups_flash = 0
+		stage._boss_coups_arme = 0
+		stage._boss_arme_requis = 1
+		stage._auto_arme_tactile()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		r = boss.pv == pv_avant_auto - 1 and stage._recharges["pistolet"] < 0.1
+		print("AUTOTEST J8 mobile : arme automatique quand Bobo vise le boss : %s" % _etat_ok(r)); ok = ok and r
+		tact2.visible = vis2
+		boss.invulnerable = 0.0
+		boss.etourdi = 0.0
+		boss._flash = 0.0
+		boss.pv = 10
+		boss.pv_max = 10
+		stage._boss_pv = 10
+		stage._boss_pv_max = 10
+		boss.cellule = Vector2i(7, 4)
+		boss.position = Boss.centre_px(Vector2i(7, 4))
 
 	# 7) Plusieurs armes possédées : X/Tab/clic fait défiler uniquement les armes
 	stage._obtenir_arme("givre", bobo.position)

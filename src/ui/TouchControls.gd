@@ -3,8 +3,8 @@ extends Control
 ## Contrôles tactiles (mobile) :
 ##  - joystick LIBRE : n'apparaît qu'au moment de l'appui, là où le doigt (ou le clic) touche l'écran
 ##    (n'importe où sous la barre du HUD), disparaît au relâchement ; glisser pour se déplacer ;
-##  - double-tap rapide sur le joystick → Flash ; triple-tap au même endroit → arme équipée
-##    (le Flash du double-tap attend un court instant pour ne pas se déclencher pendant un triple-tap) ;
+##  - double-tap rapide sur le joystick → Flash (immédiat) ; l'arme spéciale s'active automatiquement
+##    quand Bobo vise un ennemi / le boss à portée (géré par Stage._auto_arme_tactile) ;
 ##  - l'icône d'arme du HUD change d'arme (armes possédées) ;
 ##  - bouton Pause fixe en haut à droite.
 ## Visible sur écran tactile (ou si la variable d'environnement BOBO_TACTILE est définie).
@@ -12,12 +12,11 @@ extends Control
 signal flash_presse
 signal pause_presse
 signal arme_presse
-signal arme_pouvoir_presse
 
 const RAYON_BASE := 92.0   # grand cercle du joystick
 const RAYON_KNOB := 36.0   # poignée centrale
 const ZONE_MORTE := 0.30
-const DOUBLE_TAP_DELAI := 0.40  # secondes entre deux appuis (double-tap = Flash, triple-tap = arme)
+const DOUBLE_TAP_DELAI := 0.40  # secondes entre deux appuis pour le double-tap (Flash)
 const DOUBLE_TAP_DISTANCE := 70.0  # pixels max entre les deux appuis
 const HAUTEUR_HUD := 72.0  # bande du haut (barre HUD) où l'appui ne crée pas de joystick
 
@@ -30,14 +29,11 @@ var _vec := Vector2.ZERO
 var _pause_pos := Vector2.ZERO
 var _dernier_tap_ms := -100000
 var _dernier_tap_pos := Vector2.ZERO
-var _nb_taps := 0  # 0 = premier appui ; 1 = double-tap en attente (Flash) ; 2 = triple-tap (arme)
-var _attente_flash_ms := -1  # horodatage du double-tap en attente ; -1 = aucun
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(true)
-	set_process(true)
 	get_viewport().size_changed.connect(_adapter)
 	_adapter()
 
@@ -48,15 +44,6 @@ func _adapter() -> void:
 	if not _actif:
 		_knob = _origine
 	queue_redraw()
-
-
-func _process(_delta: float) -> void:
-	# double-tap : le Flash n'est déclenché qu'après le délai, si aucun 3e appui (arme) n'est arrivé
-	if _attente_flash_ms >= 0 and Time.get_ticks_msec() - _attente_flash_ms > int(DOUBLE_TAP_DELAI * 1000.0):
-		_attente_flash_ms = -1
-		_nb_taps = 0
-		_dernier_tap_ms = -100000
-		flash_presse.emit()
 
 
 func _draw() -> void:
@@ -102,22 +89,12 @@ func _input(event: InputEvent) -> void:
 			_knob = pos
 			_vec = Vector2.ZERO
 			var maintenant := Time.get_ticks_msec()
-			# double-tap (Flash, différé) ; triple-tap au même endroit = arme uniquement (annule le Flash en attente)
+			# double-tap rapide au même endroit = Flash (immédiat) ; l'arme est automatique quand on vise un ennemi
 			if maintenant - _dernier_tap_ms <= int(DOUBLE_TAP_DELAI * 1000.0) \
 					and pos.distance_to(_dernier_tap_pos) <= DOUBLE_TAP_DISTANCE:
-				_nb_taps += 1
-				_dernier_tap_ms = maintenant
-				_dernier_tap_pos = pos
-				if _nb_taps == 1:
-					_attente_flash_ms = maintenant
-				elif _nb_taps >= 2:
-					_attente_flash_ms = -1
-					arme_pouvoir_presse.emit()
-					_nb_taps = 0
-					_dernier_tap_ms = -100000
+				flash_presse.emit()
+				_dernier_tap_ms = -100000  # pas de double déclenchement
 			else:
-				_nb_taps = 0
-				_attente_flash_ms = -1
 				_dernier_tap_ms = maintenant
 				_dernier_tap_pos = pos
 			get_viewport().set_input_as_handled()

@@ -128,6 +128,8 @@ func _process(delta: float) -> void:
 			modulate = Color.WHITE
 			invulnerable = 0.0
 			_delai = 0.2
+			if stage != null and stage._effets_jeu != null:
+				stage._effets_jeu.apparition_boss(position, theme)
 		_animer()
 		return
 	if mort:
@@ -289,6 +291,8 @@ func choisir_case() -> Vector2i:
 
 
 func _partir(cible: Vector2i) -> void:
+	if stage != null and stage._effets_jeu != null:
+		stage._effets_jeu.sillage_boss(centre_px(cellule), theme)
 	precedente = cellule
 	cellule = cible
 	_depart = position
@@ -340,6 +344,7 @@ func repousser(dir: Vector2i, cases: int) -> int:
 	if en_mouvement:
 		en_mouvement = false
 		position = centre_px(cellule)
+	var avant := position
 	var bouge := 0
 	for k in cases:
 		var c: Vector2i = cellule + dir
@@ -349,6 +354,8 @@ func repousser(dir: Vector2i, cases: int) -> int:
 			bouge += 1
 		else:
 			break
+	if bouge > 0 and stage != null and stage._effets_jeu != null:
+		stage._effets_jeu.sillage_boss(avant, theme)
 	position = centre_px(cellule)
 	return bouge
 

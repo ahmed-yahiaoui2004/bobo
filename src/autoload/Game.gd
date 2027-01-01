@@ -13,6 +13,8 @@ var volume_sfx := 0.8
 var plein_ecran := false
 var mode_tactile := "auto"  # "auto" | "on" | "off"
 var secousses := true
+var difficulte := "moyen"  # "facile" | "moyen" | "difficile" | "impossible"
+const DIFFICULTES := ["facile", "moyen", "difficile", "impossible"]
 
 
 func _ready() -> void:
@@ -33,6 +35,9 @@ func charger_reglages() -> void:
 	plein_ecran = bool(r.get("plein_ecran", false))
 	mode_tactile = str(r.get("tactile", "auto"))
 	secousses = bool(r.get("secousses", true))
+	difficulte = str(r.get("difficulte", "moyen"))
+	if difficulte not in DIFFICULTES:
+		difficulte = "moyen"
 	var env_langue := OS.get_environment("BOBO_LANGUE").to_lower()
 	if env_langue in ["fr", "en"]:
 		langue = env_langue
@@ -97,6 +102,25 @@ func basculer_secousses() -> void:
 	_appliquer_reglages()
 
 
+func cycler_difficulte() -> void:
+	difficulte = DIFFICULTES[(DIFFICULTES.find(difficulte) + 1) % DIFFICULTES.size()]
+	Save.definir_reglage("difficulte", difficulte)
+	_appliquer_reglages()
+
+
+## Règles de la difficulté choisie : vies max, PV du boss, vitesse des ennemis (base 1,0).
+func reglages_difficulte() -> Dictionary:
+	match difficulte:
+		"facile":
+			return {"vies": 5, "boss_pv": 8, "vitesse": 0.85}
+		"difficile":
+			return {"vies": 3, "boss_pv": 12, "vitesse": 1.15}
+		"impossible":
+			return {"vies": 1, "boss_pv": 10, "vitesse": 1.25}
+		_:
+			return {"vies": 3, "boss_pv": 10, "vitesse": 1.0}
+
+
 func tactile_visible() -> bool:
 	if forcer_tactile or mode_tactile == "on":
 		return true
@@ -146,6 +170,8 @@ func _assurer_actions() -> void:
 	_action_deplacement("move_left", [KEY_LEFT], [KEY_A], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
 	_action_deplacement("move_right", [KEY_RIGHT], [KEY_D], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
 	_action_touche("flash", [KEY_SPACE, KEY_E], [JOY_BUTTON_A])
+	# Arme spéciale : touche Entrée au clavier, bouton X à la manette (mobile : automatique quand Bobo vise un ennemi).
+	_action_touche("arme_speciale", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_X])
 	# Changer d'arme (Flash <-> arme obtenue) : X ou Tab au clavier, LB/RB à la manette, clic / tap sur l'icône du HUD.
 	_action_touche("arme_suivante", [KEY_X, KEY_TAB], [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER])
 	# Menu de pause : touche A du clavier (demande utilisateur, remplace Échap) ; P et Start restent en secours.

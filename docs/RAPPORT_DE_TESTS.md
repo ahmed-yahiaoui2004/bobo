@@ -245,3 +245,14 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Autotest J8 : 21 vérifications + résultat = 22 lignes OK** (commandes PC et mobile sans faux Flash, boss 10 PV seul, boss tire avec son arme, projectile -1 vie, fragilité ×2, 10 PV → vaincu, portail, aucun ennemi/projectile restant) ; **OK headless, fenêtré et exe exporté** ; 2 237 tests unitaires OK ; J3, J4, J5, J6, J7 26 OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png` (10 losanges, boss seul, projectile visible).
 - **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **124 744 288 octets** (118,96 Mo) SHA-256 `e33e41b8ff5bfb0aebf3103b0a9cf339c70e8b7fd9c66a59baf09fa86b40ce32` ; `BOBO.apk` **73 054 340 octets** (69,67 Mo) SHA-256 `526e757fd22e8a46a45e68b1d780cee0c7763328cf65302dca16ccd9f8d98719` (versionName 1.1.0 / versionCode 2, v2 + v3 OK) ; exe : J8 22 OK, J7 26 OK. Aucun push.
+
+
+## 15. PC Espace/Entrée, mobile arme auto, 4 difficultés (Impossible multi-coups) + effets de mouvement des boss (Session 40 - LOCAL, NON POUSSÉ)
+
+- **Validation utilisateur** : « ok je valide » (planche 26 `docs/designs/26-commandes-difficulte-boss.png`).
+- **Commandes** : `arme_speciale` (Entrée, pavé numérique, bouton X) et `flash` (Espace/E/A) immédiats ; plus de double appui ni de triple-tap. Mobile : double-tap = Flash immédiat ; `_auto_arme_tactile()` / `_cible_arme_auto(kind)` font partir l'arme automatiquement quand Bobo vise un ennemi / le boss à portée (Pistolet ligne droite, Givre cône, Marteau rayon) et que la recharge est prête.
+- **Difficultés** : Facile (5 vies, boss 8 PV, ennemis ×0,85) / Moyen (3, 10, ×1,0) / Difficile (3, 12, ×1,15) / Impossible (1, 10, ×1,25) ; réglage sauvegardé, ligne « Difficulté » dans Réglages (FR/EN), `Stage.vies_max`, `coef_vitesse`, PV boss. Impossible : boss = 3 Flash ou 2 armes (Forêt), 4/3 (Désert), 5/4 (Volcan) par -1 PV grâce aux compteurs `_boss_coups_flash/_arme` et `_boss_flash_requis/_arme_requis`.
+- **Effets de mouvement** : `EffetsJeu.sillage_boss()` (anneau + particules par monde) et `apparition_boss()` appelés par `Boss._partir`, `repousser` et fin d'apparition.
+- **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; **J8 : 25 lignes OK** (commandes, mobile auto, 4 difficultés, Impossible multi-coups, boss 10 PV, etc.) headless + fenêtré + exe.
+- **Captures** : `reglages_difficulte.png`, `facile_stage.png`, `facile_portrait.png`.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 117 552 octets** (119,32 Mo) SHA-256 `16e8e050ee007054f050618f658f08be380c44e15a6cbace33f9f9e070f7dac0` ; `BOBO.apk` **73 432 075 octets** (70,03 Mo) SHA-256 `680ba6b62f63d50b4aa3818db9140942f77bfd2c2be80d345fa1422fd378b251` (versionName 1.1.0 / versionCode 2, v2 + v3 OK) ; exe : J8 25 OK. Aucun push.

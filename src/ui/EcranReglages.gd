@@ -5,8 +5,8 @@ extends Control
 signal fermer
 signal tout_rafraichir
 
-const LIGNES := 6
-const CLES_LIBELLES := ["REG_LANGUE", "REG_MUSIQUE", "REG_SFX", "REG_PLEIN_ECRAN", "REG_TACTILE", "REG_SECOUSSES"]
+const LIGNES := 7
+const CLES_LIBELLES := ["REG_LANGUE", "REG_MUSIQUE", "REG_SFX", "REG_PLEIN_ECRAN", "REG_TACTILE", "REG_SECOUSSES", "REG_DIFFICULTE"]
 
 var _zones: Array = []
 var _survol := ""
@@ -32,7 +32,7 @@ func _rafraichir_textes() -> void:
 func _adapter() -> void:
 	size = get_viewport_rect().size
 	var pw := 640.0
-	var ph := 560.0
+	var ph := 624.0
 	_panneau = Rect2(size.x * 0.5 - pw * 0.5, size.y * 0.5 - ph * 0.5, pw, ph)
 	_btn_retour.position = Vector2(_panneau.position.x + pw * 0.5 - 110, _panneau.position.y + ph - 68)
 	_construire_zones()
@@ -93,6 +93,9 @@ func _action(id: String) -> void:
 	elif id == "ligne_5":
 		Audio.jouer("clic")
 		Game.basculer_secousses()
+	elif id == "ligne_6":
+		Audio.jouer("clic")
+		Game.cycler_difficulte()
 	queue_redraw()
 
 
@@ -144,6 +147,8 @@ func _draw() -> void:
 			_pill(x + iw - 250, yy - 16, 250, 40, Loc.t(cle), _survol == "ligne_4")
 		elif i == 5:
 			_pill(x + iw - 250, yy - 16, 250, 40, Loc.t("OUI") if Game.secousses else Loc.t("NON"), _survol == "ligne_5")
+		elif i == 6:
+			_pill(x + iw - 250, yy - 16, 250, 40, Loc.t("REG_DIFF_" + Game.difficulte.to_upper()), _survol == "ligne_6")
 		if i < LIGNES - 1:
 			draw_line(Vector2(x, yy + 30), Vector2(x + iw, yy + 30), Color(0.11, 0.2, 0.38), 1.0)
 

@@ -60,7 +60,6 @@ const GIVRE_PORTEE := 3
 const MARTEAU_RAYON := 2.1
 const COEUR_SOIN_INTERVALLE := 10.0
 const COEUR_SOIN_DUREE := 12.0
-const DELAI_DOUBLE_APPUI := 0.35   # PC : 2 appuis rapides sur Espace (≤ 0,35 s) = arme ; 1 appui = Flash
 const COEUR_ARME_DELAI := 15.0
 const COEUR_ARME_DUREE := 20.0
 const MAX_SOINS_SOL := 2
@@ -76,6 +75,7 @@ var rng := RandomNumberGenerator.new()
 # --- état de la partie ------------------------------------------------------
 var etat := "jeu"  # "jeu" | "reussi" | "echoue"
 var vies := VIES_MAX
+var vies_max := VIES_MAX  # 5 en Facile, 3 en Moyen/Difficile, 1 en Impossible
 var temps := 0.0
 var flash_dispo := 1.0
 var coeurs_restants := 0
@@ -148,6 +148,10 @@ var _boss_nom := ""
 var _boss_couleur := Color.WHITE
 var _boss_invocations: Array = []
 var _boss_drop_index := 0
+var _boss_flash_requis := 1   # Impossible : nb de Flash pour -1 PV (3 / 4 / 5 selon le monde)
+var _boss_arme_requis := 1    # Impossible : nb de coups d'arme spéciale pour -1 PV (2 / 3 / 4)
+var _boss_coups_flash := 0
+var _boss_coups_arme := 0
 var _effets_jeu: EffetsJeu
 var _coeurs_bonus: Array[CoeurBonus] = []
 var _arme_equipee := ""       # "" = Flash ; sinon pistolet / givre / marteau
@@ -159,7 +163,6 @@ var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 var _t_coeur_arme := 0.0
 var _coeur_arme_fait := false
 var _t_coeur_soin := 0.0
-var _appui_pouvoir_attente := 0.0   # > 0 : 1er appui en attente ; 2e appui rapide = arme, sinon Flash à la fin du délai
 
 
 func _ready() -> void:
@@ -227,13 +230,15 @@ func construire(p_config: Dictionary) -> void:
 
 	# remise à zéro de la partie
 	etat = "jeu"
-	vies = VIES_MAX
+	var diff: Dictionary = Game.reglages_difficulte()
+	vies_max = int(diff["vies"])
+	vies = vies_max
 	temps = 0.0
 	flash_dispo = 1.0
 	invulnerable = 0.0
 	_temps_recherche = 0.0
 	_intensite_detecteur = 0.0
-	coef_vitesse = float(config.get("coef_vitesse", 1.0))
+	coef_vitesse = float(config.get("coef_vitesse", 1.0)) * float(diff["vitesse"])
 	vitesse_ennemis = coef_vitesse
 	_coeurs_collectes = 0
 	_renforts_index = 0
@@ -247,6 +252,10 @@ func construire(p_config: Dictionary) -> void:
 	_boss_couleur = Color.WHITE
 	_boss_invocations = []
 	_boss_drop_index = 0
+	_boss_flash_requis = 1
+	_boss_arme_requis = 1
+	_boss_coups_flash = 0
+	_boss_coups_arme = 0
 	_effets_jeu = null
 	_coeurs_bonus.clear()
 	_arme_equipee = ""
@@ -258,7 +267,6 @@ func construire(p_config: Dictionary) -> void:
 	_t_coeur_arme = 0.0
 	_coeur_arme_fait = false
 	_t_coeur_soin = 0.0
-	_appui_pouvoir_attente = 0.0
 	if _vignette != null:
 		_vignette.definir(0.0)
 
@@ -437,7 +445,6 @@ func _construire_tactile() -> void:
 	_couche_ui.add_child(_tactile)
 	_tactile.visible = Game.tactile_visible()
 	_tactile.flash_presse.connect(_declencher_flash)
-	_tactile.arme_pouvoir_presse.connect(_declencher_arme)
 	_tactile.arme_presse.connect(_changer_arme)
 	_tactile.pause_presse.connect(func(): pause_demandee.emit())
 
@@ -694,19 +701,16 @@ func _temps_joue(delta: float) -> void:
 			_recharges[k] = minf(1.0, float(_recharges[k]) + delta / float(ARMES_RECHARGE[k]))
 
 
-func _entrees(delta: float) -> void:
+func _entrees(_delta: float) -> void:
 	if _bobo.bloque:
 		return
-	# 1 appui sur Espace/E/A : Flash seulement si aucun 2e appui rapide n'arrive pendant le délai
-	if _appui_pouvoir_attente > 0.0:
-		_appui_pouvoir_attente = maxf(0.0, _appui_pouvoir_attente - delta)
-		if _appui_pouvoir_attente <= 0.0:
-			_declencher_flash()
 	if Input.is_action_just_pressed("pause"):
 		pause_demandee.emit()
 		return
 	if Input.is_action_just_pressed("flash"):
-		_appui_pouvoir()
+		_declencher_flash()
+	if Input.is_action_just_pressed("arme_speciale"):
+		_declencher_arme()
 	if Input.is_action_just_pressed("arme_suivante"):
 		_changer_arme()
 
@@ -725,6 +729,8 @@ func _entrees(delta: float) -> void:
 		_bobo.demander_direction(dir)
 	else:
 		_bobo.effacer_direction()
+	# Mobile : l'arme spéciale s'active automatiquement quand Bobo vise un ennemi / le boss à portée
+	_auto_arme_tactile()
 
 
 func _verifier_collecte() -> void:
@@ -826,19 +832,64 @@ func _echouer() -> void:
 #  Pouvoir : Flash
 # ---------------------------------------------------------------------------
 ## Appui sur la touche « Espace » (E / bouton A) : 1 appui = Flash, 2 appuis rapides (≤ 0,35 s) = arme.
-func _appui_pouvoir() -> void:
-	if etat != "jeu" or _bobo == null or _bobo.bloque:
+## Mobile : arme spéciale automatique quand Bobo vise un ennemi / le boss à portée de l'arme et que la recharge est prête.
+func _auto_arme_tactile() -> void:
+	if etat != "jeu" or _bobo == null or _bobo.bloque or _tactile == null or not _tactile.visible:
 		return
-	if _appui_pouvoir_attente > 0.0:
-		# 2e appui rapide : arme uniquement (le Flash en attente est annulé)
-		_appui_pouvoir_attente = 0.0
-		_declencher_arme()
-	else:
-		# 1er appui : on attend brièvement pour savoir si c'est un appui simple (Flash) ou double (arme)
-		_appui_pouvoir_attente = DELAI_DOUBLE_APPUI
+	if not _arme_possedee():
+		return
+	if _arme_equipee == "":
+		_selectionner_arme_disponible()
+	var kind := _arme_equipee
+	if kind == "" or float(_recharges.get(kind, 0.0)) < 1.0:
+		return
+	if _cible_arme_auto(kind):
+		_utiliser_arme()
 
 
-## Active l'arme sélectionnée (2 appuis rapides PC / triple-tap mobile) — le Flash reste à part (1 appui / double-tap).
+func _cible_arme_auto(kind: String) -> bool:
+	var dir := _bobo.direction_case()
+	if dir == Vector2i.ZERO:
+		return false
+	match kind:
+		"pistolet":
+			var cell := _bobo.cellule
+			for d in range(1, PISTOLET_PORTEE + 1):
+				cell += dir
+				if not grille.est_ouvert(cell):
+					break
+				if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort and _boss.cellule == cell:
+					return true
+				for e in get_tree().get_nodes_in_group("ennemis"):
+					if is_instance_valid(e) and (e as Sentinel).cellule == cell:
+						return true
+			return false
+		"givre":
+			var perp := Vector2i(-dir.y, dir.x)
+			var cells := {}
+			for d in range(1, GIVRE_PORTEE + 1):
+				for o in range(-(d - 1), d):
+					var c: Vector2i = _bobo.cellule + dir * d + perp * o
+					if grille.est_ouvert(c):
+						cells[c] = true
+			if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort and cells.has(_boss.cellule):
+				return true
+			for e in get_tree().get_nodes_in_group("ennemis"):
+				if is_instance_valid(e) and cells.has((e as Sentinel).cellule):
+					return true
+			return false
+		"marteau":
+			var rayon := (MARTEAU_RAYON + 0.15) * TAILLE_CASE
+			if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort and _boss.position.distance_to(_bobo.position) <= rayon:
+				return true
+			for e in get_tree().get_nodes_in_group("ennemis"):
+				if is_instance_valid(e) and (e as Node2D).position.distance_to(_bobo.position) <= rayon:
+					return true
+			return false
+	return false
+
+
+## Active l’arme sélectionnée (Entrée sur PC, automatiquement sur mobile quand Bobo vise un ennemi) - le Flash reste à part.
 func _declencher_arme() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
@@ -1013,9 +1064,9 @@ func _rafraichir_hud() -> void:
 	if _hud == null:
 		return
 	if _mode_arene:
-		_hud.maj(vies, VIES_MAX, 0, 0, flash_dispo, temps, etat)
+		_hud.maj(vies, vies_max, 0, 0, flash_dispo, temps, etat)
 	else:
-		_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
+		_hud.maj(vies, vies_max, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
 	# arme sélectionnée (le Flash a sa propre jauge à part, toujours affichée)
 	var possede := _arme_possedee()
 	if possede and _arme_equipee == "":
@@ -1179,10 +1230,20 @@ func _demarrer_arene() -> void:
 		_poussiere.position = _bobo.position
 	_construire_occulteurs()
 	_construire_portail()
-	# boss
-	var cfg: Dictionary = BOSS_ARENES.get(_theme, BOSS_ARENES["foret"])
+	# boss : PV selon la difficulté (Facile 8, Moyen 10, Difficile 12, Impossible 10)
+	var diff: Dictionary = Game.reglages_difficulte()
+	var cfg: Dictionary = (BOSS_ARENES.get(_theme, BOSS_ARENES["foret"]) as Dictionary).duplicate(true)
+	cfg["pv"] = int(diff["boss_pv"])
 	_boss_pv_max = int(cfg["pv"])
 	_boss_pv = _boss_pv_max
+	_boss_flash_requis = 1
+	_boss_arme_requis = 1
+	if Game.difficulte == "impossible":
+		var monde := clampi(int(config.get("monde", 0)), 0, 2)
+		_boss_flash_requis = 3 + monde  # Forêt 3, Désert 4, Volcan 5 Flash pour -1 PV
+		_boss_arme_requis = 2 + monde   # Forêt 2, Désert 3, Volcan 4 coups d'arme pour -1 PV
+	_boss_coups_flash = 0
+	_boss_coups_arme = 0
 	_boss_nom = str(cfg["nom"])
 	_boss_couleur = THEME_COULEURS_HUD.get(_theme, Color.WHITE)
 	_boss_invocations = cfg["invocations"]
@@ -1199,7 +1260,6 @@ func _demarrer_arene() -> void:
 	for k in _recharges.keys():
 		_recharges[k] = 1.0
 	flash_dispo = 1.0
-	_appui_pouvoir_attente = 0.0
 	_t_coeur_soin = 0.0
 	_t_coeur_arme = 0.0
 	# caméra dézoomée : toute l'arène visible (paysage et portrait)
@@ -1251,9 +1311,24 @@ func _drop_arme_boss() -> void:
 	_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
 
 
-func _frapper_boss(points: int, _source: String) -> void:
+func _frapper_boss(points: int, source: String) -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		return
+	if _boss.mort or _boss.apparition > 0.0 or _boss.invulnerable > 0.0:
+		return
+	# Mode Impossible : plusieurs coups (Flash ou arme) sont nécessaires pour enlever 1 PV
+	if source == "flash" and _boss_flash_requis > 1:
+		_boss_coups_flash += 1
+		if _boss_coups_flash < _boss_flash_requis:
+			_boss._flash = 0.10
+			return
+		_boss_coups_flash = 0
+	elif (source == "pistolet" or source == "marteau") and _boss_arme_requis > 1:
+		_boss_coups_arme += 1
+		if _boss_coups_arme < _boss_arme_requis:
+			_boss._flash = 0.10
+			return
+		_boss_coups_arme = 0
 	if not _boss.blesser(points):
 		return
 	_boss_pv = _boss.pv
@@ -1311,7 +1386,7 @@ func _mettre_a_jour_bonus(delta: float) -> void:
 				if _arme_equipee == k:
 					_fin_arme(k)
 		# cœurs de soin : 1 toutes les 10 s si Bobo a moins de 3 vies, max 2 au sol
-		if vies < VIES_MAX:
+		if vies < vies_max:
 			_t_coeur_soin += delta
 			if _t_coeur_soin >= COEUR_SOIN_INTERVALLE and _nb_coeurs_bonus("soin") < MAX_SOINS_SOL:
 				_t_coeur_soin = 0.0
@@ -1396,9 +1471,9 @@ func _expirer_coeur_bonus(c: CoeurBonus) -> void:
 
 
 func _soigner(n: int) -> void:
-	if vies >= VIES_MAX:
+	if vies >= vies_max:
 		return
-	vies = min(VIES_MAX, vies + n)
+	vies = min(vies_max, vies + n)
 	Audio.jouer("coeur")
 	_vie_gagnee()
 

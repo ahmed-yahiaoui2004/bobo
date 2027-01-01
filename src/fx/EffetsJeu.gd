@@ -143,6 +143,45 @@ func boss_vaincu(pos: Vector2, couleur: Color) -> void:
 	_ajouter("texte", pos + Vector2(0, -24), 0.7, Color(1.0, 0.92, 0.72), {"txt": "VAINCU !", "taille": 18, "dy": 38.0})
 
 
+## Traînée et anneau au sol quand le boss se déplace (thème : foret / desert / volcan).
+func sillage_boss(pos: Vector2, theme: String) -> void:
+	var c1 := Color(0.55, 0.93, 0.69)
+	var c2 := Color(1.0, 0.95, 0.72)
+	var ring := Color(0.55, 0.93, 0.69)
+	var kind := "losange"
+	match theme:
+		"desert":
+			c1 = Color(1.0, 0.78, 0.42)
+			c2 = Color(1.0, 0.55, 0.78)
+			ring = Color(1.0, 0.55, 0.78)
+			kind = "etoile"
+		"volcan":
+			c1 = Color(1.0, 0.56, 0.24)
+			c2 = Color(0.62, 0.58, 0.58)
+			ring = Color(1.0, 0.5, 0.22)
+	_ajouter("anneau", pos, 0.42, ring, {"r0": 10.0, "r1": 36.0, "a0": 0.45, "ratio": 0.55})
+	var n := 5 if theme != "volcan" else 6
+	for k in n:
+		var a := _rng.randf_range(0.0, TAU)
+		var off := Vector2(cos(a), sin(a)) * _rng.randf_range(4.0, 20.0)
+		var vel := Vector2(cos(a), sin(a)) * _rng.randf_range(12.0, 36.0) + Vector2(0.0, -10.0)
+		var col := c1 if k % 2 == 0 else c2
+		_ajouter(kind, pos + off, _rng.randf_range(0.32, 0.55), col,
+				{"vel": vel, "taille": _rng.randf_range(2.0, 4.2), "rot": _rng.randf_range(0.0, TAU), "rot_v": _rng.randf_range(-3.0, 3.0)})
+
+
+## Gerbe d'apparition du boss (anneau + halo + particules du monde).
+func apparition_boss(pos: Vector2, theme: String) -> void:
+	var ring := Color(0.55, 0.93, 0.69)
+	if theme == "desert":
+		ring = Color(1.0, 0.55, 0.78)
+	elif theme == "volcan":
+		ring = Color(1.0, 0.5, 0.22)
+	_ajouter("anneau", pos, 0.55, ring, {"r0": 16.0, "r1": 82.0, "a0": 0.8, "ratio": 0.8})
+	halo(pos, ring, 56.0, 0.5, 0.55)
+	sillage_boss(pos, theme)
+
+
 # ---------------------------------------------------------------------------
 #  Dessin
 # ---------------------------------------------------------------------------

@@ -84,7 +84,7 @@ func maj(p_vies: int, p_vies_max: int, p_coeurs: int, p_coeurs_max: int, p_flash
 	queue_redraw()
 
 
-## Arme sélectionnée (celle qu'activent 2 appuis rapides PC / triple-tap mobile) ; le Flash reste à part.
+## Arme sélectionnée (activée par Entrée sur PC, automatiquement sur mobile quand on vise un ennemi) ; le Flash reste à part.
 func maj_arme(p_kind: String, p_mode: String, p_valeur: float, p_max: float, p_possede: bool) -> void:
 	if p_kind != "" and p_kind != _arme_actif_prec:
 		_arme_pop = 0.2
@@ -277,12 +277,19 @@ func _dessiner_paysage() -> void:
 
 func _dessiner_portrait() -> void:
 	var w := size.x
-	# --- vies ---
+	# --- vies (resserrées à 5 en Facile pour ne pas toucher l'emplacement Flash) ---
+	var x_vie := 24.0
+	var pas_vie := 30.0
+	var taille_vie := 26.0
+	if vies_max > 3:
+		x_vie = 14.0
+		pas_vie = 21.0
+		taille_vie = 20.0
 	for i in vies_max:
-		_icone("hud_vie_pleine" if i < vies else "hud_vie_vide", 24.0 + i * 30.0, 23.0, 26.0)
+		_icone("hud_vie_pleine" if i < vies else "hud_vie_vide", x_vie + i * pas_vie, 26.0 if vies_max > 3 else 23.0, taille_vie)
 	if _soin_pop > 0.0 and vies > 0:
 		var a := clampf(_soin_pop / 0.3, 0.0, 1.0)
-		draw_arc(Vector2(24.0 + float(vies - 1) * 30.0 + 13.0, 36.0), 18.0 + 6.0 * (1.0 - a), 0.0, TAU, 24,
+		draw_arc(Vector2(x_vie + float(vies - 1) * pas_vie + taille_vie * 0.5, 36.0), 18.0 + 6.0 * (1.0 - a), 0.0, TAU, 24,
 				Color(0.55, 0.93, 0.69, a * 0.85), 3.0, true)
 	# --- pouvoir : FLASH seul, ou deux jauges empilées FLASH + ARME sélectionnée ---
 	if arme_affichee == "":
