@@ -222,24 +222,19 @@ func _chip_paysage(x: float, alpha: float) -> void:
 	var col: Color = COLS_ARMES.get(arme_affichee, Color.WHITE)
 	var ech := _echelle_pop()
 	_icone("hud_arme_" + arme_affichee, x, 21.0, 30.0, alpha, ech)
+	if arme_mode == "boss":
+		# Arène de boss : une seule icône + nombre d'utilisations restantes (pas de nom, pas de jauge)
+		var n := int(round(arme_valeur))
+		_texte(Vector2(x + 40.0, 44.0), "×%d" % n, 24, col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
+		return
 	var nom: String = NOMS_ARMES.get(arme_affichee, arme_affichee.to_upper())
 	_texte(Vector2(x + 42.0, 30.0), nom, 14, Color(0.91, 0.96, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
-	if arme_mode == "boss":
-		var sec := int(ceil(maxf(0.0, arme_valeur)))
-		var c2 := col
-		if arme_valeur <= 10.0:
-			c2 = Color(1.0, 0.35, 0.43)
-			if fmod(_t, 0.5) < 0.25:
-				c2.a = 0.55
-		_texte(Vector2(x, 31.0), "%d:%02d" % [sec / 60, sec % 60], 22, c2, HORIZONTAL_ALIGNMENT_RIGHT, 338.0, alpha)
-		_jauge(x + 42.0, 37.0, 286.0, 8.0, arme_valeur / 60.0, col)
-	else:
-		var n := int(round(arme_valeur))
-		var lib := "%d utilisation%s restante%s" % [n, "" if n <= 1 else "s", "" if n <= 1 else "s"]
-		_texte(Vector2(x + 42.0, 46.0), lib, 10, Color(0.66, 0.72, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
-		var total := int(round(arme_max))
-		for k in total:
-			_losange(x + 338.0 - float(k) * 22.0, 38.0, 8.0, COLS_ARMES.get(arme_affichee, Color.WHITE), k < n, alpha)
+	var n2 := int(round(arme_valeur))
+	var lib := "%d utilisation%s restante%s" % [n2, "" if n2 <= 1 else "s", "" if n2 <= 1 else "s"]
+	_texte(Vector2(x + 42.0, 46.0), lib, 10, Color(0.66, 0.72, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
+	var total := int(round(arme_max))
+	for k in total:
+		_losange(x + 338.0 - float(k) * 22.0, 38.0, 8.0, COLS_ARMES.get(arme_affichee, Color.WHITE), k < n2, alpha)
 
 
 # ---------------------------------------------------------------------------
@@ -309,22 +304,15 @@ func _dessiner_portrait() -> void:
 		_icone("hud_flash", 121.0, 13.0, 18.0)
 		_texte(Vector2(144.0, 21.0), "FLASH", 8, Color(1.0, 0.80, 0.42))
 		_jauge(144.0, 24.0, 102.0, 9.0, flash, col_flash)
-		# rangée 2 : ARME sélectionnée (nom + chrono / ×N + jauge)
+		# rangée 2 : arme (en arène : icône + ×N seulement ; en stage : nom + jauge)
 		_icone("hud_arme_" + arme_affichee, 121.0, 34.0, 18.0, 1.0, _echelle_pop())
-		var lib := ""
-		var frac := 0.0
-		var col_j := col
 		if arme_mode == "boss":
-			var sec := int(ceil(maxf(0.0, arme_valeur)))
-			lib = "%s %d:%02d" % [NOMS_ARMES.get(arme_affichee, ""), sec / 60, sec % 60]
-			frac = arme_valeur / 60.0
-			if arme_valeur <= 10.0:
-				col_j = Color(1.0, 0.35, 0.43)
+			_texte(Vector2(144.0, 43.0), "×%d" % int(round(arme_valeur)), 12, col)
 		else:
-			lib = "%s ×%d" % [NOMS_ARMES.get(arme_affichee, ""), int(round(arme_valeur))]
-			frac = arme_valeur / arme_max
-		_texte(Vector2(144.0, 42.0), lib, 8, col)
-		_jauge(144.0, 45.0, 102.0, 9.0, frac, col_j)
+			var lib := "%s ×%d" % [NOMS_ARMES.get(arme_affichee, ""), int(round(arme_valeur))]
+			var frac := arme_valeur / arme_max
+			_texte(Vector2(144.0, 42.0), lib, 8, col)
+			_jauge(144.0, 45.0, 102.0, 9.0, frac, col)
 	# --- compteur de clés ---
 	_icone("hud_cle", 272.0, 22.0, 28.0)
 	_texte(Vector2(306.0, 45.0), "%d / %d" % [coeurs, coeurs_max], 21, Color(0.91, 0.96, 1.0))

@@ -1491,21 +1491,6 @@ func _autotest_j8() -> void:
 	boss.invulnerable = 0.0
 	await get_tree().create_timer(0.75).timeout
 
-	# 3e) Arène : pickup d'arme périodique toutes les 2 min
-	for c in stage._coeurs_bonus.duplicate():
-		if is_instance_valid(c) and c.type == "arme":
-			stage._coeurs_bonus.erase(c)
-			c.queue_free()
-	await get_tree().process_frame
-	stage._t_arme_arene = Stage.COEUR_ARME_INTERVALLE - 0.12
-	await get_tree().create_timer(0.28).timeout
-	var arme_arene_ok: bool = stage._nb_coeurs_bonus("arme") == 1
-	for c in stage._coeurs_bonus.duplicate():
-		if is_instance_valid(c) and c.type == "arme":
-			stage._coeurs_bonus.erase(c)
-			c.queue_free()
-	print("AUTOTEST J8 arene : pickup d'arme periodique apres 2 min (120 s) : %s" % _etat_ok(arme_arene_ok)); ok = ok and arme_arene_ok
-	await get_tree().process_frame
 	# 4) Cœur de soin : apparition aléatoire + ramassage = +1 vie
 	stage.vies = 2
 	stage._t_coeur_soin = Stage.COEUR_SOIN_INTERVALLE - 0.15
@@ -1603,8 +1588,8 @@ func _autotest_j8() -> void:
 		_teleporter_bobo(bobo, coeur_b.cellule)
 		await get_tree().process_frame
 		await get_tree().process_frame
-	r = coeur_b_ok and stage._arme_equipee == "pistolet" and float(stage._armes_boss.get("pistolet", 0.0)) > 55.0
-	print("AUTOTEST J8 arme boss : pickup d'arme -> Pistolet 1 min (chrono) : %s (pistolet=%.1f s)" % [_etat_ok(r), float(stage._armes_boss.get("pistolet", 0.0))]); ok = ok and r
+	r = coeur_b_ok and stage._arme_equipee == "pistolet" and stage._arme_kind == "pistolet" and stage._arme_charges == 2 and stage._hud.arme_mode == "boss" and not is_instance_valid(stage._hud.get_node_or_null("ChronoArme"))
+	print("AUTOTEST J8 arme boss : pickup -> Pistolet x2 utilisations, HUD compact sans chrono : %s (charges=%d)" % [_etat_ok(r), stage._arme_charges]); ok = ok and r
 
 	# 6b) Mobile : l'arme spéciale s'active automatiquement quand Bobo vise le boss à portée
 	# 6b) Arme spéciale automatique (PC et mobile) quand Bobo vise le boss à portée
@@ -1629,7 +1614,7 @@ func _autotest_j8() -> void:
 	stage._auto_arme()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	r = boss.pv == pv_avant_auto - 1 and stage._recharges["pistolet"] < 0.1
+	r = boss.pv == pv_avant_auto - 1 and stage._recharges["pistolet"] < 0.1 and stage._arme_charges == 1
 	print("AUTOTEST J8 PC : arme automatique quand Bobo vise le boss (sans touche) : %s" % _etat_ok(r)); ok = ok and r
 	boss.invulnerable = 0.0
 	boss.etourdi = 0.0
@@ -1641,15 +1626,11 @@ func _autotest_j8() -> void:
 	boss.cellule = Vector2i(6, 4)
 	boss.position = Boss.centre_px(Vector2i(6, 4))
 
-	# 7) Plusieurs armes possédées : X/Tab/clic fait défiler uniquement les armes
+	# 7) Une seule arme à la fois : ramasser une autre remplace l'arme en cours (comme en stage)
 	stage._obtenir_arme("givre", bobo.position)
-	stage._changer_arme()
-	var sel1: String = stage._arme_equipee
-	stage._changer_arme()
-	var sel2: String = stage._arme_equipee
-	r = sel1 == "pistolet" and sel2 == "givre"
-	print("AUTOTEST J8 arme : selection parmi 2 armes possedees (X/Tab/clic) : %s" % _etat_ok(r)); ok = ok and r
-	stage._arme_equipee = "pistolet"
+	r = stage._arme_kind == "givre" and stage._arme_equipee == "givre" and stage._arme_charges == 1
+	print("AUTOTEST J8 arme : une autre arme remplace l'arme en cours (Givre x1) : %s" % _etat_ok(r)); ok = ok and r
+	stage._obtenir_arme("pistolet", bobo.position)
 
 	# 8) Pistolet sur le boss : -1 PV à distance (sans consommer la recharge du Flash)
 	boss.invulnerable = 0.0
@@ -1664,11 +1645,11 @@ func _autotest_j8() -> void:
 	var pv_avant_tir: float = boss.pv
 	stage._declencher_arme()
 	await get_tree().process_frame
-	r = boss.pv == pv_avant_tir - 1 and stage.flash_dispo >= 0.99 and stage._recharges["pistolet"] < 0.1
-	print("AUTOTEST J8 Pistolet : tir droit sur le boss = -1 PV (Flash intact) : %s (pv=%.1f)" % [_etat_ok(r), boss.pv]); ok = ok and r
+	r = boss.pv == pv_avant_tir - 1 and stage.flash_dispo >= 0.99 and stage._recharges["pistolet"] < 0.1 and stage._arme_charges == 1
+	print("AUTOTEST J8 Pistolet : tir droit sur le boss = -1 PV (Flash intact, reste 1 charge) : %s (pv=%.1f)" % [_etat_ok(r), boss.pv]); ok = ok and r
 
-	# 9) Givre : gèle le boss 2,5 s + fragile (coup suivant ×2)
-	stage._arme_equipee = "givre"
+	# 9) Givre : 1 utilisation -> gèle le boss 2,5 s + fragile (coup suivant ×2), arme perdue, suivante après 5 s
+	stage._obtenir_arme("givre", bobo.position)
 	stage._recharges["givre"] = 1.0
 	boss.invulnerable = 0.0
 	boss.etourdi = 0.0
@@ -1679,8 +1660,13 @@ func _autotest_j8() -> void:
 	bobo._direction = "up"
 	stage._declencher_arme()
 	await get_tree().process_frame
-	r = boss.gele > 2.0 and boss.fragile
-	print("AUTOTEST J8 Givre : boss gele 2,5 s + fragile : %s (gele=%.1f)" % [_etat_ok(r), boss.gele]); ok = ok and r
+	r = boss.gele > 2.0 and boss.fragile and stage._arme_kind == "" and stage._arme_charges == 0 and stage._attente_arme_suivante > 4.0
+	print("AUTOTEST J8 Givre : boss gele 2,5 s + fragile, arme epuisee, suivante dans 5 s : %s (gele=%.1f)" % [_etat_ok(r), boss.gele]); ok = ok and r
+	# pickup suivant après usage complet + 5 s
+	stage._attente_arme_suivante = 0.10
+	await get_tree().create_timer(0.25).timeout
+	var arme_suivante_ok: bool = stage._nb_coeurs_bonus("arme") >= 1
+	print("AUTOTEST J8 arme boss : pickup suivant apres usage complet + 5 s : %s" % _etat_ok(arme_suivante_ok)); ok = ok and arme_suivante_ok
 	# coup suivant ×2 (Flash) : le fragile double les dégâts
 	boss.invulnerable = 0.0
 	stage.flash_dispo = 1.0

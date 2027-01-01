@@ -271,4 +271,12 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Fond ambiant** : `Stage.FondArene` dans un `CanvasLayer` layer -1 (halos + motifs par monde) pour remplir les côtés sans tuiles supplémentaires ; J8 29 OK, 2 237 tests OK.
 - **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 29 OK, J7 26 OK, 2 237 tests OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 860 656 octets** (120,03 Mo) SHA-256 `5c1cdcdd235f1779d8ef9c99590d430aebaa093996842b23fb97cc34a4a19225` ; `BOBO.apk` **74 174 130 octets** (70,35 Mo) SHA-256 `9319b73d765a3037e0e725ffcb3d8f5470abd861e18ef7cbea09ef188b33dcb5`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 395 720 octets** (120,54 Mo) SHA-256 `6d31ffd2d957a2baf0728716503abd751be8480608befec601f9b1ea386c0c7f` ; `BOBO.apk` **74 710 913 octets** (70,35 Mo) SHA-256 `b911ad623f6b34cb15b12e8844e53a4d02a6c255a691092f4aa62cd456df346c`. Aucun push.
+
+
+## 17. Arène de boss : armes sans chrono, comme les stages (Session 42 - LOCAL, NON POUSSÉ)
+
+- **Règles validées** : Pistolet ×2 / Givre ×1 / Marteau ×1 comme en stage ; une seule arme à la fois ; la suivante (aléatoire dans le monde) apparaît 5 s après usage complet ; drops du boss conservés (aléatoires dans le monde) ; HUD arène = icône + ×N (sans nom, sans jauge, sans chrono) ; pickup périodique 2 min de l'arène supprimé.
+- **Code** : `Stage.gd` (armes unifiées, `_attente_arme_suivante`, `_expirer_coeur_bonus`, `_drop_arme_boss`), `Hud.gd` (mode boss compact).
+- **Tests** : 2 237 unitaires OK ; J7 26 OK ; J8 29 OK (headless + exe) ; captures `boss_arme.png`, `boss_portrait.png`.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **126 395 720 octets** (120,54 Mo) SHA-256 `6d31ffd2d957a2baf0728716503abd751be8480608befec601f9b1ea386c0c7f` ; `BOBO.apk` **74 710 913 octets** (71,25 Mo) SHA-256 `b911ad623f6b34cb15b12e8844e53a4d02a6c255a691092f4aa62cd456df346c`. Aucun push.

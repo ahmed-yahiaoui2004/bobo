@@ -233,7 +233,8 @@ var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
 var _t_coeur_arme := 0.0
 var _coeur_arme_fait := false
 var _prochaine_arme_temps := 0.0   # stage normal : prochain pickup périodique (120 s, 240 s...)
-var _t_arme_arene := 0.0           # arène : chrono du pickup d'arme périodique (120 s)
+var _t_arme_arene := 0.0           # (inutilisé en arène : remplacé par la boucle après usage)
+var _attente_arme_suivante := 0.0  # arène : délai (5 s) avant le prochain pickup après usage complet d'une arme
 var _t_coeur_soin := 0.0
 
 
@@ -343,6 +344,7 @@ func construire(p_config: Dictionary) -> void:
 	_coeur_arme_fait = false
 	_prochaine_arme_temps = 0.0
 	_t_arme_arene = 0.0
+	_attente_arme_suivante = 0.0
 	_t_coeur_soin = 0.0
 	if _vignette != null:
 		_vignette.definir(0.0)
@@ -1177,14 +1179,9 @@ func _rafraichir_hud() -> void:
 	var max_aff := 1.0
 	if possede and _arme_equipee != "":
 		kind_aff = _arme_equipee
-		if _mode_arene:
-			mode_aff = "boss"
-			val_aff = float(_armes_boss.get(_arme_equipee, 0.0))
-			max_aff = ARME_DUREE_BOSS
-		else:
-			mode_aff = "stage"
-			val_aff = float(_arme_charges)
-			max_aff = float(_arme_charges_max)
+		mode_aff = "boss" if _mode_arene else "stage"
+		val_aff = float(_arme_charges)
+		max_aff = float(_arme_charges_max)
 	_hud.maj_arme(kind_aff, mode_aff, val_aff, max_aff, possede)
 	if _mode_arene:
 		_hud.maj_boss(true, _boss_pv, _boss_pv_max, _boss_couleur)
@@ -1395,6 +1392,7 @@ func _demarrer_arene() -> void:
 	_arme_kind = ""
 	_arme_charges = 0
 	_armes_boss = {}
+	_attente_arme_suivante = 0.0
 	for k in _recharges.keys():
 		_recharges[k] = 1.0
 	flash_dispo = 1.0
@@ -1441,12 +1439,8 @@ func _invoquer_ombres() -> void:
 
 ## Le boss lâche un cœur d'arme à chaque PV perdu (arme du monde : 1 / 2 / 3 selon le monde).
 func _drop_arme_boss() -> void:
-	var liste: Array = ARMES_MONDE.get(_theme, ["pistolet"])
-	if liste.is_empty():
-		return
-	var kind := str(liste[_boss_drop_index % liste.size()])
-	_boss_drop_index += 1
-	_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
+	# le boss lâche une arme au hasard parmi celles de son monde
+	_spawn_arme_aleatoire(COEUR_ARME_DUREE)
 
 
 func _frapper_boss(points: float, source: String) -> void:
@@ -1504,6 +1498,7 @@ func _sur_boss_vaincu() -> void:
 		_boss.queue_free()
 	_boss = null
 	_boss_pv = 0
+	_attente_arme_suivante = 0.0
 	# le portail s'ouvre → Bobo sort → MISSION ACCOMPLIE (flux normal)
 	if _portail != null:
 		_portail.ouvrir()
@@ -1521,19 +1516,11 @@ func _mettre_a_jour_bonus(delta: float) -> void:
 			_coeurs_bonus.erase(c)
 			_expirer_coeur_bonus(c)
 	if _mode_arene:
-		# armes obtenues au boss : 1 minute puis disparition (retour au Flash si c'était l'arme active)
-		for k in _armes_boss.keys():
-			_armes_boss[k] = float(_armes_boss[k]) - delta
-			if float(_armes_boss[k]) <= 0.0:
-				_armes_boss.erase(k)
-				if _arme_equipee == k:
-					_fin_arme(k)
-		# pickup d'arme périodique : toutes les 2 min s'il n'y en a pas déjà un au sol (durée 1 min)
-		_t_arme_arene += delta
-		if _t_arme_arene >= COEUR_ARME_INTERVALLE:
-			_t_arme_arene = 0.0
-			if _nb_coeurs_bonus("arme") == 0:
-				_spawn_arme_aleatoire(ARME_DUREE_BOSS)
+		# arme suivante : 5 s après avoir épuisé toutes les utilisations de l'arme en cours (comme un stage)
+		if _attente_arme_suivante > 0.0:
+			_attente_arme_suivante = maxf(0.0, _attente_arme_suivante - delta)
+			if _attente_arme_suivante <= 0.0 and _boss != null:
+				_spawn_arme_aleatoire(COEUR_ARME_DUREE)
 		# cœurs de soin : 1 toutes les 10 s si Bobo a moins de 3 vies, max 2 au sol
 		if vies < vies_max:
 			_t_coeur_soin += delta
@@ -1625,6 +1612,9 @@ func _spawn_coeur_arme(kind: String, duree: float) -> CoeurBonus:
 func _expirer_coeur_bonus(c: CoeurBonus) -> void:
 	if not is_instance_valid(c):
 		return
+	if _mode_arene and c.type == "arme" and etat == "jeu" and _boss != null \
+			and not _arme_possedee() and _attente_arme_suivante <= 0.0:
+		_attente_arme_suivante = 5.0
 	if _effets_jeu != null:
 		_effets_jeu.coeur_expire(c.position)
 	c.queue_free()
@@ -1646,34 +1636,27 @@ func _vie_gagnee() -> void:
 #  ARMES (planches 19 & 20) : Flash de base + Pistolet / Givre / Marteau
 # ===========================================================================
 func _arme_possedee() -> bool:
-	if _mode_arene:
-		return not _armes_boss.is_empty()
 	return _arme_kind != "" and _arme_charges > 0
 
 
 func _obtenir_arme(kind: String, pos: Vector2) -> void:
-	if _mode_arene:
-		_armes_boss[kind] = ARME_DUREE_BOSS
-	else:
-		_arme_kind = kind
-		_arme_charges_max = int(ARMES_CHARGES.get(kind, 1))
-		_arme_charges = _arme_charges_max
+	_arme_kind = kind
+	_arme_charges_max = int(ARMES_CHARGES.get(kind, 1))
+	_arme_charges = _arme_charges_max
 	_arme_equipee = kind
 	_recharges[kind] = 1.0
+	_attente_arme_suivante = 0.0
 	if _effets_jeu != null:
 		_effets_jeu.arme_obtenue(pos, couleur_arme(kind))
 
 
 func _fin_arme(kind: String) -> void:
-	if _mode_arene:
-		_armes_boss.erase(kind)
-	else:
-		_arme_kind = ""
-		_arme_charges = 0
+	_arme_kind = ""
+	_arme_charges = 0
 	_arme_equipee = ""
-	if _arme_possedee():
-		# une autre arme est encore possédée (arène) : on la sélectionne
-		_selectionner_arme_disponible()
+	# Arène : une fois l'arme entièrement utilisée, la suivante apparaît 5 s après
+	if _mode_arene and etat == "jeu" and _boss != null:
+		_attente_arme_suivante = 5.0
 	Audio.jouer("arme_fin")
 	if _effets_jeu != null and _bobo != null:
 		_effets_jeu.arme_fin(_bobo.position, couleur_arme(kind))
@@ -1683,18 +1666,10 @@ func _fin_arme(kind: String) -> void:
 func _changer_arme() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
-	var options: Array[String] = []
-	if _mode_arene:
-		for k in _armes_boss.keys():
-			if float(_armes_boss[k]) > 0.0:
-				options.append(str(k))
-	elif _arme_kind != "" and _arme_charges > 0:
-		options.append(_arme_kind)
-	if options.is_empty():
+	if _arme_kind != "" and _arme_charges > 0:
+		_arme_equipee = _arme_kind
+	else:
 		_arme_equipee = ""
-		return
-	var i := options.find(_arme_equipee)
-	_arme_equipee = options[(i + 1) % options.size()]
 	Audio.jouer("clic", -12.0)
 
 
@@ -1711,10 +1686,9 @@ func _utiliser_arme() -> void:
 			_arme_givre(dir)
 		"marteau":
 			_arme_marteau()
-	if not _mode_arene:
-		_arme_charges -= 1
-		if _arme_charges <= 0:
-			_fin_arme(kind)
+	_arme_charges -= 1
+	if _arme_charges <= 0:
+		_fin_arme(kind)
 
 
 func _dir_cardinale(v: Vector2) -> Vector2i:
