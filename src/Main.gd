@@ -4,6 +4,7 @@ extends Node2D
 ## Variables d'environnement (débogage / captures / autotests) :
 ##   BOBO_CAPTURE=chemin.png         capture l'écran puis quitte
 ##   BOBO_STAGE=1..15 (+ BOBO_SEED)  lance directement un stage officiel
+##   BOBO_ARENE=1                    lance directement l'arène de boss (stage x-5, 1-5 par défaut ; avec BOBO_STAGE pour choisir le monde)
 ##   BOBO_ECRAN=titre|selection|intro|jeu|pause|reglages|reussi|echoue|credits|fin
 ##   BOBO_TACTILE=1                  force les contrôles tactiles
 ##   BOBO_FENETRE=720x1280           taille de fenêtre au démarrage (ex. « 720x1280 » pour tester le portrait)
@@ -67,13 +68,18 @@ func _ready() -> void:
 	var graine := 0
 	if OS.get_environment("BOBO_SEED") != "":
 		graine = int(OS.get_environment("BOBO_SEED"))
+	var arene_env := OS.get_environment("BOBO_ARENE") != ""
 	if stage_env != "":
 		_demarrer_stage(clampi(int(stage_env) - 1, 0, Worlds.nombre_stages() - 1), graine)
+	elif arene_env:
+		_demarrer_stage(4, graine)  # 1-5 : boss de fin du monde 1 (ou BOBO_STAGE pour un autre monde)
 	elif ecran_env != "":
 		_debug_ecran(ecran_env)
 	else:
 		aller_titre()
 	_capture_auto()
+	if _stage != null and arene_env and OS.get_environment("BOBO_CAPTURE") == "":
+		_sauter_arene_boss()
 
 
 func _autotest_demande() -> bool:
@@ -395,6 +401,15 @@ func _debug_ecran(nom: String) -> void:
 			Save.donnees["stages_termines"] = ["1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2",
 				"2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5"]
 			afficher_credits(true)
+
+
+## Lancement direct dans l'arène de boss (BOBO_ARENE=1) : saute la phase 1 du stage x-5.
+func _sauter_arene_boss() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _stage != null and is_instance_valid(_stage):
+		_stage._demarrer_arene()
+		print("Arene de boss : lancement direct (stage %s)" % str(Worlds.get_stage(_index_courant).get("id", "?")))
 
 
 func _capture_auto() -> void:
