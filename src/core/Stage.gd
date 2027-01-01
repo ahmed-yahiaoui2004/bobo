@@ -30,6 +30,41 @@ const CLASSES_ENNEMIS := {
 	"gardien": preload("res://src/actors/Gardien.gd"),
 }
 
+# --- Arènes de boss (fin de monde, stage x-5) : salle 15×11, caméra dézoomée (planche 18) ---
+const ZOOM_ARENE := 0.75
+const ARENE_L := 15
+const ARENE_H := 11
+const BOSS_ARENES := {
+	"foret": {"nom": "Gardien Sylvestre", "pv": 3, "vitesse": 1.7, "invocations": ["patrouilleur", "patrouilleur"]},
+	"desert": {"nom": "Gardien du Crépuscule", "pv": 4, "vitesse": 2.0, "invocations": ["chasseur", "chasseur"]},
+	"volcan": {"nom": "Colosse de Lave", "pv": 5, "vitesse": 1.9, "invocations": ["patrouilleur", "gardien"]},
+}
+const ARENE_PILIERS := {
+	"foret": [Vector2i(2, 2), Vector2i(12, 2), Vector2i(2, 8), Vector2i(12, 8)],
+	"desert": [Vector2i(3, 4), Vector2i(11, 4), Vector2i(3, 6), Vector2i(11, 6)],
+	"volcan": [Vector2i(2, 3), Vector2i(12, 3), Vector2i(2, 7), Vector2i(12, 7), Vector2i(5, 5), Vector2i(9, 5)],
+}
+const THEME_COULEURS_HUD := {
+	"foret": Color(0.55, 0.93, 0.69), "desert": Color(1.0, 0.61, 0.81), "volcan": Color(1.0, 0.65, 0.38),
+}
+# --- Armes (planches 19/20) : déblocage par monde, utilisations en stage, 1 min dans l'arène de boss ---
+const ARMES_MONDE := {
+	"foret": ["pistolet"], "desert": ["pistolet", "givre"], "volcan": ["pistolet", "givre", "marteau"],
+}
+const ARMES_CHARGES := {"pistolet": 2, "givre": 1, "marteau": 1}
+const ARMES_RECHARGE := {"pistolet": 2.5, "givre": 5.0, "marteau": 4.5}
+const ARMES_COULEURS := {"pistolet": Color(1.0, 0.84, 0.43), "givre": Color(0.55, 0.86, 1.0), "marteau": Color(1.0, 0.59, 0.27)}
+const ARME_DUREE_BOSS := 60.0
+const PISTOLET_PORTEE := 7
+const GIVRE_PORTEE := 3
+const MARTEAU_RAYON := 2.1
+const COEUR_SOIN_INTERVALLE := 10.0
+const COEUR_SOIN_DUREE := 12.0
+const COEUR_ARME_DELAI := 15.0
+const COEUR_ARME_DUREE := 20.0
+const MAX_SOINS_SOL := 2
+const MAX_OMBRES_ARENE := 4
+
 var config: Dictionary = {}
 var grille: Grid
 var depart := Vector2i(1, 1)
@@ -103,6 +138,26 @@ var _tactile: TouchControls
 var _couche_ui: CanvasLayer
 var _vignette_ecran: VignetteEcran
 var _poussiere: Poussiere
+# --- arène de boss / armes / cœurs bonus (sessions boss & armes) ---
+var _mode_arene := false
+var _boss: Boss
+var _boss_pv := 0
+var _boss_pv_max := 0
+var _boss_nom := ""
+var _boss_couleur := Color.WHITE
+var _boss_invocations: Array = []
+var _boss_drop_index := 0
+var _effets_jeu: EffetsJeu
+var _coeurs_bonus: Array[CoeurBonus] = []
+var _arme_equipee := ""       # "" = Flash ; sinon pistolet / givre / marteau
+var _arme_kind := ""          # arme obtenue dans un stage normal (1 seule par stage)
+var _arme_charges := 0
+var _arme_charges_max := 1
+var _armes_boss := {}         # kind -> secondes restantes (arène de boss, 1 min)
+var _recharges := {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
+var _t_coeur_arme := 0.0
+var _coeur_arme_fait := false
+var _t_coeur_soin := 0.0
 
 
 func _ready() -> void:
@@ -182,6 +237,25 @@ func construire(p_config: Dictionary) -> void:
 	_renforts_index = 0
 	_compteur_ennemis = 0
 	_cases_bloquees = {}
+	_mode_arene = false
+	_boss = null
+	_boss_pv = 0
+	_boss_pv_max = 0
+	_boss_nom = ""
+	_boss_couleur = Color.WHITE
+	_boss_invocations = []
+	_boss_drop_index = 0
+	_effets_jeu = null
+	_coeurs_bonus.clear()
+	_arme_equipee = ""
+	_arme_kind = ""
+	_arme_charges = 0
+	_arme_charges_max = 1
+	_armes_boss = {}
+	_recharges = {"pistolet": 1.0, "givre": 1.0, "marteau": 1.0}
+	_t_coeur_arme = 0.0
+	_coeur_arme_fait = false
+	_t_coeur_soin = 0.0
 	if _vignette != null:
 		_vignette.definir(0.0)
 
@@ -237,7 +311,11 @@ func _nettoyer() -> void:
 	_portes.clear()
 	_leviers.clear()
 	_cases_bloquees = {}
-	for n in [_tactile, _camera, _bobo, _portail, _onde, _fleche, _poussiere, _lumiere_bobo, _modulate, _occulteurs]:
+	for c in _coeurs_bonus:
+		if is_instance_valid(c):
+			c.queue_free()
+	_coeurs_bonus.clear()
+	for n in [_tactile, _camera, _bobo, _portail, _onde, _fleche, _poussiere, _lumiere_bobo, _modulate, _occulteurs, _boss, _effets_jeu]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_tactile = null
@@ -250,6 +328,8 @@ func _nettoyer() -> void:
 	_lumiere_bobo = null
 	_modulate = null
 	_occulteurs = null
+	_boss = null
+	_effets_jeu = null
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +434,7 @@ func _construire_tactile() -> void:
 	_couche_ui.add_child(_tactile)
 	_tactile.visible = Game.tactile_visible()
 	_tactile.flash_presse.connect(_declencher_flash)
+	_tactile.arme_presse.connect(_changer_arme)
 	_tactile.pause_presse.connect(func(): pause_demandee.emit())
 
 
@@ -387,6 +468,9 @@ func _construire_fx() -> void:
 	_poussiere = Poussiere.new()
 	_poussiere.name = "Poussiere"
 	add_child(_poussiere)
+	_effets_jeu = EffetsJeu.new()
+	_effets_jeu.name = "EffetsJeu"
+	add_child(_effets_jeu)
 
 
 # ---------------------------------------------------------------------------
@@ -580,6 +664,7 @@ func _process(delta: float) -> void:
 		_verifier_collecte()
 		_verifier_leviers()
 		_verifier_portail()
+		_mettre_a_jour_bonus(delta)
 
 	_mettre_a_jour_detecteur(delta)
 	_mettre_a_jour_lanterne(delta)
@@ -599,6 +684,10 @@ func _temps_joue(delta: float) -> void:
 		_bobo.modulate.a = 0.45 if fmod(invulnerable, 0.18) < 0.09 else 1.0
 	else:
 		_bobo.modulate.a = 1.0
+	# recharges des armes (chacune a sa propre recharge)
+	for k in _recharges.keys():
+		if float(_recharges[k]) < 1.0:
+			_recharges[k] = minf(1.0, float(_recharges[k]) + delta / float(ARMES_RECHARGE[k]))
 
 
 func _entrees(_delta: float) -> void:
@@ -609,6 +698,8 @@ func _entrees(_delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("flash"):
 		_declencher_flash()
+	if Input.is_action_just_pressed("arme_suivante"):
+		_changer_arme()
 
 	var dir := Vector2i.ZERO
 	if Input.is_action_pressed("move_right"):
@@ -632,11 +723,30 @@ func _verifier_collecte() -> void:
 		if is_instance_valid(coeur) and not coeur.collecte_fait and coeur.cellule == _bobo.cellule:
 			coeur.ramasser()
 			break
+	# cœurs bonus : soin (+1 vie) ou cœur d'arme
+	for cb in _coeurs_bonus.duplicate():
+		if is_instance_valid(cb) and not cb.ramasse and cb.cellule == _bobo.cellule:
+			_coeurs_bonus.erase(cb)
+			cb.ramasse = true
+			if _effets_jeu != null:
+				if cb.type == "soin":
+					_effets_jeu.soin_ramasse(cb.position)
+				else:
+					_effets_jeu.halo(cb.position, cb.couleur, 30.0, 0.25, 0.5)
+			if cb.type == "soin":
+				_soigner(1)
+			else:
+				Audio.jouer("arme_obtenue")
+				_obtenir_arme(cb.kind, cb.position)
+			cb.queue_free()
 
 
 func _verifier_portail() -> void:
 	if _portail != null and _portail.ouvert and _bobo.cellule == sortie:
-		_reussir()
+		if _doit_arene() and not _mode_arene:
+			_demarrer_arene()
+		else:
+			_reussir()
 
 
 # ---------------------------------------------------------------------------
@@ -710,6 +820,9 @@ func _echouer() -> void:
 func _declencher_flash() -> void:
 	if etat != "jeu" or _bobo == null or _bobo.bloque:
 		return
+	if _arme_equipee != "":
+		_utiliser_arme()
+		return
 	if flash_dispo < 1.0:
 		return
 	flash_dispo = 0.0
@@ -723,17 +836,26 @@ func _declencher_flash() -> void:
 	# Étourdit et repousse les ennemis dans le rayon (groupe « ennemis »)
 	var rayon_px := FLASH_RAYON_CASES * TAILLE_CASE
 	var touches := 0
-	for e in get_tree().get_nodes_in_group("ennemis"):
+	for e in get_tree().get_nodes_in_group("ennemis").duplicate():
 		if not is_instance_valid(e):
 			continue
 		var d: Vector2 = (e as Node2D).position - _bobo.position
-		if d.length() <= rayon_px and e.has_method("etourdir"):
+		if d.length() <= rayon_px:
 			var dir_rep := Vector2i.ZERO
 			if absf(d.x) > absf(d.y):
 				dir_rep = Vector2i(1 if d.x > 0.0 else -1, 0)
 			else:
 				dir_rep = Vector2i(0, 1 if d.y > 0.0 else -1)
-			e.etourdir(FLASH_ETOURDISSEMENT, dir_rep)
+			if _mode_arene:
+				# dans l'arène, un Flash élimine les ombres invoquées (1 PV)
+				_eliminer_ennemi(e as Sentinel)
+			elif e.has_method("etourdir"):
+				e.etourdir(FLASH_ETOURDISSEMENT, dir_rep)
+			touches += 1
+	# Boss (arène) : touché par le Flash s'il est dans le rayon
+	if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort:
+		if _boss.position.distance_to(_bobo.position) <= rayon_px:
+			_frapper_boss(1, "flash")
 			touches += 1
 	if touches > 0:
 		Audio.jouer("ennemi_etourdi", -2.0)
@@ -833,7 +955,7 @@ func _mettre_a_jour_camera(delta: float) -> void:
 func _borner_camera() -> void:
 	if _camera == null or grille == null:
 		return
-	var vue: Vector2 = get_viewport_rect().size
+	var vue: Vector2 = get_viewport_rect().size / maxf(0.1, _camera.zoom.x)
 	var carte := Vector2(grille.largeur * TAILLE_CASE, grille.hauteur * TAILLE_CASE)
 	var p := _camera.position
 	if carte.x <= vue.x:
@@ -850,7 +972,51 @@ func _borner_camera() -> void:
 func _rafraichir_hud() -> void:
 	if _hud == null:
 		return
-	_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
+	if _mode_arene:
+		_hud.maj(vies, VIES_MAX, 0, 0, flash_dispo, temps, etat)
+	else:
+		_hud.maj(vies, VIES_MAX, coeurs_total - coeurs_restants, coeurs_total, flash_dispo, temps, etat)
+	# arme : affichée si équipée, sinon l'arme possédée en veille (chip discret, cliquable)
+	var possede := _arme_possedee()
+	var kind_aff := ""
+	var mode_aff := "stage"
+	var val_aff := 0.0
+	var max_aff := 1.0
+	var actif_aff := false
+	if _arme_equipee != "":
+		kind_aff = _arme_equipee
+		actif_aff = true
+		if _mode_arene:
+			mode_aff = "boss"
+			val_aff = float(_armes_boss.get(_arme_equipee, 0.0))
+			max_aff = ARME_DUREE_BOSS
+		else:
+			mode_aff = "stage"
+			val_aff = float(_arme_charges)
+			max_aff = float(_arme_charges_max)
+	elif possede:
+		actif_aff = false
+		if _mode_arene:
+			mode_aff = "boss"
+			var first := ""
+			for k in _armes_boss.keys():
+				first = str(k)
+				break
+			kind_aff = first
+			val_aff = float(_armes_boss.get(first, 0.0))
+			max_aff = ARME_DUREE_BOSS
+		else:
+			mode_aff = "stage"
+			kind_aff = _arme_kind
+			val_aff = float(_arme_charges)
+			max_aff = float(_arme_charges_max)
+	_hud.maj_arme(kind_aff, mode_aff, val_aff, max_aff, actif_aff, possede)
+	if _mode_arene:
+		_hud.maj_boss(true, _boss_pv, _boss_pv_max, _boss_couleur)
+	else:
+		_hud.maj_boss(false, 0, 0, Color.WHITE)
+	if _tactile != null:
+		_tactile.zone_arme = _hud.zone_arme()
 
 
 # ---------------------------------------------------------------------------
@@ -872,8 +1038,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_demandee.emit()
 		get_viewport().set_input_as_handled()
 		return
+	# Clic sur l'icône d'arme du HUD → changer d'arme (testé avant le tap-to-move)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and etat == "jeu" and _hud != null and _hud.zone_arme().size.x > 0.0 and _hud.zone_arme().has_point(event.position):
+		_changer_arme()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion and etat == "jeu":
-		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if _dans_bouton_pause(event.position) else Input.CURSOR_ARROW)
+		var pointeur: bool = _dans_bouton_pause(event.position) or (_hud != null and _hud.zone_arme().size.x > 0.0 and _hud.zone_arme().has_point(event.position))
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if pointeur else Input.CURSOR_ARROW)
 	# (La touche Entrée sur l'écran « Mission accomplie / Éclipse totale » est traitée par EcranResultat :
 	#  l'ancien raccourci qui régénérait le labyrinthe ici est supprimé — il volait la touche Entrée à l'écran de résultat.)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -889,3 +1062,492 @@ func _unhandled_input(event: InputEvent) -> void:
 			var chemin: Array[Vector2i] = Pathfinder.astar(grille, _bobo.cellule, c, _cases_bloquees)
 			if not chemin.is_empty():
 				_bobo.suivre_chemin(chemin)
+
+
+
+# ===========================================================================
+#  ARÈNE DE BOSS (fin de monde x-5) — planches 17 & 18
+# ===========================================================================
+func _doit_arene() -> bool:
+	return bool(config.get("boss", false))
+
+
+func _armes_autorisees() -> bool:
+	return bool(config.get("armes", true))
+
+
+func couleur_arme(kind: String) -> Color:
+	return ARMES_COULEURS.get(kind, Color.WHITE)
+
+
+## Libère le contenu du stage normal (cœurs, ennemis, obstacles, portail, occulteurs) avant l'arène.
+func _vider_stage_normal() -> void:
+	for coeur in _coeurs_noeuds:
+		if is_instance_valid(coeur):
+			coeur.queue_free()
+	_coeurs_noeuds.clear()
+	for e in _ennemis:
+		if is_instance_valid(e):
+			e.queue_free()
+	_ennemis.clear()
+	for n in _pointes + _lasers + _blocs + _portes + _leviers:
+		if is_instance_valid(n):
+			n.queue_free()
+	_pointes.clear()
+	_lasers.clear()
+	_blocs.clear()
+	_portes.clear()
+	_leviers.clear()
+	_cases_bloquees = {}
+	if _portail != null and is_instance_valid(_portail):
+		_portail.queue_free()
+		_portail = null
+	if _occulteurs != null and is_instance_valid(_occulteurs):
+		_occulteurs.queue_free()
+		_occulteurs = null
+	for c in _coeurs_bonus:
+		if is_instance_valid(c):
+			c.queue_free()
+	_coeurs_bonus.clear()
+	if _fleche != null:
+		_fleche.definir(Vector2.ZERO, 0.0)
+	_intensite_detecteur = 0.0
+	_temps_recherche = 0.0
+	if _vignette != null:
+		_vignette.definir(0.0)
+
+
+## Lance l'arène de boss (phase 2 du stage x-5, après le portail) : salle 15×11, caméra dézoomée 0,75.
+func _demarrer_arene() -> void:
+	if _mode_arene or etat != "jeu":
+		return
+	_mode_arene = true
+	_vider_stage_normal()
+	# grille 15×11 : bordure de murs + piliers du monde ; portail en bas centre (7,10)
+	var g := Grid.new(ARENE_L, ARENE_H)
+	for y in range(1, ARENE_H - 1):
+		for x in range(1, ARENE_L - 1):
+			g.creuser(Vector2i(x, y))
+	for p in ARENE_PILIERS.get(_theme, []):
+		if g.dans_limites(p):
+			g.poser_mur(p)
+	grille = g
+	sortie = Vector2i(7, 10)
+	g.creuser(sortie)
+	depart = Vector2i(7, 9)
+	coeurs.clear()
+	coeurs_restants = 0
+	vitesse_ennemis = coef_vitesse
+	# Bobo replacé en bas centre (7,9)
+	_bobo.initialiser(grille, depart)
+	_bobo.definir_monde(_theme)
+	_bobo.bloque = false
+	_lumiere_bobo.position = _bobo.position
+	if _poussiere != null:
+		_poussiere.cible = _bobo
+		_poussiere.position = _bobo.position
+	_construire_occulteurs()
+	_construire_portail()
+	# boss
+	var cfg: Dictionary = BOSS_ARENES.get(_theme, BOSS_ARENES["foret"])
+	_boss_pv_max = int(cfg["pv"])
+	_boss_pv = _boss_pv_max
+	_boss_nom = str(cfg["nom"])
+	_boss_couleur = THEME_COULEURS_HUD.get(_theme, Color.WHITE)
+	_boss_invocations = cfg["invocations"]
+	_boss_drop_index = 0
+	_boss = Boss.new()
+	_boss.name = "Boss"
+	add_child(_boss)
+	_boss.initialiser(self, _theme, Vector2i(7, 2), cfg)
+	# armes : on repart du Flash seul dans l'arène (on les obtient via les cœurs d'armes du boss)
+	_arme_equipee = ""
+	_arme_kind = ""
+	_arme_charges = 0
+	_armes_boss = {}
+	for k in _recharges.keys():
+		_recharges[k] = 1.0
+	flash_dispo = 1.0
+	_t_coeur_soin = 0.0
+	_t_coeur_arme = 0.0
+	# caméra dézoomée : toute l'arène visible (paysage et portrait)
+	if _camera != null:
+		_camera.zoom = Vector2(ZOOM_ARENE, ZOOM_ARENE)
+		_camera.position = Vector2(ARENE_L * TAILLE_CASE * 0.5, ARENE_H * TAILLE_CASE * 0.5)
+		_borner_camera()
+	Audio.jouer_musique("musique_boss")
+	Audio.jouer("boss_apparition")
+	_rafraichir_hud()
+	queue_redraw()
+
+
+func _sur_boss_touche() -> void:
+	Audio.jouer("boss_touche", -2.0)
+	_invoquer_ombres()
+	_drop_arme_boss()
+
+
+func _invoquer_ombres() -> void:
+	var vivants := 0
+	for e in _ennemis:
+		if is_instance_valid(e):
+			vivants += 1
+	var place := MAX_OMBRES_ARENE - vivants
+	if place <= 0:
+		return
+	var faits := 0
+	for i in _boss_invocations.size():
+		if faits >= place:
+			break
+		var cel := _cellule_libre_aleatoire()
+		if cel.x < 0:
+			break
+		var e := _creer_ennemi(str(_boss_invocations[i]), cel, 7000 + _compteur_ennemis, true)
+		if e != null:
+			faits += 1
+	if faits > 0:
+		Audio.jouer("boss_invocation", -3.0)
+
+
+## Le boss lâche un cœur d'arme à chaque PV perdu (arme du monde : 1 / 2 / 3 selon le monde).
+func _drop_arme_boss() -> void:
+	var liste: Array = ARMES_MONDE.get(_theme, ["pistolet"])
+	if liste.is_empty():
+		return
+	var kind := str(liste[_boss_drop_index % liste.size()])
+	_boss_drop_index += 1
+	_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
+
+
+func _frapper_boss(points: int, _source: String) -> void:
+	if _boss == null or not is_instance_valid(_boss):
+		return
+	if not _boss.blesser(points):
+		return
+	_boss_pv = _boss.pv
+	if _effets_jeu != null:
+		_effets_jeu.boss_touche(_boss.position, _boss_couleur)
+	if _boss_pv <= 0:
+		_sur_boss_vaincu()
+	else:
+		_sur_boss_touche()
+
+
+func _sur_boss_vaincu() -> void:
+	var pos: Vector2 = _bobo.position
+	if _boss != null and is_instance_valid(_boss):
+		pos = _boss.position
+	Audio.jouer("boss_vaincu")
+	if _effets_jeu != null:
+		_effets_jeu.boss_vaincu(pos, _boss_couleur)
+	# les ombres invoquées restantes éclatent
+	for e in get_tree().get_nodes_in_group("ennemis").duplicate():
+		if is_instance_valid(e):
+			_eliminer_ennemi(e as Sentinel)
+	# le cœur d'arme au sol disparaît ; le boss s'efface
+	for c in _coeurs_bonus.duplicate():
+		if is_instance_valid(c) and c.type == "arme":
+			_coeurs_bonus.erase(c)
+			_expirer_coeur_bonus(c)
+	if _boss != null and is_instance_valid(_boss):
+		_boss.queue_free()
+	_boss = null
+	_boss_pv = 0
+	# le portail s'ouvre → Bobo sort → MISSION ACCOMPLIE (flux normal)
+	if _portail != null:
+		_portail.ouvrir()
+		Audio.jouer("portail_ouvre")
+	_rafraichir_hud()
+
+
+# ===========================================================================
+#  CŒURS BONUS (soin +1 vie dans l'arène, cœur d'arme en stage / arène)
+# ===========================================================================
+func _mettre_a_jour_bonus(delta: float) -> void:
+	# expiration des cœurs bonus
+	for c in _coeurs_bonus.duplicate():
+		if is_instance_valid(c) and not c.ramasse and c.age >= c.duree:
+			_coeurs_bonus.erase(c)
+			_expirer_coeur_bonus(c)
+	if _mode_arene:
+		# armes obtenues au boss : 1 minute puis disparition (retour au Flash si c'était l'arme active)
+		for k in _armes_boss.keys():
+			_armes_boss[k] = float(_armes_boss[k]) - delta
+			if float(_armes_boss[k]) <= 0.0:
+				_armes_boss.erase(k)
+				if _arme_equipee == k:
+					_fin_arme(k)
+		# cœurs de soin : 1 toutes les 10 s si Bobo a moins de 3 vies, max 2 au sol
+		if vies < VIES_MAX:
+			_t_coeur_soin += delta
+			if _t_coeur_soin >= COEUR_SOIN_INTERVALLE and _nb_coeurs_bonus("soin") < MAX_SOINS_SOL:
+				_t_coeur_soin = 0.0
+				_spawn_coeur_soin()
+		else:
+			_t_coeur_soin = 0.0
+	else:
+		# stage normal : 1 cœur d'arme par stage, vers 15 s, à une case libre aléatoire, reste 20 s
+		if _armes_autorisees() and not _coeur_arme_fait:
+			_t_coeur_arme += delta
+			if _t_coeur_arme >= COEUR_ARME_DELAI:
+				_coeur_arme_fait = true
+				var liste: Array = ARMES_MONDE.get(_theme, ["pistolet"])
+				if not liste.is_empty():
+					var kind := str(liste[rng.randi_range(0, liste.size() - 1)])
+					_spawn_coeur_arme(kind, COEUR_ARME_DUREE)
+
+
+func _nb_coeurs_bonus(type_f: String) -> int:
+	var n := 0
+	for c in _coeurs_bonus:
+		if is_instance_valid(c) and c.type == type_f:
+			n += 1
+	return n
+
+
+func _cellule_libre_aleatoire() -> Vector2i:
+	var occ := {_bobo.cellule: true, sortie: true}
+	if _boss != null and is_instance_valid(_boss):
+		occ[_boss.cellule] = true
+	for e in _ennemis:
+		if is_instance_valid(e):
+			occ[e.cellule] = true
+	for c in _coeurs_bonus:
+		if is_instance_valid(c):
+			occ[c.cellule] = true
+	for c2 in _coeurs_noeuds:
+		if is_instance_valid(c2):
+			occ[c2.cellule] = true
+	var cand: Array[Vector2i] = []
+	for y in grille.hauteur:
+		for x in grille.largeur:
+			var cell := Vector2i(x, y)
+			if grille.est_ouvert(cell) and not occ.has(cell) and not est_bloquee(cell):
+				cand.append(cell)
+	if cand.is_empty():
+		return Vector2i(-1, -1)
+	return cand[rng.randi_range(0, cand.size() - 1)]
+
+
+func _ajouter_coeur_bonus(cell: Vector2i, type_c: String, kind: String, duree: float) -> CoeurBonus:
+	if cell.x < 0:
+		return null
+	var c := CoeurBonus.new()
+	c.name = ("Soin_%d" if type_c == "soin" else "Arme_%d") % _coeurs_bonus.size()
+	add_child(c)
+	c.initialiser(cell, type_c, kind, duree, rng.randf() * TAU)
+	_coeurs_bonus.append(c)
+	return c
+
+
+func _spawn_coeur_soin() -> CoeurBonus:
+	var c := _ajouter_coeur_bonus(_cellule_libre_aleatoire(), "soin", "", COEUR_SOIN_DUREE)
+	if c != null and _effets_jeu != null:
+		_effets_jeu.coeur_apparait(c.position)
+	return c
+
+
+func _spawn_coeur_arme(kind: String, duree: float) -> CoeurBonus:
+	var c := _ajouter_coeur_bonus(_cellule_libre_aleatoire(), "arme", kind, duree)
+	if c != null and _effets_jeu != null:
+		_effets_jeu.coeur_apparait(c.position)
+	return c
+
+
+func _expirer_coeur_bonus(c: CoeurBonus) -> void:
+	if not is_instance_valid(c):
+		return
+	if _effets_jeu != null:
+		_effets_jeu.coeur_expire(c.position)
+	c.queue_free()
+
+
+func _soigner(n: int) -> void:
+	if vies >= VIES_MAX:
+		return
+	vies = min(VIES_MAX, vies + n)
+	Audio.jouer("coeur")
+	_vie_gagnee()
+
+
+func _vie_gagnee() -> void:
+	pass
+
+
+# ===========================================================================
+#  ARMES (planches 19 & 20) : Flash de base + Pistolet / Givre / Marteau
+# ===========================================================================
+func _arme_possedee() -> bool:
+	if _mode_arene:
+		return not _armes_boss.is_empty()
+	return _arme_kind != "" and _arme_charges > 0
+
+
+func _obtenir_arme(kind: String, pos: Vector2) -> void:
+	if _mode_arene:
+		_armes_boss[kind] = ARME_DUREE_BOSS
+	else:
+		_arme_kind = kind
+		_arme_charges_max = int(ARMES_CHARGES.get(kind, 1))
+		_arme_charges = _arme_charges_max
+	_arme_equipee = kind
+	_recharges[kind] = 1.0
+	if _effets_jeu != null:
+		_effets_jeu.arme_obtenue(pos, couleur_arme(kind))
+
+
+func _fin_arme(kind: String) -> void:
+	_arme_equipee = ""
+	if _mode_arene:
+		_armes_boss.erase(kind)
+	else:
+		_arme_kind = ""
+		_arme_charges = 0
+	Audio.jouer("arme_fin")
+	if _effets_jeu != null and _bobo != null:
+		_effets_jeu.arme_fin(_bobo.position, couleur_arme(kind))
+
+
+## Change d'arme : cycle Flash → arme(s) possédée(s) (touche X / Tab, clic / tap sur l'icône du HUD).
+func _changer_arme() -> void:
+	if etat != "jeu" or _bobo == null or _bobo.bloque:
+		return
+	var options: Array[String] = [""]
+	if _mode_arene:
+		for k in _armes_boss.keys():
+			if float(_armes_boss[k]) > 0.0:
+				options.append(str(k))
+	elif _arme_kind != "" and _arme_charges > 0:
+		options.append(_arme_kind)
+	if options.size() <= 1:
+		_arme_equipee = ""
+		return
+	var i := options.find(_arme_equipee)
+	_arme_equipee = options[(i + 1) % options.size()]
+	Audio.jouer("clic", -12.0)
+
+
+func _utiliser_arme() -> void:
+	var kind := _arme_equipee
+	if kind == "" or float(_recharges.get(kind, 0.0)) < 1.0:
+		return
+	_recharges[kind] = 0.0
+	var dir := _bobo.direction_case()
+	match kind:
+		"pistolet":
+			_arme_pistolet(dir)
+		"givre":
+			_arme_givre(dir)
+		"marteau":
+			_arme_marteau()
+	if not _mode_arene:
+		_arme_charges -= 1
+		if _arme_charges <= 0:
+			_fin_arme(kind)
+
+
+func _dir_cardinale(v: Vector2) -> Vector2i:
+	if absf(v.x) > absf(v.y):
+		return Vector2i(1 if v.x > 0.0 else -1, 0)
+	return Vector2i(0, 1 if v.y > 0.0 else -1)
+
+
+## Pistolet de lumière : tir droit (7 cases, 1 case de large) — −1 PV au boss, élimine l'ombre touchée.
+func _arme_pistolet(dir: Vector2i) -> void:
+	Audio.jouer("tir_pistolet", -4.0)
+	if _effets_jeu != null:
+		_effets_jeu.rayon(_bobo.position, dir, PISTOLET_PORTEE * TAILLE_CASE, couleur_arme("pistolet"))
+	var cell := _bobo.cellule
+	for d in range(1, PISTOLET_PORTEE + 1):
+		cell += dir
+		if not grille.est_ouvert(cell):
+			break
+		if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort and _boss.cellule == cell:
+			_frapper_boss(1, "pistolet")
+			break
+		var cible: Sentinel = null
+		for e in get_tree().get_nodes_in_group("ennemis"):
+			if is_instance_valid(e) and (e as Sentinel).cellule == cell:
+				cible = e as Sentinel
+				break
+		if cible != null:
+			_eliminer_ennemi(cible)
+			break
+
+
+## Souffle de givre : cône de 3 cases devant Bobo — gèle (ombres 4 s ; boss 2,5 s + fragile ×2).
+func _arme_givre(dir: Vector2i) -> void:
+	Audio.jouer("souffle_givre", -3.0)
+	if _effets_jeu != null:
+		_effets_jeu.cone(_bobo.position, dir, (GIVRE_PORTEE + 0.4) * TAILLE_CASE, couleur_arme("givre"))
+	var perp := Vector2i(-dir.y, dir.x)
+	var cells := {}
+	for d in range(1, GIVRE_PORTEE + 1):
+		for o in range(-(d - 1), d):
+			var c: Vector2i = _bobo.cellule + dir * d + perp * o
+			if grille.est_ouvert(c):
+				cells[c] = true
+	for e in get_tree().get_nodes_in_group("ennemis"):
+		if is_instance_valid(e) and cells.has((e as Sentinel).cellule):
+			(e as Sentinel).figer(4.0)
+	if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort and cells.has(_boss.cellule):
+		_boss.figer(2.5)
+
+
+## Marteau (onde de choc) : repousse de 2 cases autour de Bobo (rayon 2 cases) ;
+## une ombre qui percute un mur est éliminée ; le boss qui percute un mur/pilier perd 1 PV + étourdi 2 s.
+func _arme_marteau() -> void:
+	Audio.jouer("onde_marteau", -2.0)
+	var rayon := (MARTEAU_RAYON + 0.15) * TAILLE_CASE
+	if _effets_jeu != null:
+		_effets_jeu.impact(_bobo.position, couleur_arme("marteau"), rayon)
+	for e in get_tree().get_nodes_in_group("ennemis").duplicate():
+		if not is_instance_valid(e):
+			continue
+		var s := e as Sentinel
+		var d: Vector2 = s.position - _bobo.position
+		if d.length() > rayon:
+			continue
+		var bouge := _repousser_ennemi(s, _dir_cardinale(d), 2)
+		if bouge < 2:
+			_eliminer_ennemi(s)
+		else:
+			s.etourdir(1.0, Vector2i.ZERO)
+	if _mode_arene and _boss != null and is_instance_valid(_boss) and not _boss.mort:
+		var db: Vector2 = _boss.position - _bobo.position
+		if db.length() <= rayon:
+			var bouge_b := _boss.repousser(_dir_cardinale(db), 2)
+			if bouge_b < 2:
+				_frapper_boss(1, "marteau")
+				if _boss != null and is_instance_valid(_boss) and not _boss.mort:
+					_boss.etourdi = maxf(_boss.etourdi, 2.0)
+
+
+## Repousse une ombre de `cases` cases dans `dir`. Retourne les cases parcourues (< cases = mur touché).
+func _repousser_ennemi(s: Sentinel, dir: Vector2i, cases: int) -> int:
+	if dir == Vector2i.ZERO:
+		return 0
+	if s.en_mouvement:
+		s.en_mouvement = false
+		s.position = Sentinel.centre_px(s.cellule)
+	var bouge := 0
+	for k in cases:
+		var c: Vector2i = s.cellule + dir
+		if grille.est_ouvert(c) and not est_bloquee(c):
+			s.precedente = s.cellule
+			s.cellule = c
+			bouge += 1
+		else:
+			break
+	s.position = Sentinel.centre_px(s.cellule)
+	return bouge
+
+
+## Élimine une ombre (Pistolet, Marteau sur mur, Flash dans l'arène) : éclat + retrait.
+func _eliminer_ennemi(s: Sentinel) -> void:
+	if s == null or not is_instance_valid(s):
+		return
+	_ennemis.erase(s)
+	if _effets_jeu != null:
+		_effets_jeu.ombre_eliminee(s.position, _theme)
+	s.queue_free()

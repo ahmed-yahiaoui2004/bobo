@@ -1,8 +1,14 @@
 class_name Hud
 extends Control
-## HUD du jeu (J4) : vies, jauge Flash, cœurs X/Y, chrono, pause.
+## HUD du jeu (planche 21 — « sans panneau ») :
+## plus de grand fond bleu : icônes et textes flottent avec contour sombre + ombre (lisibilité sur tous fonds).
+## Éléments : vies, jauge Flash / arme équipée (+ nom), compteur de cœurs, chrono, pause, icônes de vie du boss.
 
-const ICONES := ["vie_pleine", "vie_vide", "flash", "coeur", "chrono", "pause"]
+const ICONES := ["hud_vie_pleine", "hud_vie_vide", "hud_flash", "hud_coeur", "hud_chrono", "hud_pause",
+	"hud_arme_pistolet", "hud_arme_givre", "hud_arme_marteau"]
+const RATIO_ICONE := 1.25  # icônes 80×80 (64 + 8 px de contour/ombre autour)
+const COLS_ARMES := {"pistolet": Color(1.0, 0.84, 0.43), "givre": Color(0.55, 0.86, 1.0), "marteau": Color(1.0, 0.59, 0.27)}
+const NOMS_ARMES := {"pistolet": "PISTOLET", "givre": "GIVRE", "marteau": "MARTEAU"}
 
 var vies := 3
 var vies_max := 3
@@ -12,32 +18,51 @@ var flash := 1.0
 var temps := 0.0
 var etat := "jeu"
 
+# --- arme équipée (chip paysage / emplacement actif portrait) ---
+var arme_affichee := ""     # "" = aucune ; sinon pistolet / givre / marteau
+var arme_active := false    # vrai = l'arme est le pouvoir ACTIF (sinon c'est le Flash)
+var arme_mode := "stage"    # "stage" = utilisations ; "boss" = secondes (1 min)
+var arme_valeur := 0.0
+var arme_max := 1.0
+var arme_possedee := false  # une arme est disponible (pour changer avec X/Tab ou clic/tap)
+
+# --- boss (icônes de vie seules, centrées sous le HUD) ---
+var boss_actif := false
+var boss_pv := 0
+var boss_pv_max := 0
+var boss_couleur := Color(1.0, 0.61, 0.81)
+
 var _icones := {}
-var _sb_barre: StyleBoxFlat
 var _sb_jauge_fond: StyleBoxFlat
 var _sb_jauge: StyleBoxFlat
+var _sb_ombre: StyleBoxFlat
+var _t := 0.0
+var _arme_pop := 0.0
+var _soin_pop := 0.0
+var _boss_frappe := 0.0
+var _arme_actif_prec := ""
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(true)
 	for nom in ICONES:
 		_icones[nom] = load("res://assets/ui/icones/%s.png" % nom)
 	get_viewport().size_changed.connect(_adapter)
 
-	_sb_barre = StyleBoxFlat.new()
-	_sb_barre.bg_color = Color(0.027, 0.043, 0.11, 0.86)
-	_sb_barre.set_corner_radius_all(16)
-	_sb_barre.border_color = Color(0.11, 0.20, 0.38, 1.0)
-	_sb_barre.set_border_width_all(2)
-
 	_sb_jauge_fond = StyleBoxFlat.new()
-	_sb_jauge_fond.bg_color = Color(0.063, 0.102, 0.204, 1.0)
+	_sb_jauge_fond.bg_color = Color(0.055, 0.086, 0.165, 0.95)
 	_sb_jauge_fond.set_corner_radius_all(8)
-	_sb_jauge_fond.border_color = Color(0.204, 0.29, 0.48, 1.0)
-	_sb_jauge_fond.set_border_width_all(2)
+	_sb_jauge_fond.border_color = Color(0.016, 0.027, 0.063, 1.0)
+	_sb_jauge_fond.set_border_width_all(3)
 
 	_sb_jauge = StyleBoxFlat.new()
-	_sb_jauge.set_corner_radius_all(5)
+	_sb_jauge.set_corner_radius_all(4)
+
+	_sb_ombre = StyleBoxFlat.new()
+	_sb_ombre.bg_color = Color(0.008, 0.016, 0.031, 0.42)
+	_sb_ombre.set_corner_radius_all(9)
+
 	_adapter()
 
 
@@ -48,6 +73,8 @@ func _adapter() -> void:
 
 func maj(p_vies: int, p_vies_max: int, p_coeurs: int, p_coeurs_max: int, p_flash: float,
 		p_temps: float, p_etat: String) -> void:
+	if p_vies > vies:
+		_soin_pop = 0.3
 	vies = p_vies
 	vies_max = p_vies_max
 	coeurs = p_coeurs
@@ -58,117 +85,239 @@ func maj(p_vies: int, p_vies_max: int, p_coeurs: int, p_coeurs_max: int, p_flash
 	queue_redraw()
 
 
+## Arme affichée (celle équipée, ou l'arme possédée en veille quand c'est le Flash qui est actif).
+func maj_arme(p_kind: String, p_mode: String, p_valeur: float, p_max: float, p_actif: bool, p_possede: bool) -> void:
+	if p_actif and p_kind != "" and p_kind != _arme_actif_prec:
+		_arme_pop = 0.2
+	_arme_actif_prec = p_kind if p_actif else ""
+	arme_affichee = p_kind
+	arme_active = p_actif
+	arme_mode = p_mode
+	arme_valeur = p_valeur
+	arme_max = maxf(0.01, p_max)
+	arme_possedee = p_possede
+
+
+func maj_boss(p_actif: bool, p_pv: int, p_pv_max: int, p_couleur: Color) -> void:
+	if p_actif and boss_actif and p_pv < boss_pv:
+		_boss_frappe = 0.28
+	boss_actif = p_actif
+	boss_pv = p_pv
+	boss_pv_max = p_pv_max
+	boss_couleur = p_couleur
+
+
+## Zone cliquable / tactile de l'arme (pour changer d'arme) — vide si aucune arme possédée.
+func zone_arme() -> Rect2:
+	if not arme_possedee:
+		return Rect2()
+	if size.y > size.x:
+		return Rect2(118, 12, 140, 50)
+	return Rect2(552, 12, 362, 50)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _arme_pop > 0.0:
+		_arme_pop = maxf(0.0, _arme_pop - delta)
+	if _soin_pop > 0.0:
+		_soin_pop = maxf(0.0, _soin_pop - delta)
+	if _boss_frappe > 0.0:
+		_boss_frappe = maxf(0.0, _boss_frappe - delta)
+	queue_redraw()
+
+
 static func formater_temps(t: float) -> String:
 	var total := int(t)
 	return "%02d:%02d" % [total / 60, total % 60]
 
 
-func _draw() -> void:
-	_dessiner_barre()
-
-
-func _dessiner_barre() -> void:
-	if size.y > size.x:
-		_dessiner_barre_portrait()
+# ---------------------------------------------------------------------------
+#  Aides de dessin (contour sombre + ombre douce)
+# ---------------------------------------------------------------------------
+func _icone(nom: String, x: float, y: float, taille: float, alpha: float = 1.0, echelle: float = 1.0) -> void:
+	var tex: Texture2D = _icones.get(nom)
+	if tex == null:
 		return
-	var w := size.x
+	var s := taille * RATIO_ICONE * echelle
+	var cx := x + taille * 0.5
+	var cy := y + taille * 0.5
+	draw_texture_rect(tex, Rect2(cx - s * 0.5, cy - s * 0.5, s, s), false, Color(1, 1, 1, alpha))
+
+
+func _texte(pos: Vector2, txt: String, taille: int, couleur: Color, alignement: int = HORIZONTAL_ALIGNMENT_LEFT,
+		largeur: float = -1.0, alpha: float = 1.0) -> void:
 	var f := ThemeDB.fallback_font
-	# barre compacte (52 px de haut)
-	draw_style_box(_sb_barre, Rect2(20, 10, w - 40, 52))
-
-	# vies
-	for i in vies_max:
-		var tex: Texture2D = _icones["vie_pleine"] if i < vies else _icones["vie_vide"]
-		draw_texture_rect(tex, Rect2(36 + i * 34, 21, 30, 30), false)
-
-	# flash
-	draw_texture_rect(_icones["flash"], Rect2(214, 21, 30, 30), false)
-	draw_string(f, Vector2(250, 26), Loc.t("HUD_FLASH"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.80, 0.42))
-	draw_style_box(_sb_jauge_fond, Rect2(250, 30, 124, 16))
-	var rempli := int(118.0 * clampf(flash, 0.0, 1.0))
-	if rempli > 5:
-		_sb_jauge.bg_color = Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48)
-		draw_style_box(_sb_jauge, Rect2(253, 33, rempli, 10))
-
-	# cœurs de lumière
-	draw_texture_rect(_icones["coeur"], Rect2(404, 19, 34, 34), false)
-	draw_string(f, Vector2(442, 45), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color(0.91, 0.96, 1.0))
-
-	# chrono
-	draw_texture_rect(_icones["chrono"], Rect2(920, 21, 30, 30), false)
-	draw_string(f, Vector2(956, 45), formater_temps(temps), HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color(0.91, 0.96, 1.0))
-
-	# pause (pastille, active en J7)
-	var px := w - 56.0
-	draw_circle(Vector2(px, 36), 19.0, Color(0.04, 0.07, 0.16, 0.92))
-	draw_arc(Vector2(px, 36), 19.0, 0.0, TAU, 28, Color(0.0, 0.72, 0.84), 2.2)
-	draw_texture_rect(_icones["pause"], Rect2(px - 12, 24, 24, 24), false)
+	draw_string(f, pos + Vector2(1.5, 2.0), txt, alignement, largeur, taille, Color(0.008, 0.016, 0.031, 0.6 * alpha))
+	draw_string_outline(f, pos, txt, alignement, largeur, taille, 3, Color(0.016, 0.027, 0.063, alpha))
+	draw_string(f, pos, txt, alignement, largeur, taille, Color(couleur.r, couleur.g, couleur.b, alpha))
 
 
-## Variante portrait (largeur logique 720) : une seule barre compacte de 52 px, comme en paysage,
-## avec seulement les vies, la jauge Flash, les cœurs, le chrono et le bouton Pause.
-func _dessiner_barre_portrait() -> void:
-	var w := size.x
-	var f := ThemeDB.fallback_font
-	draw_style_box(_sb_barre, Rect2(12, 10, w - 24, 52))
-
-	# vies
-	for i in vies_max:
-		var tex: Texture2D = _icones["vie_pleine"] if i < vies else _icones["vie_vide"]
-		draw_texture_rect(tex, Rect2(24 + i * 30, 23, 26, 26), false)
-
-	# flash (icône + libellé + jauge)
-	draw_texture_rect(_icones["flash"], Rect2(124, 20, 26, 26), false)
-	draw_string(f, Vector2(154, 27), Loc.t("HUD_FLASH"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.80, 0.42))
-	draw_style_box(_sb_jauge_fond, Rect2(154, 32, 92, 14))
-	var rempli := int(86.0 * clampf(flash, 0.0, 1.0))
-	if rempli > 5:
-		_sb_jauge.bg_color = Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48)
-		draw_style_box(_sb_jauge, Rect2(157, 35, rempli, 8))
-
-	# cœurs de lumière
-	draw_texture_rect(_icones["coeur"], Rect2(272, 22, 28, 28), false)
-	draw_string(f, Vector2(306, 45), "%d / %d" % [coeurs, coeurs_max], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
-
-	# chrono
-	draw_texture_rect(_icones["chrono"], Rect2(424, 23, 26, 26), false)
-	draw_string(f, Vector2(456, 45), formater_temps(temps), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.91, 0.96, 1.0))
-
-	# pause
-	var px := w - 56.0
-	draw_circle(Vector2(px, 36), 19.0, Color(0.04, 0.07, 0.16, 0.92))
-	draw_arc(Vector2(px, 36), 19.0, 0.0, TAU, 28, Color(0.0, 0.72, 0.84), 2.2)
-	draw_texture_rect(_icones["pause"], Rect2(px - 12, 24, 24, 24), false)
+func _jauge(x: float, y: float, w: float, h: float, frac: float, couleur: Color) -> void:
+	draw_style_box(_sb_ombre, Rect2(x - 1.5, y + 1.0, w + 3.0, h + 3.0))
+	draw_style_box(_sb_jauge_fond, Rect2(x, y, w, h))
+	var remp := int((w - 6.0) * clampf(frac, 0.0, 1.0))
+	if remp > 4:
+		_sb_jauge.bg_color = couleur
+		_sb_jauge.set_corner_radius_all(int(minf((h - 6.0) * 0.5, 5.0)))
+		draw_style_box(_sb_jauge, Rect2(x + 3.0, y + 3.0, remp, h - 6.0))
 
 
-func _dessiner_overlay(reussi: bool) -> void:
-	var w := size.x
-	var h := size.y
-	var f := ThemeDB.fallback_font
-	draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.03, 0.08, 0.55))
-	var pw := 600.0
-	var ph := 210.0
-	var x := w * 0.5 - pw * 0.5
-	var y := h * 0.5 - ph * 0.5 - 16.0
-	var col := Color(0.22, 0.96, 0.65) if reussi else Color(1.0, 0.36, 0.48)
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.027, 0.055, 0.115, 0.97)
-	sb.set_corner_radius_all(18)
-	sb.border_color = col
-	sb.set_border_width_all(3)
-	draw_style_box(sb, Rect2(x, y, pw, ph))
-
-	var titre := "MISSION ACCOMPLIE" if reussi else "ÉCLIPSE TOTALE"
-	draw_string(f, Vector2(x, y + 66), titre, HORIZONTAL_ALIGNMENT_CENTER, pw, 36, col)
-	if reussi:
-		draw_string(f, Vector2(x, y + 112),
-				"Stage réussi en %s  ·  Cœurs : %d / %d" % [formater_temps(temps), coeurs, coeurs_max],
-				HORIZONTAL_ALIGNMENT_CENTER, pw, 18, Color(1.0, 0.80, 0.42))
-		draw_string(f, Vector2(x, y + 166), "Entrée ou clic : labyrinthe suivant",
-				HORIZONTAL_ALIGNMENT_CENTER, pw, 17, Color(0.68, 0.76, 0.92))
+func _losange(cx: float, cy: float, r: float, couleur: Color, plein: bool, alpha: float = 1.0) -> void:
+	# ombre douce
+	draw_colored_polygon(PackedVector2Array([Vector2(cx, cy - r - 2.4), Vector2(cx + r + 2.4, cy),
+			Vector2(cx, cy + r + 2.4), Vector2(cx - r - 2.4, cy)]), Color(0.008, 0.016, 0.031, 0.5 * alpha))
+	var pts := PackedVector2Array([Vector2(cx, cy - r), Vector2(cx + r, cy), Vector2(cx, cy + r), Vector2(cx - r, cy)])
+	draw_colored_polygon(pts, Color(0.02, 0.03, 0.06, alpha))
+	if plein:
+		var pts2 := PackedVector2Array([Vector2(cx, cy - r + 2.0), Vector2(cx + r - 2.0, cy), Vector2(cx, cy + r - 2.0),
+				Vector2(cx - r + 2.0, cy)])
+		draw_colored_polygon(pts2, Color(couleur.r, couleur.g, couleur.b, alpha))
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - r * 0.32, cy - r * 0.34), Vector2(cx + r * 0.32, cy - r * 0.34),
+				Vector2(cx, cy + r * 0.22)]), Color(1, 1, 1, alpha))
 	else:
-		draw_string(f, Vector2(x, y + 112), "Bobo a perdu toutes ses vies…",
-				HORIZONTAL_ALIGNMENT_CENTER, pw, 18, Color(0.85, 0.9, 1.0))
-		draw_string(f, Vector2(x, y + 166), "Entrée ou clic : réessayer (nouveau labyrinthe)",
-				HORIZONTAL_ALIGNMENT_CENTER, pw, 17, Color(0.68, 0.76, 0.92))
+		var pts3 := PackedVector2Array([Vector2(cx, cy - r + 2.2), Vector2(cx + r - 2.2, cy), Vector2(cx, cy + r - 2.2),
+				Vector2(cx - r + 2.2, cy), Vector2(cx, cy - r + 2.2)])
+		draw_polyline(pts3, Color(couleur.r, couleur.g, couleur.b, 0.9 * alpha), 1.8, true)
+
+
+func _pause(px: float, py: float) -> void:
+	draw_circle(Vector2(px, py + 2.5), 21.0, Color(0.008, 0.016, 0.031, 0.35))
+	draw_circle(Vector2(px, py), 19.0, Color(0.04, 0.07, 0.16, 0.95))
+	draw_arc(Vector2(px, py), 19.0, 0.0, TAU, 28, Color(0.0, 0.72, 0.84), 2.2, true)
+	_icone("hud_pause", px - 12.0, py - 12.0, 24.0)
+
+
+func _echelle_pop() -> float:
+	if _arme_pop <= 0.0:
+		return 1.0
+	var k: float = clampf(1.0 - _arme_pop / 0.2, 0.0, 1.0)
+	if k < 0.5:
+		return lerpf(0.72, 1.16, k * 2.0)
+	return lerpf(1.16, 1.0, (k - 0.5) * 2.0)
+
+
+func _pips_boss(cx: float, cy: float, pv: int, pv_max: int, r: float, gap: float) -> void:
+	var total := float(pv_max - 1) * gap
+	var x0 := cx - total * 0.5
+	for k in pv_max:
+		var px := x0 + float(k) * gap
+		_losange(px, cy, r, boss_couleur, k < pv)
+	# étincelles sur l'icône qui vient d'éclater
+	if _boss_frappe > 0.0 and pv < pv_max:
+		var a: float = clampf(_boss_frappe / 0.28, 0.0, 1.0)
+		var kx := x0 + float(pv) * gap
+		for j in 4:
+			var ang := PI * 0.25 + float(j) * PI * 0.5
+			var v := Vector2(cos(ang), sin(ang))
+			draw_line(Vector2(kx, cy) + v * r * 0.4, Vector2(kx, cy) + v * (r + 7.0 * a),
+					Color(1.0, 0.97, 0.88, a), 2.2, true)
+
+
+func _chip_paysage(x: float, alpha: float) -> void:
+	var col: Color = COLS_ARMES.get(arme_affichee, Color.WHITE)
+	var ech := _echelle_pop() if arme_active else 1.0
+	_icone("hud_arme_" + arme_affichee, x, 21.0, 30.0, alpha, ech)
+	var nom: String = NOMS_ARMES.get(arme_affichee, arme_affichee.to_upper())
+	_texte(Vector2(x + 42.0, 30.0), nom, 14, Color(0.91, 0.96, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
+	if arme_mode == "boss":
+		var sec := int(ceil(maxf(0.0, arme_valeur)))
+		var c2 := col
+		if arme_valeur <= 10.0:
+			c2 = Color(1.0, 0.35, 0.43)
+			if fmod(_t, 0.5) < 0.25:
+				c2.a = 0.55
+		_texte(Vector2(x, 31.0), "%d:%02d" % [sec / 60, sec % 60], 22, c2, HORIZONTAL_ALIGNMENT_RIGHT, 338.0, alpha)
+		_jauge(x + 42.0, 37.0, 286.0, 8.0, arme_valeur / 60.0, col)
+	else:
+		var n := int(round(arme_valeur))
+		var lib := "%d utilisation%s restante%s" % [n, "" if n <= 1 else "s", "" if n <= 1 else "s"]
+		_texte(Vector2(x + 42.0, 46.0), lib, 10, Color(0.66, 0.72, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, alpha)
+		var total := int(round(arme_max))
+		for k in total:
+			_losange(x + 338.0 - float(k) * 22.0, 38.0, 8.0, COLS_ARMES.get(arme_affichee, Color.WHITE), k < n, alpha)
+
+
+# ---------------------------------------------------------------------------
+#  Dessin
+# ---------------------------------------------------------------------------
+func _draw() -> void:
+	if size.y > size.x:
+		_dessiner_portrait()
+	else:
+		_dessiner_paysage()
+
+
+func _dessiner_paysage() -> void:
+	var w := size.x
+	# --- vies ---
+	for i in vies_max:
+		_icone("hud_vie_pleine" if i < vies else "hud_vie_vide", 36.0 + i * 34.0, 21.0, 30.0)
+	if _soin_pop > 0.0 and vies > 0:
+		var a := clampf(_soin_pop / 0.3, 0.0, 1.0)
+		draw_arc(Vector2(36.0 + float(vies - 1) * 34.0 + 15.0, 36.0), 20.0 + 7.0 * (1.0 - a), 0.0, TAU, 24,
+				Color(0.55, 0.93, 0.69, a * 0.85), 3.0, true)
+	# --- arme de base : FLASH (icône + nom + jauge) ---
+	_icone("hud_flash", 214.0, 21.0, 30.0)
+	_texte(Vector2(250.0, 26.0), "FLASH", 9, Color(1.0, 0.80, 0.42))
+	_jauge(250.0, 30.0, 124.0, 16.0, flash, Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48))
+	# --- compteur de cœurs ---
+	_icone("hud_coeur", 404.0, 19.0, 34.0)
+	_texte(Vector2(442.0, 45.0), "%d / %d" % [coeurs, coeurs_max], 23, Color(0.91, 0.96, 1.0))
+	# --- arme obtenue (chip, sans panneau) ---
+	if arme_affichee != "":
+		_chip_paysage(560.0, 1.0 if arme_active else 0.62)
+	# --- chrono ---
+	_icone("hud_chrono", 920.0, 21.0, 30.0)
+	_texte(Vector2(956.0, 45.0), formater_temps(temps), 23, Color(0.91, 0.96, 1.0))
+	# --- pause (cercle + zone tactile conservés) ---
+	_pause(w - 56.0, 36.0)
+	# --- boss : uniquement ses icônes de vie, centrées sous le HUD ---
+	if boss_actif and boss_pv_max > 0:
+		_pips_boss(w * 0.5, 81.0, boss_pv, boss_pv_max, 9.0, 24.0)
+
+
+func _dessiner_portrait() -> void:
+	var w := size.x
+	# --- vies ---
+	for i in vies_max:
+		_icone("hud_vie_pleine" if i < vies else "hud_vie_vide", 24.0 + i * 30.0, 23.0, 26.0)
+	if _soin_pop > 0.0 and vies > 0:
+		var a := clampf(_soin_pop / 0.3, 0.0, 1.0)
+		draw_arc(Vector2(24.0 + float(vies - 1) * 30.0 + 13.0, 36.0), 18.0 + 6.0 * (1.0 - a), 0.0, TAU, 24,
+				Color(0.55, 0.93, 0.69, a * 0.85), 3.0, true)
+	# --- emplacement du pouvoir ACTIF (FLASH ou arme équipée) ---
+	if arme_active and arme_affichee != "":
+		var col: Color = COLS_ARMES.get(arme_affichee, Color.WHITE)
+		_icone("hud_arme_" + arme_affichee, 124.0, 20.0, 26.0, 1.0, _echelle_pop())
+		var lib := ""
+		var frac := 0.0
+		var col_j := col
+		if arme_mode == "boss":
+			var sec := int(ceil(maxf(0.0, arme_valeur)))
+			lib = "%s %d:%02d" % [NOMS_ARMES.get(arme_affichee, ""), sec / 60, sec % 60]
+			frac = arme_valeur / 60.0
+			if arme_valeur <= 10.0:
+				col_j = Color(1.0, 0.35, 0.43)
+		else:
+			lib = "%s ×%d" % [NOMS_ARMES.get(arme_affichee, ""), int(round(arme_valeur))]
+			frac = arme_valeur / arme_max
+		_texte(Vector2(154.0, 27.0), lib, 9, col)
+		_jauge(154.0, 32.0, 92.0, 14.0, frac, col_j)
+	else:
+		_icone("hud_flash", 124.0, 20.0, 26.0)
+		_texte(Vector2(154.0, 27.0), "FLASH", 9, Color(1.0, 0.80, 0.42))
+		_jauge(154.0, 32.0, 92.0, 14.0, flash, Color(1.0, 0.78, 0.34) if flash > 0.2 else Color(1.0, 0.36, 0.48))
+		if arme_possedee and arme_affichee != "":
+			_icone("hud_arme_" + arme_affichee, 232.0, 14.0, 16.0, 0.85)
+	# --- compteur de cœurs ---
+	_icone("hud_coeur", 272.0, 22.0, 28.0)
+	_texte(Vector2(306.0, 45.0), "%d / %d" % [coeurs, coeurs_max], 21, Color(0.91, 0.96, 1.0))
+	# --- chrono ---
+	_icone("hud_chrono", 424.0, 23.0, 26.0)
+	_texte(Vector2(456.0, 45.0), formater_temps(temps), 21, Color(0.91, 0.96, 1.0))
+	# --- pause ---
+	_pause(w - 56.0, 36.0)
+	# --- boss : icônes de vie seules, centrées sous le HUD ---
+	if boss_actif and boss_pv_max > 0:
+		_pips_boss(w * 0.5, 81.0, boss_pv, boss_pv_max, 8.0, 22.0)

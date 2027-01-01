@@ -9,7 +9,9 @@ const NOMS_SFX := ["clic", "retour", "survol", "coeur", "coeur_tous", "portail_o
 	"sortie_prise", "flash", "flash_pret", "degat", "defaite",
 	"ennemi_etourdi", "ennemi_apparait", "ennemi_alerte", "pointes_alerte", "pointes_sortie",
 	"laser", "levier", "porte_ouvre", "bloc", "victoire",
-	"pas_foret_a", "pas_foret_b", "pas_desert_a", "pas_desert_b", "pas_volcan_a", "pas_volcan_b"]
+	"pas_foret_a", "pas_foret_b", "pas_desert_a", "pas_desert_b", "pas_volcan_a", "pas_volcan_b",
+	"arme_obtenue", "arme_fin", "tir_pistolet", "souffle_givre", "onde_marteau",
+	"boss_apparition", "boss_touche", "boss_invocation", "boss_vaincu"]
 
 var sons_actifs := true
 var volume_sfx_db := 0.0

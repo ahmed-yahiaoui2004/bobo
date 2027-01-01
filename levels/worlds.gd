@@ -102,6 +102,8 @@ static func index_par_id(id: String) -> int:
 static func config_pour(index: int, seed_override: int = 0) -> Dictionary:
 	var s: Dictionary = get_stage(index).duplicate(true)
 	s["seed"] = seed_override
+	# dernier stage de chaque monde (x-5) : après le portail, arène de boss (fin de monde)
+	s["boss"] = str(s.get("id", "")).ends_with("-5")
 	return s
 
 

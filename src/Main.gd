@@ -77,7 +77,7 @@ func _ready() -> void:
 
 
 func _autotest_demande() -> bool:
-	for cle in ["BOBO_AUTOTEST", "BOBO_AUTOTEST4", "BOBO_AUTOTEST5", "BOBO_AUTOTEST6"]:
+	for cle in ["BOBO_AUTOTEST", "BOBO_AUTOTEST4", "BOBO_AUTOTEST5", "BOBO_AUTOTEST6", "BOBO_AUTOTEST8"]:
 		if OS.get_environment(cle) != "":
 			return true
 	return false
@@ -403,6 +403,25 @@ func _capture_auto() -> void:
 		return
 	for i in 8:
 		await get_tree().process_frame
+	# Débogage / captures : arène de boss (+ arme, vies, cœur de soin) avant la capture
+	if _stage != null and OS.get_environment("BOBO_ARENE") != "":
+		_stage._demarrer_arene()
+		if OS.get_environment("BOBO_VIE") != "":
+			_stage.vies = clampi(int(OS.get_environment("BOBO_VIE")), 1, Stage.VIES_MAX)
+		if OS.get_environment("BOBO_POUVOIR") != "":
+			_stage._obtenir_arme(OS.get_environment("BOBO_POUVOIR"), _stage._bobo.position)
+		if OS.get_environment("BOBO_SOIN") != "":
+			_stage._spawn_coeur_soin()
+		if OS.get_environment("BOBO_BOSS_PV") != "" and _stage._boss != null:
+			_stage._boss.pv = clampi(int(OS.get_environment("BOBO_BOSS_PV")), 1, _stage._boss.pv_max)
+			_stage._boss_pv = _stage._boss.pv
+		await get_tree().create_timer(0.95).timeout
+		# Débogage : BOBO_BOSS_HIT=1 frappe le boss une fois (effet « touché » + invocation + cœur d'arme) avant la capture
+		if OS.get_environment("BOBO_BOSS_HIT") != "" and _stage._boss != null and is_instance_valid(_stage._boss):
+			_stage._frapper_boss(1, "flash")
+			await get_tree().create_timer(0.12).timeout
+	elif _stage != null and OS.get_environment("BOBO_POUVOIR") != "":
+		_stage._obtenir_arme(OS.get_environment("BOBO_POUVOIR"), _stage._bobo.position)
 	# Débogage : BOBO_MARCHE=droite|gauche|haut|bas fait marcher Bobo avant la capture
 	# (BOBO_DELAI = durée en secondes, 0,6 par défaut) pour photographier la marche et ses effets.
 	var marcher := OS.get_environment("BOBO_MARCHE")
@@ -509,7 +528,9 @@ func _lancer_autotest() -> void:
 	_stage.config = _config_depuis_env()
 	add_child(_stage)
 	_ajouter_aide()
-	if OS.get_environment("BOBO_AUTOTEST6") != "":
+	if OS.get_environment("BOBO_AUTOTEST8") != "":
+		_autotest_j8()
+	elif OS.get_environment("BOBO_AUTOTEST6") != "":
 		_autotest_j6()
 	elif OS.get_environment("BOBO_AUTOTEST5") != "":
 		_autotest_j5()
@@ -532,6 +553,16 @@ func _config_depuis_env() -> Dictionary:
 	if taille.find("x") > 0:
 		var morceaux := taille.split("x")
 		cfg["taille"] = Vector2i(int(morceaux[0]), int(morceaux[1]))
+	if OS.get_environment("BOBO_AUTOTEST8") != "":
+		# J8 : stage court avec boss de fin de monde (arène) et armes activées
+		cfg = {"taille": Vector2i(21, 15), "coeurs": 1, "boucles": 0.0, "seed": 5, "monde": 0,
+			"boss": true, "armes": true, "ennemis": {}, "renforts": [],
+			"obstacles": {"pointes": 0, "lasers": 0, "blocs": 0, "portes": 0}, "coef_vitesse": 1.0}
+		return cfg
+	if OS.get_environment("BOBO_AUTOTEST") != "" or OS.get_environment("BOBO_AUTOTEST4") != "" \
+			or OS.get_environment("BOBO_AUTOTEST5") != "" or OS.get_environment("BOBO_AUTOTEST6") != "":
+		# autotests J3–J6 : pas de cœur d'arme aléatoire (déterminisme des tests)
+		cfg["armes"] = false
 	if OS.get_environment("BOBO_AUTOTEST") != "" or OS.get_environment("BOBO_AUTOTEST4") != "" \
 			or OS.get_environment("BOBO_AUTOTEST5") != "":
 		cfg["ennemis"] = {}
@@ -1201,3 +1232,177 @@ func _case_eloignee_de(stage: Stage, source: Vector2i, dist_min: int) -> Vector2
 			dmax = dist[c]
 			meilleure = c
 	return meilleure
+
+
+# --- Autotest J8 : arène de boss, cœurs de soin, armes (stages + boss), HUD ---
+func _autotest_j8() -> void:
+	await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	var stage: Stage = _stage
+	var bobo: Robot = stage._bobo
+	var ok := true
+	var r := false
+
+	# 1) Stage normal : cœur d'arme (Pistolet au monde 1) au bout de 15 s → 2 utilisations, changement d'arme
+	stage._t_coeur_arme = Stage.COEUR_ARME_DELAI - 0.15
+	await get_tree().create_timer(0.35).timeout
+	var coeur_arme: CoeurBonus = null
+	for c in stage._coeurs_bonus:
+		if is_instance_valid(c) and c.type == "arme":
+			coeur_arme = c
+	r = coeur_arme != null and coeur_arme.kind == "pistolet" and stage.grille.est_ouvert(coeur_arme.cellule)
+	print("AUTOTEST J8 stage : coeur d'arme aleatoire (Pistolet) : %s" % _etat_ok(r)); ok = ok and r
+	if coeur_arme != null:
+		_teleporter_bobo(bobo, coeur_arme.cellule)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	r = stage._arme_equipee == "pistolet" and stage._arme_charges == 2 and stage._arme_kind == "pistolet"
+	print("AUTOTEST J8 stage : arme obtenue = Pistolet x2 utilisations : %s" % _etat_ok(r)); ok = ok and r
+	stage._changer_arme()
+	var bascule_flash: bool = stage._arme_equipee == ""
+	stage._changer_arme()
+	r = bascule_flash and stage._arme_equipee == "pistolet"
+	print("AUTOTEST J8 arme : changement Flash <-> arme (X / Tab / clic) : %s" % _etat_ok(r)); ok = ok and r
+	r = stage._hud.arme_possedee and stage._hud.arme_affichee == "pistolet" and stage._hud.zone_arme().size.x > 0.0
+	print("AUTOTEST J8 HUD : arme possedee + zone cliquable/tactile : %s" % _etat_ok(r)); ok = ok and r
+
+	# 2) Transition : portail de x-5 (boss=true) → arène de boss 15×11 + caméra 0,75
+	stage.coeurs.clear()
+	stage.coeurs_restants = 0
+	stage._portail.ouvrir()
+	_teleporter_bobo(bobo, stage.sortie)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = stage._mode_arene and stage._boss != null and stage._boss.pv == 3 and stage._boss_pv_max == 3 \
+		and stage.grille.largeur == Stage.ARENE_L and stage.grille.hauteur == Stage.ARENE_H \
+		and stage.grille.est_ouvert(Vector2i(7, 9)) and not stage.grille.est_ouvert(Vector2i(2, 2)) \
+		and is_equal_approx(stage._camera.zoom.x, Stage.ZOOM_ARENE) and stage.sortie == Vector2i(7, 10) \
+		and stage._arme_equipee == ""
+	print("AUTOTEST J8 boss : arene 15x11 + camera 0,75 + boss 3 PV (Foret) : %s" % _etat_ok(r)); ok = ok and r
+	await get_tree().create_timer(0.75).timeout
+
+	# 3) Cœur de soin : apparition aléatoire + ramassage = +1 vie
+	stage.vies = 2
+	stage._t_coeur_soin = Stage.COEUR_SOIN_INTERVALLE - 0.15
+	var t_att := 0.0
+	while stage._nb_coeurs_bonus("soin") == 0 and t_att < 1.0:
+		await get_tree().process_frame
+		t_att += get_process_delta_time()
+	var soin: CoeurBonus = null
+	for c in stage._coeurs_bonus:
+		if is_instance_valid(c) and c.type == "soin":
+			soin = c
+			break
+	var soin_spawn: bool = soin != null
+	if soin != null:
+		_teleporter_bobo(bobo, soin.cellule)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	r = soin_spawn and stage.vies == 3 and stage._nb_coeurs_bonus("soin") == 0
+	print("AUTOTEST J8 coeurs : soin aleatoire ramasse -> +1 vie : %s" % _etat_ok(r)); ok = ok and r
+	stage.vies = 3
+
+	# 4) Flash sur le boss : −1 PV, invulnérable 2 s, 2 ombres invoquées + 1 cœur d'arme lâché
+	var boss: Boss = stage._boss
+	boss.apparition = 0.0
+	boss.scale = Vector2.ONE
+	boss.modulate = Color.WHITE
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.gele = 0.0
+	boss.en_mouvement = false
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	stage.flash_dispo = 1.0
+	stage._declencher_flash()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var arme_au_sol := false
+	for c in stage._coeurs_bonus:
+		if is_instance_valid(c) and c.type == "arme":
+			arme_au_sol = c.kind == "pistolet"
+	var ombres_ok := 0
+	for e in stage._ennemis:
+		if is_instance_valid(e):
+			ombres_ok += 1
+	r = boss.pv == 2 and boss.invulnerable > 0.0 and ombres_ok == 2 and arme_au_sol
+	print("AUTOTEST J8 boss : Flash = -1 PV + invulnerable + 2 Patrouilleurs + coeur d'arme : %s (pv=%d, ombres=%d)" % [_etat_ok(r), boss.pv, ombres_ok]); ok = ok and r
+	stage.flash_dispo = 1.0
+	stage._declencher_flash()
+	await get_tree().process_frame
+	r = boss.pv == 2
+	print("AUTOTEST J8 boss : invulnerable 2 s apres le coup (2e Flash sans effet) : %s" % _etat_ok(r)); ok = ok and r
+
+	# 5) Cœur d'arme du boss : ramassé → Pistolet 1 min (60 s)
+	var coeur_b: CoeurBonus = null
+	for c in stage._coeurs_bonus:
+		if is_instance_valid(c) and c.type == "arme":
+			coeur_b = c
+			break
+	var coeur_b_ok: bool = coeur_b != null
+	if coeur_b != null:
+		_teleporter_bobo(bobo, coeur_b.cellule)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	r = coeur_b_ok and stage._arme_equipee == "pistolet" and float(stage._armes_boss.get("pistolet", 0.0)) > 55.0
+	print("AUTOTEST J8 arme boss : coeur d'arme -> Pistolet 1 min (chrono) : %s (pistolet=%.1f s)" % [_etat_ok(r), float(stage._armes_boss.get("pistolet", 0.0))]); ok = ok and r
+
+	# 6) Pistolet sur le boss : −1 PV à distance
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.en_mouvement = false
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	bobo._direction = "up"
+	stage._recharges["pistolet"] = 1.0
+	stage._declencher_flash()
+	await get_tree().process_frame
+	r = boss.pv == 1
+	print("AUTOTEST J8 Pistolet : tir droit sur le boss = -1 PV : %s (pv=%d)" % [_etat_ok(r), boss.pv]); ok = ok and r
+
+	# 7) Givre : gèle le boss 2,5 s + fragile (coup suivant ×2)
+	stage._obtenir_arme("givre", bobo.position)
+	boss.invulnerable = 0.0
+	boss.etourdi = 0.0
+	boss.en_mouvement = false
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	bobo._direction = "up"
+	stage._recharges["givre"] = 1.0
+	stage._arme_equipee = "givre"
+	stage._declencher_flash()
+	await get_tree().process_frame
+	r = boss.gele > 2.0 and boss.fragile
+	print("AUTOTEST J8 Givre : boss gele 2,5 s + fragile : %s (gele=%.1f)" % [_etat_ok(r), boss.gele]); ok = ok and r
+	# coup suivant ×2 (Flash) : 1 → 0 PV → boss vaincu + portail ouvert
+	boss.invulnerable = 0.0
+	stage._arme_equipee = ""
+	stage.flash_dispo = 1.0
+	_teleporter_bobo(bobo, Vector2i(7, 6))
+	boss.cellule = Vector2i(7, 4)
+	boss.position = Boss.centre_px(Vector2i(7, 4))
+	stage._declencher_flash()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = stage._boss == null and stage._boss_pv == 0 and stage._portail != null and stage._portail.ouvert
+	print("AUTOTEST J8 boss : fragile x2 -> vaincu (0 PV) + portail ouvert : %s" % _etat_ok(r)); ok = ok and r
+	var restantes := 0
+	for e in stage._ennemis:
+		if is_instance_valid(e):
+			restantes += 1
+	r = restantes == 0
+	print("AUTOTEST J8 boss : ombres invoquees eliminees a la victoire : %s" % _etat_ok(r)); ok = ok and r
+
+	# 8) Sortie : Bobo marche dans le portail → stage réussi
+	_teleporter_bobo(bobo, stage.sortie)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	r = stage.etat == "reussi"
+	print("AUTOTEST J8 sortie : portail de l'arene -> stage reussi : %s" % _etat_ok(r)); ok = ok and r
+
+	print("AUTOTEST J8 RESULTAT : %s" % _etat_ok(ok))
+	get_tree().quit(0 if ok else 1)

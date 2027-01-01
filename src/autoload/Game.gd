@@ -146,6 +146,8 @@ func _assurer_actions() -> void:
 	_action_deplacement("move_left", [KEY_LEFT], [KEY_A], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
 	_action_deplacement("move_right", [KEY_RIGHT], [KEY_D], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
 	_action_touche("flash", [KEY_SPACE, KEY_E], [JOY_BUTTON_A])
+	# Changer d'arme (Flash <-> arme obtenue) : X ou Tab au clavier, LB/RB à la manette, clic / tap sur l'icône du HUD.
+	_action_touche("arme_suivante", [KEY_X, KEY_TAB], [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER])
 	# Menu de pause : touche A du clavier (demande utilisateur, remplace Échap) ; P et Start restent en secours.
 	# Échap n'ouvre plus le menu en jeu (il reste accepté dans les écrans pour « retour / fermer »).
 	_action_touche("pause", [KEY_A, KEY_P], [JOY_BUTTON_START])

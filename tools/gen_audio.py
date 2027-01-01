@@ -456,12 +456,103 @@ def musique_monde3():
     _mus("musique_monde3", buf, 0.80)
 
 
+
+
+def generer_sfx_pouvoirs_boss():
+    """SFX des armes (obtention / fin / tirs) et du boss (apparition, touche, invocation, vaincu)."""
+    # --- armes ---
+    b = silence(0.38)
+    for i, n in enumerate(("C6", "E6", "G6")):
+        mix(b, tone(freq(n), 0.16, "tri", 0.30, 0.004, 0.13), i * 0.065)
+        mix(b, tone(freq(n) * 2, 0.10, "sine", 0.10, 0.003, 0.09), i * 0.065)
+    mix(b, bruit_filtre(0.16, 0.10, 0.01, 0.14, lp=1.0, hp=0.6, seed=901), 0.02)
+    _sfx("arme_obtenue", b)
+    b = silence(0.36)
+    for i, n in enumerate(("G5", "E5", "C5")):
+        mix(b, tone(freq(n), 0.16, "tri", 0.28, 0.003, 0.12, slide=-0.25), i * 0.06)
+    mix(b, bruit_filtre(0.16, 0.10, 0.004, 0.14, lp=1.0, hp=0.5, seed=902), 0.05)
+    _sfx("arme_fin", b)
+    b = silence(0.16)
+    mix(b, tone(1500, 0.12, "saw", 0.26, 0.001, 0.10, slide=-0.85))
+    mix(b, tone(0, 0.02, "noise", 0.18, 0.001, 0.016, seed=903))
+    mix(b, tone(320, 0.06, "sine", 0.16, 0.002, 0.05, slide=-0.3), 0.004)
+    _sfx("tir_pistolet", b, 0.78)
+    b = silence(0.40)
+    mix(b, bruit_filtre(0.36, 0.34, 0.05, 0.30, lp=0.55, hp=0.30, seed=904))
+    for i, fq in enumerate((2600, 3300, 4100)):
+        mix(b, tone(fq, 0.08, "sine", 0.07, 0.002, 0.07), 0.04 + i * 0.06)
+    _sfx("souffle_givre", b, 0.78)
+    b = silence(0.38)
+    mix(b, tone(95, 0.30, "sine", 0.42, 0.002, 0.26, slide=-0.45))
+    mix(b, tone(190, 0.16, "tri", 0.20, 0.002, 0.13, slide=-0.3))
+    mix(b, bruit_filtre(0.24, 0.22, 0.004, 0.20, lp=0.18, seed=905))
+    _sfx("onde_marteau", b)
+    # --- boss ---
+    b = silence(0.95)
+    mix(b, tone(62, 0.90, "saw", 0.30, 0.06, 0.5, slide=-0.35, vib=3.0))
+    mix(b, tone(93, 0.60, "tri", 0.18, 0.05, 0.4, slide=-0.3, vib=4.0), 0.10)
+    mix(b, bruit_filtre(0.85, 0.14, 0.10, 0.60, lp=0.14, seed=910), 0.0)
+    _sfx("boss_apparition", b)
+    b = silence(0.30)
+    mix(b, tone(140, 0.16, "sine", 0.36, 0.002, 0.12, slide=-0.55))
+    mix(b, tone(1240, 0.09, "tri", 0.16, 0.001, 0.07, slide=-0.2))
+    mix(b, bruit_filtre(0.10, 0.22, 0.001, 0.08, lp=1.0, hp=0.4, seed=911), 0.0)
+    _sfx("boss_touche", b, 0.82)
+    b = silence(0.46)
+    mix(b, tone(430, 0.22, "square", 0.16, 0.01, 0.16, slide=-0.35, duty=0.35))
+    mix(b, tone(300, 0.24, "saw", 0.16, 0.01, 0.18, slide=-0.4), 0.10)
+    mix(b, bruit_filtre(0.30, 0.10, 0.03, 0.24, lp=0.4, seed=912), 0.04)
+    _sfx("boss_invocation", b, 0.80)
+    b = silence(1.30)
+    mix(b, tone(190, 1.10, "saw", 0.28, 0.01, 0.7, slide=-0.85, vib=5.0))
+    mix(b, tone(95, 0.90, "sine", 0.26, 0.02, 0.6, slide=-0.6), 0.15)
+    mix(b, bruit_filtre(0.90, 0.22, 0.01, 0.85, lp=0.25, seed=913), 0.05)
+    for i, fq in enumerate((2200, 2800, 3400)):
+        mix(b, tone(fq, 0.10, "sine", 0.08, 0.002, 0.09), 0.35 + i * 0.09)
+    mix(b, tone(60, 0.30, "sine", 0.34, 0.004, 0.26, slide=-0.3), 0.95)
+    _sfx("boss_vaincu", b, 0.84)
+
+
+def musique_boss():
+    """Musique d'arène de boss : sombre et pulsée, 132 BPM, 8 mesures (~14,5 s)."""
+    bpm, bars = 132, 8
+    beat = 60.0 / bpm
+    bar = 4 * beat
+    buf = [0.0] * int(round(bars * bar * SR))
+    motifs = [
+        ("D2", ("D4", "F4", "A4", "D5", "A4", "F4", "A4", "F4")),
+        ("D2", ("D4", "F4", "A4", "D5", "C5", "A4", "F4", "A4")),
+        ("A#1", ("A#3", "D4", "F4", "A#4", "F4", "D4", "F4", "D4")),
+        ("C2", ("C4", "E4", "G4", "C5", "G4", "E4", "G4", "E4")),
+        ("D2", ("D4", "F4", "A4", "D5", "A4", "F4", "A4", "F4")),
+        ("A1", ("A3", "C#4", "E4", "A4", "E4", "C#4", "E4", "C#4")),
+        ("A#1", ("A#3", "D4", "F4", "A#4", "F4", "D4", "F4", "D4")),
+        ("A1", ("A3", "C#4", "E4", "A4", "G4", "E4", "C#4", "E4")),
+    ]
+    for i, (basse, arp) in enumerate(motifs):
+        t0 = i * bar
+        for k in range(8):
+            t = t0 + k * beat / 2
+            _pluck(buf, basse, t, 0.20, "saw", 0.13, 0.004, 0.10)
+            _pluck(buf, arp[k], t, 0.22, "square", 0.045, 0.004, 0.10)
+            _pluck(buf, arp[k], t + 0.012, 0.16, "tri", 0.04, 0.003, 0.09)
+            _hat(buf, t, 0.03, seed=500 + i * 8 + k)
+        for b_ in range(4):
+            _kick(buf, t0 + b_ * beat, 0.30 if b_ % 2 == 0 else 0.22)
+        _snare(buf, t0 + beat, 0.08, seed=550 + i)
+        _snare(buf, t0 + 3 * beat, 0.08, seed=560 + i)
+        _pad(buf, ("D3", "F3", "A3") if i % 2 == 0 else ("A#2", "D3", "F3"), t0, bar * 0.95, "saw", 0.030, 0.25, 0.5)
+    _mus("musique_boss", buf, 0.80)
+
+
 def main():
     generer_sfx()
+    generer_sfx_pouvoirs_boss()
     musique_menu()
     musique_monde1()
     musique_monde2()
     musique_monde3()
+    musique_boss()
     print(f"Audio genere : {_debit_sfx['n']} SFX + {_debit_mus['n']} musiques dans {AUDIO}")
 
 

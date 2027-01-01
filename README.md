@@ -53,6 +53,11 @@
 - **Animations** (purement visuelles, aucun changement de gameplay) : ennemis qui flottent (Patrouilleur, Chasseur) ou respirent (Gardien) avec halo qui pulse ; éclat « ! » quand le Chasseur repère Bobo et état grisé pendant son repos ; pointes qui clignotent en pré-alerte puis étincellent ; laser qui scintille et éclate à l'allumage ; chevrons du bloc mobile qui pulsent en mouvement ; porte qui pulse puis s'ouvre en fondu (0,3 s) ; levier qui bascule avec halo ambre.
 - **Marche de Bobo animée** : cycle en 4 temps (contact / passage), rebond, étirement-écrasement, léger penché vers l'avant en profil, lanterne qui pulse à chaque pas. Les effets de pas suivent le monde : **Forêt** feuilles vertes + lucioles + anneau vert mousse, **Désert** sable rose + grains dorés + anneau rose, **Volcan** braises + cendres + fissure de lave + anneau orange.
 - **Effets d'ennemis par monde** : en déplacement, Patrouilleur et Chasseur traînent les particules de leur biome (feuilles/lucioles, sable/grains dorés, braises/cendres) ; l'alerte du Chasseur fait gicler ces particules autour de lui ; le Gardien les fait tourner en orbite autour de lui, avec un anneau au sol assorti.
+- **Boss de fin de monde** (phase 2 du stage x-5, après le portail) : arène fermée **15×11** (caméra dézoomée à 0,75 dans l'arène uniquement, les 15 stages gardent le zoom 1) et 3 boss — **Gardien Sylvestre** (Forêt, 3 PV, invoque 2 Patrouilleurs), **Gardien du Crépuscule** (Désert, 4 PV, 2 Chasseurs), **Colosse de Lave** (Volcan, 5 PV, 1 Patrouilleur + 1 Gardien). Le Flash reste l'arme de base : −1 PV, le boss devient invulnérable 2 s, les ombres invoquées éclatent. Rien ne change dans les 15 stages avant le portail.
+- **Armes** (débloquées par monde, en plus du Flash toujours disponible) : **Pistolet de lumière** (Monde 1, tir droit 7 cases : −1 PV au boss / élimine l'ombre), **Souffle de givre** (Monde 2, cône 3 cases : gèle les ombres 4 s, le boss 2,5 s et le rend fragile ×2), **Marteau** (Monde 3, onde 2 cases : repousse de 2 cases ; mur/pilier = ombre éliminée, boss −1 PV + étourdi 2 s). En **stage normal** : 1 cœur d'arme aléatoire par stage (vers 15 s, reste 20 s) → **Pistolet ×2, Givre ×1 ou Marteau ×1** utilisations puis retour au Flash. Dans l'**arène de boss** : le boss lâche un cœur d'arme à chaque PV perdu → arme équipée **1 minute** (chrono au HUD) puis disparition. Changer d'arme : **X / Tab**, LB/RB ou clic / tap sur l'icône du HUD.
+- **Cœurs de soin** (arène de boss) : apparaissent à une case libre aléatoire toutes les 10 s si Bobo a moins de 3 vies (max 2 au sol, 12 s avant de s'éteindre) → +1 vie.
+- **HUD « sans panneau »** : plus de grand fond bleu ; icônes et textes à contour sombre + ombre (lisibles sur tous les fonds) ; le chip d'arme (nom + jauge : utilisations ou chrono) s'affiche entre les cœurs et le chrono en paysage, l'emplacement du pouvoir actif en portrait ; le boss n'affiche que ses icônes de vie (pleines / vides) centrées sous le HUD.
+- **Effets** : arme obtenue (anneau + éclats colorés), arme perdue ou changée, cœur de soin ramassé (anneau vert + « +1 »), apparition / clignotement / expiration des cœurs, ombre éliminée, boss touché (blanchit + icône de vie qui éclate) et vaincu (gerbe + « VAINCU ! »).
 - **Éclairage réel Godot 2D** : `CanvasModulate` pour la nuit, `PointLight2D` pour la lanterne, le flash, les lasers, le portail et les ombres, `LightOccluder2D` sur les murs pour les ombres portées.
 - **Interface complète** : titre, sélection des stages (records, cadenas, total), intro de monde, HUD compact, pause, réglages, stage réussi / échoué, fin + crédits.
 - **FR / EN** (détection automatique de la langue de l'OS + sélecteur), **paysage et portrait**, **souris + clavier + manette + tactile** (joystick libre qui n'apparaît qu'au toucher, n'importe où sous le HUD, et disparaît au relâchement ; **double-tap = Flash** ; pas de bouton Flash ; bouton Pause en haut à droite ; HUD portrait sur une barre compacte de 52 px : vies, Flash, cœurs, chrono, pause).
@@ -87,7 +92,8 @@ P = Patrouilleur · C = Chasseur · G = Gardien — paramètres dans `levels/wor
 | Action | PC | Mobile (tactile) | Manette |
 |---|---|---|---|
 | Se déplacer | Clic sur une case (chemin A\*) · ZQSD / WASD / flèches | **Joystick libre** : apparaît là où tu touches (n'importe où sous le HUD), glisse pour se déplacer — pas de tap-to-move | Stick ou croix |
-| Flash | Espace ou E | **Double-tap** rapide sur le joystick (2 appuis au même endroit) | A |
+| Flash (ou l'arme équipée) | Espace ou E | **Double-tap** rapide sur le joystick (2 appuis au même endroit) | A |
+| Changer d'arme | **X** ou **Tab** (ou clic sur l'icône d'arme du HUD) | Tap sur l'icône d'arme du HUD | LB / RB |
 | Pause (menu) | **A** (ou P) | Bouton Pause (en haut à droite) | Start |
 
 Raccourcis des écrans : **Entrée** valider / continuer, **A** (ou Échap) retour / fermer dans les menus (sélection, intro, réglages, résultat, crédits), **R** rejouer (écran de résultat). En jeu, **Échap n'ouvre plus le menu** : c'est la touche **A** qui ouvre et referme la pause.
@@ -176,7 +182,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 - **Ajouter un ennemi** : un script dans `src/actors/` qui hérite de `Sentinel.gd` (`_choisir_destination`, `_au_contact`…), puis le déclarer dans `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **Ajouter un obstacle** : un script dans `src/actors/` (référence `stage`, case, méthode `cases_bloquees()` éventuelle), le placer dans `StagePlan.gd` et l'instancier dans `Stage._construire_obstacles`.
 - **Ajouter une langue** : dupliquer `locales/fr.lang` → `locales/xx.lang`, traduire, ajouter le code dans `Loc.LANGUES` et le libellé dans `EcranReglages`.
-- **Régénérer les assets** : `python tools/gen_assets.py` (164 PNG), `python tools/gen_audio.py` (31 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
+- **Régénérer les assets** : `python tools/gen_assets.py` (182 PNG), `python tools/gen_audio.py` (41 WAV), `python tools/gen_doc.py` (PDF). Couleurs, tailles et paramètres se règlent en tête de `tools/art.py`.
 
 ### Documentation
 
@@ -191,7 +197,7 @@ Toute l'interface et le jeu sont **construits par code** (GDScript) : un seul fi
 - **Concept et game design** : projet BOBO.
 - **Code et level design** : GDScript sur Godot 4.7.2.
 - **Graphismes** : générés par scripts Python (Pillow) — aucun asset externe.
-- **Audio** : synthèse Python (27 effets + 4 musiques, dont les 6 pas de Bobo par monde).
+- **Audio** : synthèse Python (36 effets + 5 musiques, dont les 6 pas de Bobo par monde et la musique d'arène de boss).
 - Inspiré de « Robot Navigateur v2 — Neon Grid » (projet Python/Tkinter dont BOBO est l'évolution autonome).
 
 ---
@@ -221,11 +227,16 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 - **Animations** (purely visual, no gameplay change): enemies hover (Patroller, Hunter) or breathe (Guardian) with a pulsing halo; the Hunter flashes "!" when it spots Bobo and turns grey during its rest; spikes blink while warning then spark; the laser shimmers and flashes on ignition; moving-block chevrons pulse while sliding; the door pulses then fades open (0.3 s); the lever flips with an amber halo.
 - **Animated Bobo walk**: 4-beat cycle (contact / passing), bounce, squash-and-stretch, slight forward lean in profile, lantern pulsing on every step. Footstep effects follow the world: **Forest** green leaves + fireflies + moss-green ring, **Desert** pink sand + golden grains + pink ring, **Volcano** embers + ash + lava crack + orange ring.
 - **Per-world enemy effects**: while moving, Patroller and Hunter trail their biome particles (leaves/fireflies, sand/golden grains, embers/ash); the Hunter's alert bursts these particles around it; the Guardian orbits them around itself with a matching ground ring.
+- **End-of-world bosses** (phase 2 of stage x-5, after the portal): closed **15×11** arena (camera zoomed out to 0.75 inside the arena only; the 15 stages keep zoom 1) and 3 bosses — **Sylvan Guardian** (Forest, 3 HP, summons 2 Patrollers), **Dusk Guardian** (Desert, 4 HP, 2 Hunters), **Lava Colossus** (Volcano, 5 HP, 1 Patroller + 1 Guardian). Flash stays the base weapon: −1 HP, boss invulnerable for 2 s, summoned shades burst. Nothing changes in the 15 stages before the portal.
+- **Weapons** (unlocked per world, on top of the always-available Flash): **Light Pistol** (World 1, straight 7-tile shot: −1 boss HP / kills the shade hit), **Frost Breath** (World 2, 3-tile cone: freezes shades 4 s, boss 2.5 s and makes it fragile ×2), **Hammer** (World 3, 2-tile shockwave: knocks back 2 tiles; wall/pillar = shade destroyed, boss −1 HP + stunned 2 s). In **normal stages**: 1 random weapon heart per stage (around 15 s, stays 20 s) → **Pistol ×2, Frost ×1 or Hammer ×1** uses then back to Flash. In the **boss arena**: the boss drops a weapon heart on every HP lost → weapon equipped for **1 minute** (HUD timer) then gone. Switch weapon: **X / Tab**, LB/RB or click / tap the HUD icon.
+- **Healing hearts** (boss arena): spawn on a random free tile every 10 s while Bobo has fewer than 3 lives (max 2 on the ground, gone after 12 s) → +1 life.
+- **Panel-less HUD**: the big blue backing panel is gone; icons and texts use a dark outline + soft shadow (readable on any background); the weapon chip (name + uses gauge or timer) sits between the hearts and the timer in landscape, the active power slot in portrait; the boss shows only its life icons (full / empty) centred under the HUD.
+- **Effects**: weapon gained (ring + coloured shards), weapon lost or switched, healing heart picked up (green ring + "+1"), heart spawn / blink / expire, shade destroyed, boss hit (flashes white + life pip bursts) and defeated (burst + "VAINCU !").
 - **Real Godot 2D lighting**: `CanvasModulate` night, `PointLight2D` lantern/flash/lasers/portal/cores, `LightOccluder2D` walls for cast shadows.
 - **Full UI**: title, stage select (records, padlocks, total), world intro, compact HUD, pause, settings, stage clear / failed, ending + credits.
 - **French / English** (auto-detected from the OS + selector), **landscape and portrait**, **mouse + keyboard + gamepad + touch** (free joystick that only appears while touching, anywhere below the HUD, and disappears on release; **double-tap = Flash**; no Flash button; Pause button at the top right; portrait HUD on a single 52 px compact bar: lives, Flash, hearts, timer, pause).
 - **Local save** `user://save.json` (cleared stages, best times, settings). Flexible unlocking: a clear opens the next stage; **3 cleared stages out of 5** open the next world.
-- **All sounds and music generated by scripts**: 27 SFX + 4 looping tracks. **Per-world Bobo footsteps**: Forest = leaf rustle + soft wooden knock, Desert = long sandy breath, Volcano = dry stone clack + ember crackle (2 variants A/B alternating, ±4 % pitch, quiet volume, played on each footstep).
+- **All sounds and music generated by scripts**: 36 SFX + 5 looping tracks. **Per-world Bobo footsteps**: Forest = leaf rustle + soft wooden knock, Desert = long sandy breath, Volcano = dry stone clack + ember crackle (2 variants A/B alternating, ±4 % pitch, quiet volume, played on each footstep).
 - **Offline**, no account, no server, no external assets.
 
 ### Controls
@@ -233,7 +244,8 @@ Every attempt regenerates the maze and the **light hearts**. Collect every heart
 | Action | PC | Touch | Gamepad |
 |---|---|---|---|
 | Move | Click a tile (A\* path) · WASD / arrows | **Free joystick**: appears wherever you touch (anywhere below the HUD), drag to move — no tap-to-move | Stick / D-pad |
-| Flash | Space or E | **Double-tap** the joystick (two quick taps at the same spot) | A |
+| Flash (or equipped weapon) | Space or E | **Double-tap** the joystick (two quick taps at the same spot) | A |
+| Switch weapon | **X** or **Tab** (or click the weapon icon in the HUD) | Tap the weapon icon in the HUD | LB / RB |
 | Pause (menu) | **A** (or P) | Pause button (top right) | Start |
 
 Screen shortcuts: **Enter** confirm / continue, **A** (or Esc) back / close in menus (stage select, intro, settings, result, credits), **R** replay (result screen). In game, **Esc no longer opens the menu**: press **A** to open and close the pause. *QWERTY note: A is also move-left (WASD) — use P in that case.*
@@ -268,7 +280,7 @@ Windowed self-tests: `BOBO_AUTOTEST` (movement), `_4` (hearts, gate, lives, flas
 - **New enemy**: subclass `Sentinel.gd` in `src/actors/`, register it in `Stage._construire_ennemis` / `_faire_apparaitre_renfort`.
 - **New hazard**: script in `src/actors/`, placement in `StagePlan.gd`, instantiation in `Stage._construire_obstacles`.
 - **New language**: copy `locales/fr.lang` → `locales/xx.lang`, translate, add the code to `Loc.LANGUES`.
-- **Regenerate assets**: `python tools/gen_assets.py` (164 PNG), `python tools/gen_audio.py` (31 WAV), `python tools/gen_doc.py` (PDF).
+- **Regenerate assets**: `python tools/gen_assets.py` (182 PNG), `python tools/gen_audio.py` (41 WAV), `python tools/gen_doc.py` (PDF).
 
 ### Credits
 

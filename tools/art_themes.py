@@ -382,3 +382,224 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+#  BOSS de fin de monde (Forêt / Désert / Volcan) : 2 images A/B (128 px)
+# ---------------------------------------------------------------------------
+def _arc(c, cx, cy, r, a0, a1, color, w=3.0, steps=16):
+    pts = []
+    for k in range(steps + 1):
+        a = math.radians(a0 + (a1 - a0) * k / steps)
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    c.line(pts, color, w=w)
+
+
+def _boss_foret(t, f):
+    """Gardien Sylvestre (Forêt) : colosse d'écorce et de mousse, bois de cerf feuillus."""
+    c = Cv()
+    dy = -3.5 * f
+    c.rr(28, 102, 52, 116, 5, fill=t["dark"], outline=t["outline"], w=2.0)
+    c.rr(68, 102, 92, 116, 5, fill=t["dark"], outline=t["outline"], w=2.0)
+    c.rr(6, 72, 30, 96, 8, fill=t["body"], outline=t["outline"], w=2.2)
+    c.rr(90, 72, 114, 96, 8, fill=t["body"], outline=t["outline"], w=2.2)
+    c.rr(8, 48, 40, 78, 11, fill=t["dark"], outline=t["outline"], w=2.6)
+    c.rr(80, 48, 112, 78, 11, fill=t["dark"], outline=t["outline"], w=2.6)
+    c.rr(22, 46, 98, 110, 18, fill=t["body"], outline=t["outline"], w=3.0)
+    c.rr(32, 52, 88, 104, 12, outline=t["outline"], w=1.0)
+    # écorce
+    c.line([(29, 58), (37, 66), (31, 76)], t["dark"], w=1.8)
+    c.line([(91, 62), (85, 72), (92, 82)], t["dark"], w=1.8)
+    c.line([(30, 98), (38, 104)], t["dark"], w=1.4)
+    # feuilles sur les épaules
+    for (x, y, a, sz) in ((12, 48, -2.5, 15), (22, 48, -1.9, 13), (108, 48, -0.64, 15), (98, 48, -1.2, 13)):
+        _feuille(c, x, y, a, sz, t)
+    # tête + bois
+    c.rr(38, 26, 82, 58, 12, fill=t["dark"], outline=t["outline"], w=2.4)
+    c.line([(60, 28), (60, 15 + dy)], t["outline"], w=2.6)
+    c.line([(44, 28), (36, 17 + dy), (26, 12 + dy)], t["outline"], w=3.0)
+    c.line([(76, 28), (84, 17 + dy), (94, 12 + dy)], t["outline"], w=3.0)
+    for (x, y, a, sz) in ((26, 12 + dy, -2.5, 17), (26, 12 + dy, -1.5, 14), (94, 12 + dy, -0.64, 17),
+                          (94, 12 + dy, -1.64, 14), (60, 15 + dy, -1.57, 16), (60, 15 + dy, -0.7, 13), (60, 15 + dy, -2.44, 13)):
+        _feuille(c, x, y, a, sz, t)
+    c.rr(47, 37, 73, 49, 6, fill=t["visor"], outline=t["outline"], w=1.3)
+    c.ci(54, 43, 3.4, fill=t["eye"])
+    c.ci(66, 43, 3.4, fill=t["eye"])
+    # cœur de poitrine
+    c.rr(44, 64, 76, 96, 8, fill=t["dark"], outline=t["glow"], w=2.2)
+    c.poly([(60, 70), (69, 80), (60, 92), (51, 80)], fill=t["glow"])
+    c.glow(60, 80, 24, t["glow_rgb"], 0.45 + 0.2 * f)
+    if f:
+        c.ci(18, 40, 2.2, fill=t["glow"])
+        c.ci(104, 36, 1.8, fill=t["leaf_hi"])
+    return c
+
+
+def _boss_desert(t, f):
+    """Gardien du Crépuscule (Désert) : pharaon d'ombre, croissant d'or et bandes dorées."""
+    c = Cv()
+    dy = -3.5 * f
+    c.rr(28, 96, 92, 116, 10, fill=t["dark"], outline=t["outline"], w=2.2)
+    c.rr(8, 76, 28, 96, 8, fill=t["dark"], outline=t["outline"], w=2.2)
+    c.rr(92, 76, 112, 96, 8, fill=t["dark"], outline=t["outline"], w=2.2)
+    c.rr(8, 48, 38, 74, 9, fill=t["body"], outline=t["outline"], w=2.6)
+    c.rr(82, 48, 112, 74, 9, fill=t["body"], outline=t["outline"], w=2.6)
+    c.rr(24, 46, 96, 104, 16, fill=t["body"], outline=t["outline"], w=3.0)
+    # bandes dorées
+    c.rr(12, 54, 34, 58, 2, fill=t["accent"])
+    c.rr(86, 54, 108, 58, 2, fill=t["accent"])
+    c.rr(92, 62, 108, 65, 1.5, fill=t["accent"])
+    c.rr(28, 98, 92, 102, 2, fill=t["accent"])
+    c.line([(28, 62), (44, 70)], t["accent"], w=1.4)
+    c.line([(92, 62), (76, 70)], t["accent"], w=1.4)
+    for (x, y) in ((40, 60), (80, 60), (60, 100)):
+        c.ci(x, y, 1.6, fill=t["accent"])
+    # tête + visière
+    c.rr(38, 26, 82, 58, 12, fill=t["dark"], outline=t["outline"], w=2.4)
+    c.rr(46, 37, 74, 49, 7, fill=t["visor"], outline=t["outline"], w=1.3)
+    c.el(54, 43, 4.2, 2.6, fill=t["eye"])
+    c.el(66, 43, 4.2, 2.6, fill=t["eye"])
+    # croissant d'or (couronne) + pointes latérales
+    _arc(c, 60, 27, 18, -165, -15, t["accent"], w=4.6)
+    _arc(c, 40, 30 + dy * 0.6, 12, -175, -55, t["accent"], w=3.0)
+    _arc(c, 80, 30 + dy * 0.6, 12, -125, -5, t["accent"], w=3.0)
+    c.poly([(60, 4 + dy), (64, 10 + dy), (60, 16 + dy), (56, 10 + dy)], fill=t["accent"])
+    c.glow(60, 10 + dy, 14, (255, 200, 110), 0.30 + 0.15 * f)
+    # cœur de poitrine
+    c.rr(44, 64, 76, 94, 8, fill=t["dark"], outline=t["glow"], w=2.2)
+    c.poly([(60, 70), (68, 79), (60, 90), (52, 79)], fill=t["glow"])
+    c.glow(60, 79, 24, t["glow_rgb"], 0.45 + 0.2 * f)
+    if f:
+        c.ci(16, 44, 1.8, fill=t["accent"])
+        c.ci(104, 42, 1.6, fill=t["accent"])
+    return c
+
+
+def _boss_volcan(t, f):
+    """Colosse de Lave (Volcan) : basalte massif, couronne de pics et fissures rougeoyantes."""
+    c = Cv()
+    dy = -3.0 * f
+    c.rr(26, 102, 52, 116, 5, fill=t["dark"], outline=t["outline"], w=2.0)
+    c.rr(68, 102, 94, 116, 5, fill=t["dark"], outline=t["outline"], w=2.0)
+    c.rr(2, 74, 26, 98, 8, fill=t["dark"], outline=t["outline"], w=2.4)
+    c.rr(94, 74, 118, 98, 8, fill=t["dark"], outline=t["outline"], w=2.4)
+    c.rr(2, 46, 36, 80, 9, fill=t["body"], outline=t["outline"], w=3.2)
+    c.rr(84, 46, 118, 80, 9, fill=t["body"], outline=t["outline"], w=3.2)
+    c.rr(18, 42, 102, 112, 18, fill=t["body"], outline=t["outline"], w=3.4)
+    # fissures de lave (torse, épaules, bras)
+    for ligne in ([(24, 56), (33, 64), (25, 74), (35, 82)], [(96, 58), (87, 68), (95, 78), (85, 88)],
+                  [(7, 54), (15, 62), (9, 71)], [(113, 56), (105, 64), (111, 73)], [(8, 84), (16, 90)]):
+        c.line(ligne, t["outline"], w=2.6)
+        c.line(ligne, t["glow"], w=1.0)
+    # tête + visière + yeux fâchés
+    c.rr(38, 26, 82, 58, 12, fill=t["dark"], outline=t["outline"], w=2.4)
+    c.rr(46, 36, 74, 50, 6, fill=t["visor"], outline=t["outline"], w=1.3)
+    c.poly([(50, 39), (58, 42), (58, 47), (50, 45)], fill=t["eye"])
+    c.poly([(70, 39), (62, 42), (62, 47), (70, 45)], fill=t["eye"])
+    # couronne de basalte (pics)
+    c.poly([(42, 28), (35, 7 + dy * 0.4), (49, 20), (54, 2 + dy * 0.4), (60, 18), (66, 2 + dy * 0.4),
+            (71, 20), (85, 7 + dy * 0.4), (78, 28)], fill=t["dark"], outline=t["outline"], w=2.4)
+    c.poly([(54, 2 + dy * 0.4), (60, 18), (66, 2 + dy * 0.4)], fill=t["glow"])
+    # cœur de poitrine + fissure qui descend
+    c.rr(44, 64, 76, 96, 7, fill=t["dark"], outline=t["glow"], w=2.2)
+    c.poly([(60, 70), (68, 80), (60, 92), (52, 80)], fill=t["glow"])
+    c.line([(60, 96), (58, 103), (62, 110)], t["outline"], w=2.2)
+    c.line([(60, 96), (58, 103), (62, 110)], t["glow"], w=0.9)
+    c.glow(60, 80, 26, t["glow_rgb"], 0.50 + 0.2 * f)
+    _braise(c, 112, 44, 2.4, t)
+    _braise(c, 12, 42, 2.2, t)
+    if f:
+        _braise(c, 102, 36, 1.8, t)
+        _braise(c, 20, 34, 1.6, t)
+    return c
+
+
+BOSS_FN = {"foret": _boss_foret, "desert": _boss_desert, "volcan": _boss_volcan}
+BOSS_INFO = {
+    "foret": dict(nom="Gardien Sylvestre", pv=3, invoc="2 Patrouilleurs", rythme="lent (0,60 s / case)"),
+    "desert": dict(nom="Gardien du Crépuscule", pv=4, invoc="2 Chasseurs", rythme="vif (0,50 s / case)"),
+    "volcan": dict(nom="Colosse de Lave", pv=5, invoc="1 Patrouilleur + 1 Gardien", rythme="charges (0,55 s puis pointe)"),
+}
+
+
+
+
+def render_boss_theme(theme, frame=0, size=128):
+    """Boss du monde `theme` (foret / desert / volcan), image A (0) ou B (1)."""
+    t = THEMES[theme]
+    fn = {"foret": _boss_foret, "desert": _boss_desert, "volcan": _boss_volcan}[theme]
+    return fn(t, frame).out(size)
+
+
+# ---------------------------------------------------------------------------
+#  Icônes d'armes (HUD) + cœurs d'armes (pickups)
+# ---------------------------------------------------------------------------
+COULEURS_ARMES = {"pistolet": (255, 214, 110), "givre": (140, 220, 255), "marteau": (255, 150, 70)}
+
+
+def render_icone_arme(kind, size=64):
+    """Icône d'arme (transparente) : Pistolet = éclair doré, Givre = flocon, Marteau = ondes."""
+    s = size * 4
+    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = s / 2.0
+    col = COULEURS_ARMES[kind] + (255,)
+    if kind == "pistolet":
+        d.line([(s * 0.14, c), (s * 0.86, c)], fill=col, width=max(2, int(s * 0.09)))
+        d.polygon([(s * 0.86, c), (s * 0.62, c - s * 0.17), (s * 0.66, c), (s * 0.62, c + s * 0.17)], fill=col)
+        d.ellipse([s * 0.08, c - s * 0.08, s * 0.26, c + s * 0.08], fill=(255, 248, 220, 255))
+    elif kind == "givre":
+        for k in range(6):
+            a = k * math.pi / 3
+            x1, y1 = c + math.cos(a) * s * 0.40, c + math.sin(a) * s * 0.40
+            d.line([(c, c), (x1, y1)], fill=col, width=max(2, int(s * 0.055)))
+            bx, by = c + math.cos(a) * s * 0.26, c + math.sin(a) * s * 0.26
+            for da in (0.6, -0.6):
+                d.line([(bx, by), (bx + math.cos(a + da) * s * 0.13, by + math.sin(a + da) * s * 0.13)],
+                       fill=col, width=max(2, int(s * 0.045)))
+        d.ellipse([c - s * 0.08, c - s * 0.08, c + s * 0.08, c + s * 0.08], fill=(240, 252, 255, 255))
+    else:  # marteau : ondes
+        for r, w in ((s * 0.42, 0.07), (s * 0.30, 0.08), (s * 0.18, 0.09)):
+            d.arc([c - r, c - r, c + r, c + r], -60, 60, fill=col, width=max(2, int(s * w)))
+        d.ellipse([c - s * 0.09, c - s * 0.09, c + s * 0.09, c + s * 0.09], fill=(255, 236, 200, 255))
+    return im.resize((size, size), Image.LANCZOS)
+
+
+def render_coeur_arme(kind, size=64):
+    """Cœur d'arme (pickup) : cœur coloré (or / bleu glacé / orange) avec contour sombre et glyphe."""
+    S2 = 4
+    W = 64 * S2
+    col = COULEURS_ARMES[kind]
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def coeur(scale, colr, dy=0.0):
+        P = lambda x, y: ((32 + (x - 32) * scale) * S2, (32 + dy + (y - 32) * scale) * S2)
+        r = 13.0 * scale * S2
+        for cx, cy in ((21.0, 26.0), (43.0, 26.0)):
+            px, py = P(cx, cy)
+            d.ellipse([px - r, py - r, px + r, py + r], fill=colr)
+        d.polygon([P(9.5, 31.0), P(54.5, 31.0), P(32.0, 56.5)], fill=colr)
+
+    coeur(1.20, (6, 10, 22, 255), dy=1.2)
+    coeur(1.0, col + (255,))
+    hl = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ImageDraw.Draw(hl).ellipse([19.5 * S2, 17.5 * S2, 26.5 * S2, 22.5 * S2], fill=(255, 255, 255, 165))
+    img.alpha_composite(hl)
+    d = ImageDraw.Draw(img)
+    g = (28, 20, 10, 235)
+    wv = max(2, int(2.2 * S2))
+    if kind == "pistolet":  # éclair
+        d.polygon([(32 * S2, 26 * S2), (40 * S2, 26 * S2), (35 * S2, 32 * S2), (41 * S2, 32 * S2),
+                   (28 * S2, 44 * S2), (32 * S2, 35 * S2), (27 * S2, 35 * S2)], fill=g)
+    elif kind == "givre":  # flocon
+        for k in range(3):
+            a = k * math.pi / 3 + 0.3
+            d.line([((32 - math.cos(a) * 9) * S2, (35 - math.sin(a) * 9) * S2),
+                    ((32 + math.cos(a) * 9) * S2, (35 + math.sin(a) * 9) * S2)], fill=g, width=wv)
+        d.ellipse([(32 - 2.4) * S2, (35 - 2.4) * S2, (32 + 2.4) * S2, (35 + 2.4) * S2], fill=g)
+    else:  # marteau : ondes
+        for r in (5.0, 9.0):
+            d.arc([(32 - r) * S2, (35 - r) * S2, (32 + r) * S2, (35 + r) * S2], -70, 70, fill=g, width=wv)
+        d.ellipse([(32 - 2.6) * S2, (35 - 2.6) * S2, (32 + 2.6) * S2, (35 + 2.6) * S2], fill=g)
+    return img.resize((size, size), Image.LANCZOS)

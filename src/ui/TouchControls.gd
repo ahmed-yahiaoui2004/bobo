@@ -9,6 +9,7 @@ extends Control
 
 signal flash_presse
 signal pause_presse
+signal arme_presse
 
 const RAYON_BASE := 92.0   # grand cercle du joystick
 const RAYON_KNOB := 36.0   # poignée centrale
@@ -16,6 +17,8 @@ const ZONE_MORTE := 0.30
 const DOUBLE_TAP_DELAI := 0.40  # secondes entre deux appuis pour déclencher le Flash
 const DOUBLE_TAP_DISTANCE := 70.0  # pixels max entre les deux appuis
 const HAUTEUR_HUD := 72.0  # bande du haut (barre HUD) où l'appui ne crée pas de joystick
+
+var zone_arme := Rect2()  # zone cliquable du chip / emplacement d'arme (renseignée par le Stage via le HUD)
 
 var _origine := Vector2.ZERO
 var _knob := Vector2.ZERO
@@ -64,6 +67,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = event.position
 		if event.pressed:
+			# zone de l'arme (chip paysage / emplacement actif portrait) : changer d'arme
+			if zone_arme.size.x > 0.0 and zone_arme.has_point(pos):
+				arme_presse.emit()
+				get_viewport().set_input_as_handled()
+				return
 			# bouton Pause (pastille fixe du HUD, en haut à droite)
 			if pos.distance_to(_pause_pos) <= 28.0:
 				pause_presse.emit()

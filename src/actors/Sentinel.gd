@@ -185,6 +185,11 @@ func _process_special(_delta: float) -> void:
 	pass
 
 
+## Gèle l'ombre (Souffle de givre) : immobile pendant `duree` secondes (même mécanique visuelle que l'étourdissement).
+func figer(duree: float) -> void:
+	etourdi = maxf(etourdi, duree)
+
+
 ## Animations visuelles des ennemis (aucun effet sur la position logique ni sur les règles).
 func _animer(delta: float) -> void:
 	_frame_t += delta

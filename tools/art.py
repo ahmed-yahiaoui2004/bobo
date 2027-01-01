@@ -1599,3 +1599,26 @@ if __name__ == "__main__":
             sheet.alpha_composite(im, (j * 72 + 4, i * 72 + 4))
     sheet.save("bobo_test_sheet.png")
     print("OK -> bobo_test_sheet.png")
+
+
+# ---------------------------------------------------------------------------
+#  Contour sombre + ombre portée (icônes HUD lisibles sur tous les fonds)
+# ---------------------------------------------------------------------------
+def contour_ombre(img, padding=8, contour=3, blur=2.2, offset=(1.5, 2.5), ombre_alpha=0.55,
+                  teinte=(4, 7, 16)):
+    """Copie RGBA agrandie (padding) : contour sombre (dilatation) puis ombre portée douce derrière l'icône."""
+    src = img.convert("RGBA")
+    w, h = src.size
+    W, H = w + padding * 2, h + padding * 2
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    a = src.getchannel("A")
+    a_sh = a.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * ombre_alpha))
+    sh = Image.new("RGBA", (w, h), teinte + (255,))
+    sh.putalpha(a_sh)
+    out.alpha_composite(sh, (int(round(padding + offset[0])), int(round(padding + offset[1]))))
+    a_out = a.filter(ImageFilter.MaxFilter(2 * contour + 1)).filter(ImageFilter.GaussianBlur(0.6))
+    ol = Image.new("RGBA", (w, h), teinte + (255,))
+    ol.putalpha(a_out)
+    out.alpha_composite(ol, (padding, padding))
+    out.alpha_composite(src, (padding, padding))
+    return out

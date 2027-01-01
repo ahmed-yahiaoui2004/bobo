@@ -262,6 +262,18 @@ func pulsation_lanterne() -> float:
 	return _pulsation
 
 
+## Direction de déplacement / regard en vecteur de case (pour viser Pistolet et Givre).
+func direction_case() -> Vector2i:
+	match _direction:
+		"up":
+			return Vector2i(0, -1)
+		"down":
+			return Vector2i(0, 1)
+		"left":
+			return Vector2i(-1, 0)
+	return Vector2i(1, 0)
+
+
 func _appliquer_pose(pose: String) -> void:
 	if pose == _pose and _sprite.texture != null:
 		return

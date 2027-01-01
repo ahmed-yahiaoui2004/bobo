@@ -130,6 +130,24 @@ def exporter_themes():
         _sauver(at.render_levier_theme(theme, True, TUILE), *o, "levier_active.png")
 
 
+def exporter_boss():
+    """Boss de fin de monde (Forêt / Désert / Volcan) : 2 images A/B (128×128)."""
+    for theme in at.THEMES_ORDER:
+        for frame, suffixe in ((0, "a"), (1, "b")):
+            _sauver(at.render_boss_theme(theme, frame, TUILE * 2), "sprites", "boss", f"{theme}_{suffixe}.png")
+
+
+def exporter_hud():
+    """Icônes du HUD avec contour + ombre (lisibilité) et cœurs d'armes (pickups)."""
+    for nom in ("vie_pleine", "vie_vide", "flash", "coeur", "chrono", "pause"):
+        ic = art.render_icon(nom, 64)
+        _sauver(art.contour_ombre(ic, padding=8, contour=3, blur=2.2), "ui", "icones", f"hud_{nom}.png")
+    for kind in ("pistolet", "givre", "marteau"):
+        ic = at.render_icone_arme(kind, 64)
+        _sauver(art.contour_ombre(ic, padding=8, contour=3, blur=2.2), "ui", "icones", f"hud_arme_{kind}.png")
+        _sauver(at.render_coeur_arme(kind, TUILE), "sprites", "objets", f"coeur_arme_{kind}.png")
+
+
 def main():
     exporter_bobo()
     exporter_ennemis()
@@ -138,6 +156,8 @@ def main():
     exporter_ui()
     exporter_fx()
     exporter_themes()
+    exporter_boss()
+    exporter_hud()
     print(f"Assets exportes : {_compte['fichiers']} fichiers PNG dans {ASSETS}")
 
 
