@@ -192,6 +192,7 @@ func _ready() -> void:
 	if config.is_empty():
 		config = {"taille": Vector2i(21, 15), "coeurs": 3, "boucles": 0.04, "seed": 0}
 	construire(config)
+	get_viewport().size_changed.connect(_sur_redimension)
 
 
 ## Charge les tuiles de l'environnement du monde (forêt / désert / volcan) + la texture de lumière.
@@ -363,6 +364,22 @@ func _nettoyer() -> void:
 func _draw() -> void:
 	if grille == null:
 		return
+	# Arène de boss : prolonge les murs du thème autour de la salle pour remplir toute la fenêtre (pas de bandes noires)
+	if _mode_arene and not _tex_mur.is_empty():
+		var marge := 16
+		for yy in range(-marge, grille.hauteur + marge):
+			for xx in range(-marge, grille.largeur + marge):
+				if xx >= 0 and yy >= 0 and xx < grille.largeur and yy < grille.hauteur:
+					continue
+				var vm := posmod(xx * 2 + yy * 5, 7)
+				var varm := 0
+				if vm == 2:
+					varm = 2
+				elif vm == 1:
+					varm = 1
+				elif vm == 4:
+					varm = 3
+				draw_texture_rect(_tex_mur[varm], Rect2(Vector2(xx * TAILLE_CASE, yy * TAILLE_CASE), Vector2(TAILLE_CASE, TAILLE_CASE)), false)
 	for y in grille.hauteur:
 		for x in grille.largeur:
 			var c := Vector2i(x, y)
@@ -1057,6 +1074,25 @@ func _mettre_a_jour_camera(delta: float) -> void:
 		_camera.offset = Vector2.ZERO
 
 
+## Zoom de l'arène pour qu'elle remplisse la fenêtre (marge haute pour le HUD + les losanges du boss).
+func _zoom_arene_pour_taille(view: Vector2) -> float:
+	if grille == null:
+		return ZOOM_ARENE
+	var zw := maxf(0.2, view.x - 24.0) / float(grille.largeur * TAILLE_CASE)
+	var zh := maxf(0.2, view.y - 104.0) / float(grille.hauteur * TAILLE_CASE)
+	return maxf(0.25, minf(zw, zh))
+
+
+func _sur_redimension() -> void:
+	if not _mode_arene or grille == null or _camera == null:
+		return
+	var z := _zoom_arene_pour_taille(get_viewport_rect().size)
+	_camera.zoom = Vector2(z, z)
+	_camera.position = Vector2(grille.largeur * TAILLE_CASE * 0.5, grille.hauteur * TAILLE_CASE * 0.5)
+	_borner_camera()
+	queue_redraw()
+
+
 func _borner_camera() -> void:
 	if _camera == null or grille == null:
 		return
@@ -1223,7 +1259,6 @@ func _demarrer_arene() -> void:
 	var arene: Dictionary = ARENES_BOSS.get(_theme, ARENES_BOSS["foret"])
 	var ale := int(arene["l"])
 	var ahe := int(arene["h"])
-	var zoom_arene := float(arene["zoom"])
 	var g := Grid.new(ale, ahe)
 	for y in range(1, ahe - 1):
 		for x in range(1, ale - 1):
@@ -1235,6 +1270,7 @@ func _demarrer_arene() -> void:
 		if g.dans_limites(b):
 			g.poser_mur(b)
 	grille = g
+	var zoom_arene := _zoom_arene_pour_taille(get_viewport_rect().size)
 	var col := ale / 2
 	sortie = Vector2i(col, ahe - 1)
 	g.creuser(sortie)

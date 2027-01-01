@@ -266,5 +266,6 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 - **Armes toutes les 2 min** : `COEUR_ARME_INTERVALLE = 120.0` ; stages 1er pickup 15 s puis 120 s, 240 s… ; arène pickup d'arme du monde toutes les 120 s s'il n'y en a pas au sol (durée 1 min).
 - **Arènes** : `ARENES_BOSS` Forêt 13×9 zoom 0,85 (4 troncs), Désert 15×11 zoom 0,75 (4 piliers + 2 blocs de sable), Volcan 17×11 zoom 0,66 (6 pics + 2 blocs de basalte).
 - **Tests** : 2 237 unitaires OK ; J3, J4, J5, J6, J7 26 OK ; J8 29 lignes OK (headless, fenêtré, exe).
+- **Fenêtre complète** : zoom d'arène dynamique (`_zoom_arene_pour_taille`) + murs de fond prolongés autour de l'arène ; J8 29 OK, J7 26 OK, 2 237 tests OK.
 - **Captures** : `boss_foret.png`, `boss_desert.png`, `boss_volcan.png`, `boss_foret_facile.png`.
-- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 343 504 octets** (119,54 Mo) SHA-256 `fe8b849adb2297c3f63a1bd40c41197971bf7364e3db38f56dc8c68a7499ad8c` ; `BOBO.apk` **73 657 806 octets** (70,25 Mo) SHA-256 `ea08b8a8359b42562076807ea11728953f5aa45bb24a1673680490f3d3d58cb1`. Aucun push.
+- **Builds locaux (NON POUSSÉS)** : `BOBO.exe` **125 558 544 octets** (119,74 Mo) SHA-256 `308b9c16f978e09be354e1be615d7fd9caf6e9b95abc23ac1100a5a4717ef3dc` ; `BOBO.apk` **73 870 798 octets** (70,45 Mo) SHA-256 `0a18f2c0874d7655c526e06dc63aec884b35ad1fc42e388eea7c25603d64e3cf`. Aucun push.
