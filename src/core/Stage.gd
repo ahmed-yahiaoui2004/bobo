@@ -1,5 +1,12 @@
 class_name Stage
 extends Node2D
+
+## Fond sombre uni autour de l'arène de boss : mask de lumière à 0 pour ne pas être éclairé par la lanterne / le portail.
+class FondArene extends Node2D:
+	var couleur := Color(0.5, 0.5, 0.45)
+
+	func _draw() -> void:
+		draw_rect(Rect2(-4000.0, -4000.0, 8000.0, 8000.0), couleur, true)
 ## Scène de jeu d'un labyrinthe (J3 + J4) : génération, décor, lumières, Bobo, cœurs de lumière,
 ## portail de sortie, détecteur de proximité, Flash, vies et HUD.
 
@@ -147,6 +154,7 @@ var _vignette_ecran: VignetteEcran
 var _poussiere: Poussiere
 # --- arène de boss / armes / cœurs bonus (sessions boss & armes) ---
 var _mode_arene := false
+var _fond_arene: FondArene = null
 var _boss: Boss
 var _boss_pv := 0.0
 var _boss_pv_max := 0.0
@@ -364,22 +372,6 @@ func _nettoyer() -> void:
 func _draw() -> void:
 	if grille == null:
 		return
-	# Arène de boss : prolonge les murs du thème autour de la salle pour remplir toute la fenêtre (pas de bandes noires)
-	if _mode_arene and not _tex_mur.is_empty():
-		var marge := 16
-		for yy in range(-marge, grille.hauteur + marge):
-			for xx in range(-marge, grille.largeur + marge):
-				if xx >= 0 and yy >= 0 and xx < grille.largeur and yy < grille.hauteur:
-					continue
-				var vm := posmod(xx * 2 + yy * 5, 7)
-				var varm := 0
-				if vm == 2:
-					varm = 2
-				elif vm == 1:
-					varm = 1
-				elif vm == 4:
-					varm = 3
-				draw_texture_rect(_tex_mur[varm], Rect2(Vector2(xx * TAILLE_CASE, yy * TAILLE_CASE), Vector2(TAILLE_CASE, TAILLE_CASE)), false)
 	for y in grille.hauteur:
 		for x in grille.largeur:
 			var c := Vector2i(x, y)
@@ -1270,6 +1262,20 @@ func _demarrer_arene() -> void:
 		if g.dans_limites(b):
 			g.poser_mur(b)
 	grille = g
+	if _fond_arene == null:
+		_fond_arene = FondArene.new()
+		_fond_arene.name = "FondArene"
+		_fond_arene.z_index = -5
+		_fond_arene.light_mask = 0
+		match _theme:
+			"desert":
+				_fond_arene.couleur = Color(0.44, 0.36, 0.44)
+			"volcan":
+				_fond_arene.couleur = Color(0.46, 0.34, 0.32)
+			_:
+				_fond_arene.couleur = Color(0.46, 0.50, 0.40)
+		add_child(_fond_arene)
+		move_child(_fond_arene, 0)
 	var zoom_arene := _zoom_arene_pour_taille(get_viewport_rect().size)
 	var col := ale / 2
 	sortie = Vector2i(col, ahe - 1)
