@@ -288,4 +288,5 @@ Accord explicite de l'utilisateur : « pushe tous les mis a jour avec v1.1 cet f
 
 - **Version** : application 1.1.1 (project.godot), Android versionName 1.1.1 / versionCode 3, Windows file/product_version 1.1.1.0, pied de titre FR/EN v1.1.1 ; README FR/EN mis à jour (release v1.1.1, ~121 Mo / ~71 Mo, empreintes).
 - **Notes de release** : `docs/RELEASE_v1.1.1.md`.
+- **Release GitHub v1.1.1 publiée** (id `506469467`, tag `v1.1.1` sur `31cca55`, notes `docs/RELEASE_v1.1.1.md`) : `BOBO.apk` id `983834764` (74 710 913 o) et `BOBO.exe` id `983905568` (126 396 184 o), état `uploaded` ; `releases/latest` → v1.1.1.
 - **Builds** : `BOBO.exe` 126 396 184 o SHA-256 `52d7ebde500591c1ea35cdf95c622d79c3bd8537566e1538e91631723505ef9a` ; `BOBO.apk` 74 710 913 o SHA-256 `55191f512e0a3e555889057e14b53b77051db29b1a8d561d9fe592940093ff5c` (versionName 1.1.1 / versionCode 3, v2 + v3) ; tests 2 237 unitaires OK, J8 30 OK dans l'exe.
