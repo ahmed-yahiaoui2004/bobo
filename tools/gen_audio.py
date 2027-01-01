@@ -543,13 +543,16 @@ def musique_boss():
 
 def generer_sfx_cles():
     """SFX des clés (remplacent « coeur » / « coeur_tous » pour la progression : portail)."""
-    # clé ramassée : grelot métallique + clic
-    b = silence(0.26)
-    mix(b, tone(2093, 0.10, "tri", 0.30, 0.001, 0.075))
-    mix(b, tone(2637, 0.09, "sine", 0.22, 0.001, 0.07), 0.012)
-    mix(b, tone(1568, 0.12, "sine", 0.20, 0.001, 0.09), 0.0)
-    mix(b, bruit_filtre(0.03, 0.22, 0.0006, 0.026, lp=1.0, hp=0.62, seed=71), 0.0)
-    mix(b, tone(240, 0.05, "sine", 0.14, 0.002, 0.04, slide=-0.3), 0.0)
+    # clé ramassée (choix utilisateur A) : deux pings métalliques de trousseau + étincelle
+    b = silence(0.42)
+    for depart, base, v in ((0.0, 2093.0, 0.34), (0.085, 2637.0, 0.24)):
+        mix(b, tone(base, 0.24, "sine", v, 0.001, 0.21), depart)
+        mix(b, tone(base * 1.5, 0.20, "sine", v * 0.55, 0.001, 0.18), depart + 0.003)
+        mix(b, tone(base * 2.0, 0.16, "sine", v * 0.30, 0.001, 0.145), depart + 0.005)
+        mix(b, tone(base * 0.5, 0.16, "tri", v * 0.45, 0.001, 0.14), depart)
+        mix(b, bruit_filtre(0.025, 0.16, 0.0006, 0.02, lp=1.0, hp=0.62, seed=81 + int(depart * 100)), depart)
+    mix(b, tone(3136, 0.16, "sine", 0.10, 0.002, 0.14), 0.17)
+    mix(b, tone(4186, 0.14, "sine", 0.06, 0.002, 0.12), 0.20)
     _sfx("cle_ramassee", b)
     # toutes les clés : jingle de trousseau montant + souffle de portail
     b = silence(0.60)
